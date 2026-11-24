@@ -38,7 +38,7 @@ export const Person: React.FC<{
   const geo = useMemo(() => makePersonGeo(1), []);
   return (
     <mesh geometry={geo} position={p} scale={s} rotation={[0, ry, 0]}>
-      <meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={ei} flatShading roughness={0.55} transparent={opacity < 1} opacity={opacity} />
+      <meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={ei} roughness={0.85} transparent={opacity < 1} opacity={opacity} />
     </mesh>
   );
 };
@@ -47,7 +47,7 @@ export const Person: React.FC<{
 export const Earth: React.FC<{p?: [number, number, number]; s?: number; ry?: number; a?: number; glow?: number; rx?: number}> = ({
   p = [0, 0, 0], s = 1, ry = 0, a = 1, glow = 0.15, rx = 0.25,
 }) => {
-  const base = useMemo(() => makeEarthGeo(4), []);
+  const base = useMemo(() => makeEarthGeo(5), []);
   const live = useMemo(() => base.clone(), [base]);
   const meta = useMemo(() => {
     const pos = base.attributes.position as THREE.BufferAttribute;
@@ -86,11 +86,11 @@ export const Earth: React.FC<{p?: [number, number, number]; s?: number; ry?: num
     live.attributes.position.needsUpdate = true;
   }
   const atm = useFresnelMat('#6fd8ff', 2.4, 2.2, 0.0);
-  atm.uniforms.uOpacity.value = glow * 2.5 * Math.min(1, a * a);
+  atm.uniforms.uOpacity.value = glow * 1.6 * Math.min(1, a * a);
   return (
     <group position={p} scale={s} rotation={[rx, ry, 0.1]}>
       <mesh geometry={live}>
-        <meshStandardMaterial vertexColors flatShading roughness={0.75} metalness={0.05} emissive="#0b2a55" emissiveIntensity={0.12} />
+        <meshStandardMaterial vertexColors roughness={0.9} metalness={0} emissive="#0b2a55" emissiveIntensity={0.1} />
       </mesh>
       <mesh scale={1.1}>
         <sphereGeometry args={[1, 48, 48]} />
@@ -105,7 +105,7 @@ export const Crowd: React.FC<{count: number; spacing: number; grow: number; colo
   count, spacing, grow, color, emissive, y = 0, seedJitter = 0.35,
 }) => {
   const geo = useMemo(() => makePersonGeo(0), []);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({color, emissive, emissiveIntensity: 0.7, flatShading: true, roughness: 0.6}), [color, emissive]);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({color, emissive, emissiveIntensity: 0.45, roughness: 0.85}), [color, emissive]);
   const slots = useMemo(() => {
     const side = Math.ceil(Math.sqrt(count));
     const arr: {x: number; z: number; d: number; r: number}[] = [];
@@ -178,3 +178,79 @@ export const Worlds: React.FC<{n: number; reveal: number; t: number}> = ({n, rev
     </group>
   );
 };
+
+
+/** star with a smeared motion trail, path(t) gives position */
+export const StarTrail: React.FC<{t: number; path: (t: number) => [number, number, number]; s: number; n?: number; dt?: number; emissive?: number; color?: string; rotSpeed?: number}> = ({
+  t, path, s, n = 9, dt = 0.022, emissive = 3, color = '#eaf6ff', rotSpeed = 1.6,
+}) => {
+  const geo = useMemo(() => makeStarGeo(0.12), []);
+  return (
+    <group>
+      {Array.from({length: n}).map((_, i) => {
+        const tt = t - i * dt;
+        const p = path(tt);
+        if (i === 0)
+          return (
+            <group key={i} position={p} scale={s} rotation={[0, Math.sin(tt * 2) * 0.5, tt * rotSpeed]}>
+              <mesh geometry={geo}>
+                <meshStandardMaterial color="#ffffff" emissive={color} emissiveIntensity={emissive} roughness={0.3} />
+              </mesh>
+              <pointLight intensity={8 * s} distance={4 * s + 2} color={color} />
+            </group>
+          );
+        return (
+          <mesh key={i} geometry={geo} position={p} scale={s * (1 - i / n) * 0.9} rotation={[0, 0, tt * rotSpeed]}>
+            <meshBasicMaterial color={color} transparent opacity={0.35 * (1 - i / n)} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+/** flat jagged flames like the reference burning house; animated "on twos" */
+const flameShape = (seed: number) => {
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.5, 0);
+  const pts = 5;
+  for (let i = 0; i < pts; i++) {
+    const x0 = -0.5 + (i + 0.5) / pts;
+    const h = 0.55 + rnd(seed * 13 + i) * 0.7;
+    sh.lineTo(x0 - 0.04, h * 0.55);
+    sh.lineTo(x0 + 0.03 * (rnd(seed + i) - 0.5), h);
+    sh.lineTo(x0 + 0.06, h * 0.5);
+  }
+  sh.lineTo(0.5, 0);
+  sh.closePath();
+  return new THREE.ShapeGeometry(sh);
+};
+export const Flames: React.FC<{p: [number, number, number]; s: number; k: number; frame: number; color?: string; core?: string}> = ({p, s, k, frame, color = '#ff5a1a', core = '#fff0c8'}) => {
+  const geos = useMemo(() => [0, 1, 2, 3].map(flameShape), []);
+  const step = Math.floor(frame / 2) % 4;
+  if (k <= 0) return null;
+  return (
+    <group position={p} scale={[s, s * k, s]}>
+      <mesh geometry={geos[step]} position={[0, 0, -0.05]}>
+        <meshBasicMaterial color={color} toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={geos[(step + 2) % 4]} position={[0, 0, 0]} scale={[0.7, 0.62, 1]}>
+        <meshBasicMaterial color={core} toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+};
+
+/** matte coral "crown-like" ringed worlds tumbling (crown scene palette) */
+export const RingWorld: React.FC<{p: [number, number, number]; s: number; rot: [number, number, number]; color?: string}> = ({p, s, rot, color = '#ff7466'}) => (
+  <group position={p} scale={s} rotation={rot}>
+    <mesh>
+      <sphereGeometry args={[0.62, 40, 30]} />
+      <meshStandardMaterial color={color} roughness={0.75} emissive="#5a0a10" emissiveIntensity={0.25} />
+    </mesh>
+    <mesh rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[1.05, 1.05, 0.22, 64, 1, true]} />
+      <meshStandardMaterial color={color} roughness={0.7} side={THREE.DoubleSide} emissive="#5a0a10" emissiveIntensity={0.25} />
+    </mesh>
+  </group>
+);

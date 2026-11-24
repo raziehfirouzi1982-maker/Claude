@@ -24,52 +24,42 @@ export const makeStarGeo = (depth = 0.18) => {
   return g;
 };
 
-/** iconic human figure: head, torso, arms, legs */
+/** iconic human figure: smooth head, torso, arms, legs (indexed => smooth shading) */
 export const makePersonGeo = (detail = 1) => {
-  const rs = detail > 0 ? 10 : 6, cs = detail > 0 ? 3 : 2;
+  const rs = detail > 0 ? 16 : 7, cs = detail > 0 ? 4 : 2;
   const parts: THREE.BufferGeometry[] = [];
-  const head = new THREE.IcosahedronGeometry(0.16, detail + 1); head.translate(0, 1.53, 0); parts.push(head);
+  const head = new THREE.SphereGeometry(0.165, rs + 4, rs); head.translate(0, 1.53, 0); parts.push(head);
   const torso = new THREE.CapsuleGeometry(0.19, 0.38, cs, rs); torso.scale(1.25, 1, 0.72); torso.translate(0, 1.04, 0); parts.push(torso);
   for (const sx of [-1, 1]) {
     const leg = new THREE.CapsuleGeometry(0.085, 0.62, cs, rs); leg.translate(sx * 0.1, 0.4, 0); parts.push(leg);
     const arm = new THREE.CapsuleGeometry(0.065, 0.52, cs, rs); arm.rotateZ(sx * 0.13); arm.translate(sx * 0.31, 0.98, 0); parts.push(arm);
   }
-  const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
-  g.computeVertexNormals();
-  return g;
+  return mergeGeometries(parts);
 };
 
-/** low-poly earth: displaced icosphere with vertex colors, non-indexed for shatter/assembly */
-export const makeEarthGeo = (detail = 4) => {
+/** stylised smooth earth (icon-like): non-indexed so it can assemble from shards, smooth sphere normals */
+export const makeEarthGeo = (detail = 5) => {
   const g = new THREE.IcosahedronGeometry(1, detail).toNonIndexed();
   const pos = g.attributes.position as THREE.BufferAttribute;
   const cols: number[] = [];
   const noise = (x: number, y: number, z: number) =>
-    Math.sin(x * 3.1 + 1.3) * Math.cos(y * 2.7 - 0.4) + Math.sin(z * 3.9 + x * 1.2) * 0.6 + Math.cos(y * 5.1 + z * 2.2) * 0.3;
+    Math.sin(x * 2.6 + 1.3) * Math.cos(y * 2.2 - 0.4) + Math.sin(z * 3.1 + x * 1.2) * 0.6 + Math.cos(y * 4.1 + z * 2.2) * 0.25;
   const v = new THREE.Vector3();
-  const land = new THREE.Color('#3fd18b'), sand = new THREE.Color('#e9c58a'), sea = new THREE.Color('#1c5fd6'), deep = new THREE.Color('#123a8f'), snow = new THREE.Color('#f2fbff');
-  for (let i = 0; i < pos.count; i += 3) {
-    // per-face color for crisp low-poly
-    const c = new THREE.Vector3();
-    for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, i + k); c.add(v); }
-    c.divideScalar(3).normalize();
-    const n = noise(c.x, c.y, c.z);
-    let col: THREE.Color;
-    if (Math.abs(c.y) > 0.88) col = snow;
-    else if (n > 0.55) col = land.clone().lerp(new THREE.Color('#1f9c5f'), rnd(i) * 0.6);
-    else if (n > 0.4) col = sand;
-    else if (n > -0.2) col = sea.clone().lerp(deep, rnd(i + 7) * 0.5);
-    else col = deep;
-    for (let k = 0; k < 3; k++) {
-      v.fromBufferAttribute(pos, i + k);
-      const h = n > 0.4 ? 1.035 + (n - 0.4) * 0.05 : 1.0;
-      v.normalize().multiplyScalar(h);
-      pos.setXYZ(i + k, v.x, v.y, v.z);
-      cols.push(col.r, col.g, col.b);
-    }
+  const sea = new THREE.Color('#1d62e6'), sea2 = new THREE.Color('#2fa0ff'), land = new THREE.Color('#2fe3a0'), land2 = new THREE.Color('#9dffd8'), ice = new THREE.Color('#f4fbff');
+  const nrm: number[] = [];
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    const n = noise(v.x, v.y, v.z);
+    let c: THREE.Color;
+    if (Math.abs(v.y) > 0.9) c = ice;
+    else if (n > 0.3) c = land.clone().lerp(land2, Math.min(1, (n - 0.3) * 1.2));
+    else if (n > 0.22) c = land2;
+    else c = sea.clone().lerp(sea2, Math.max(0, Math.min(1, (n + 0.6) / 1.1)));
+    cols.push(c.r, c.g, c.b);
+    nrm.push(v.x, v.y, v.z);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  g.computeVertexNormals();
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   return g;
 };
 
@@ -142,4 +132,27 @@ export const BgGradient: React.FC<{stops: [number, string][]; glow?: string; glo
   }, [key]);
   scene.background = tex;
   return null;
+};
+
+/** perspective floor with distance gradient (bright near the lens, dark at the horizon) like the reference */
+export const GradFloor: React.FC<{near: string; mid: string; far: string; y?: number; d0?: number; d1?: number; edge?: number}> = ({near, mid, far, y = 0, d0 = 2, d1 = 16, edge}) => {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {uN: {value: new THREE.Color(near)}, uM: {value: new THREE.Color(mid)}, uF: {value: new THREE.Color(far)}, uC: {value: new THREE.Vector3()}, d0: {value: d0}, d1: {value: d1}},
+        vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+        fragmentShader: `uniform vec3 uN; uniform vec3 uM; uniform vec3 uF; uniform vec3 uC; uniform float d0; uniform float d1; varying vec3 vW;
+          void main(){ float d = distance(vW.xz, uC.xz); float k = smoothstep(d0, d1, d);
+            vec3 c = k < .5 ? mix(uN, uM, k*2.) : mix(uM, uF, (k-.5)*2.); gl_FragColor = vec4(c,1.0); }`,
+      }),
+    [near, mid, far, d0, d1],
+  );
+  const {camera} = useThree();
+  mat.uniforms.uC.value.copy(camera.position);
+  return (
+    <mesh position={[0, y, edge !== undefined ? edge + 30 : 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[600, edge !== undefined ? 60 : 600]} />
+      <primitive object={mat} attach="material" />
+    </mesh>
+  );
 };

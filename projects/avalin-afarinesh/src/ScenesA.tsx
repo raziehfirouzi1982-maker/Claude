@@ -1,8 +1,8 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {Extruded, FONT, Words, backOut, clamp, inCubic, inOut, lerp, outExpo, outQuint, prog, rnd, springAt, useSec, Sparkle} from './common';
-import {BgGradient, CamRig, Stage3D} from './three-kit';
-import {Earth, Person, Star3D, useFresnelMat} from './objects';
+import {BgGradient, CamRig, GradFloor, Stage3D} from './three-kit';
+import {Earth, Flames, Person, Star3D, StarTrail, useFresnelMat} from './objects';
 import {L} from './timing';
 import * as THREE from 'three';
 import {interpolate} from 'remotion';
@@ -14,52 +14,49 @@ export const Show: React.FC<{a: number; b: number; children: React.ReactNode}> =
 
 const L0 = L[0], L1 = L[1], L2 = L[2], L3 = L[3];
 
-/* ───────────── S1: "ما اولین موجود هستیم … غلطه" ───────────── */
-export const S1_END = 3.2;
+/* ───────────── S1: "ما اولین موجود هستیم … غلطه" — reference shot 1+2 (star around the house, house burns) ───────────── */
+export const S1_END = 4.0;
+const s1Star = (t: number): [number, number, number] => {
+  // wandering arcs around the figure, then settles above its head
+  const k = Math.min(1, Math.max(0, (t - 0.9) / 0.7));
+  const e = 1 - Math.pow(1 - k, 3);
+  const ang = t * 3.4 + 0.6;
+  const wx = Math.sin(ang) * 1.15, wy = 0.75 + Math.cos(ang * 0.8) * 0.55 + (1 - Math.min(1, t / 0.6)) * -0.9, wz = Math.cos(ang) * 0.6;
+  return [lerp(wx, 0, e), lerp(wy, 1.22, e) + Math.sin(t * 2.2) * 0.02 * e, lerp(wz, 0.2, e)];
+};
 export const S1: React.FC = () => {
   const t = useSec();
+  const f = Math.round(t * 30);
   const tg = L0[6]; // غلطه
-  // red flicker like the reference house (blue ↔ red)
-  const fl = t >= tg ? [1, 0, 1, 1, 0, 1, 1, 1][Math.min(7, Math.floor((t - tg) * 30))] : 0;
-  const red = fl === 1;
+  const seq = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1];
+  const red = t >= tg && (seq[Math.floor((t - tg) * 30)] ?? 1) === 1;
+  const white = prog(t, tg - 0.3, tg, inCubic) * (t < tg ? 1 : 0);
   const push = prog(t, 0, S1_END, inOut);
-  // star arcs in and lands above the figure
-  const sp = prog(t, 0.0, 1.5, outQuint);
-  const sx = lerp(1.6, 0, sp) + Math.sin(sp * Math.PI) * -0.9;
-  const sy = lerp(-0.6, 1.25, sp) + Math.sin(sp * Math.PI) * 0.7;
-  const starOut = prog(t, tg, tg + 0.3, inCubic);
-  const crack = prog(t, tg, tg + 0.25, outExpo);
-  const shake = t > tg && t < tg + 0.4 ? Math.sin(t * 90) * 10 * (1 - (t - tg) / 0.4) : 0;
+  const burn = prog(t, tg, tg + 0.5, outExpo);
+  const starOut = prog(t, tg - 0.1, tg + 0.15, inCubic);
+  const shake = t > tg && t < tg + 0.45 ? Math.sin(t * 90) * 12 * (1 - (t - tg) / 0.45) : 0;
   return (
     <AbsoluteFill style={{transform: `translate(${shake}px, ${shake * 0.4}px)`}}>
-      <Stage3D bloom={0.75} threshold={0.78} radius={0.5}>
+      <Stage3D bloom={0.85} threshold={0.7} radius={0.55}>
         <BgGradient
-          stops={red ? [[0, '#1a0202'], [0.45, '#a3120b'], [0.62, '#e3341d'], [0.8, '#ffb27a'], [1, '#fff3dc']] : [[0, '#020611'], [0.45, '#0b2a55'], [0.63, '#0e4a6e'], [0.8, '#29e0a5'], [1, '#e8fff8']]}
-          glow={red ? '#ff5a2a' : '#1de9b6'}
-          glowY={0.6}
+          stops={red ? [[0, '#200100'], [0.35, '#6a0803'], [0.6, '#d4250f'], [1, '#ff6a3a']] : [[0, '#01040d'], [0.35, '#071c3e'], [0.6, '#0f3f7a'], [1, '#1a6aa0']]}
+          glow={red ? '#ff4a1a' : white > 0.3 ? '#9ffff0' : '#1aa7c9'}
+          glowY={0.62}
         />
-        <CamRig pos={[0, 0.75 + push * 0.1, 6.6 - push * 0.6]} look={[0, 0.45, 0]} fov={34} />
+        <CamRig pos={[0, 0.75 + push * 0.12, 6.6 - push * 0.9]} look={[0, 0.5, 0]} fov={34} />
         <ambientLight intensity={0.35} />
         <directionalLight position={[-3, 4, 5]} intensity={1.6} color={red ? '#ffd2b0' : '#d6fff3'} />
-        <pointLight position={[0, 0.6, 2]} intensity={2.5} color={red ? '#ff6a3a' : '#2bf0b8'} />
-        {/* planet horizon */}
-        <mesh position={[0, -40.3, -4]}>
-          <sphereGeometry args={[40, 96, 64]} />
-          <meshStandardMaterial color={red ? '#5a0a05' : '#061a2c'} roughness={0.9} emissive={red ? '#3a0500' : '#02131c'} />
-        </mesh>
-        <Person p={[0, 0, 0]} s={0.5} color={red ? '#ffe6da' : '#3bf2b6'} emissive={red ? '#ff3b1a' : '#0b8a62'} ei={red ? 0.45 : 0.15} />
-        {/* pedestal "number one" */}
-        <mesh position={[0, -0.15 - crack * 0.08, 0]} rotation={[0, 0, crack * 0.08]}>
-          <cylinderGeometry args={[0.3, 0.36, 0.3, 6]} />
-          <meshStandardMaterial color={red ? '#ff8a6a' : '#1bd39c'} emissive={red ? '#a8160a' : '#06523c'} flatShading />
-        </mesh>
-        {starOut < 1 && <Star3D p={[sx, sy, 0.3]} s={0.16 * (1 - starOut) + 0.001} rot={t * 1.3} spin={Math.sin(t * 2) * 0.4} />}
+        <directionalLight position={[2, 2, -4]} intensity={2.2} color={red ? '#ff7a3a' : '#2bf0b8'} />
+        <GradFloor near={red ? '#ff7a3a' : '#3fe8b8'} mid={red ? '#b81e0c' : '#0c7a72'} far={red ? '#2a0402' : '#041a2c'} d0={4.4} d1={7.0} edge={-0.45} />
+        <Person p={[0, 0, 0]} s={0.55} color={red ? '#fff2e8' : white > 0.3 ? '#f4fffc' : '#3bf2b6'} emissive={red ? '#ff3b1a' : white > 0.3 ? '#bffff0' : '#0b8a62'} ei={red ? 0.5 : 0.15 + white * 1.6} />
+        {/* flat flames like the reference burning house */}
+        <Flames p={[0.0, 0.55, -0.15]} s={0.75} k={red ? burn * 1.15 : 0} frame={f + 3} color="#ff3a12" core="#ffc27a" />
+        <Flames p={[-0.34, 0.15, -0.05]} s={0.32} k={red ? burn : 0} frame={f} color="#ff4a1a" core="#ff9a4a" />
+        <Flames p={[0.36, 0.15, -0.05]} s={0.3} k={red ? burn * 0.9 : 0} frame={f + 1} color="#ff4a1a" core="#ff9a4a" />
+        {starOut < 1 && <StarTrail t={t} path={s1Star} s={0.14 * (1 - starOut) + 0.001} />}
       </Stage3D>
-      {/* typography */}
-      <Words words={[{w: 'تصور', t: L0[0]}, {w: 'اینکه', t: L0[1]}, {w: 'ما', t: L0[2]}]} size={58} weight={400} top={300} color="#d9fff3" out={tg + 0.05} />
       <FirstWord t0={L0[3]} cut={tg} />
-      <Words words={[{w: 'موجود', t: L0[4]}, {w: 'هستیم', t: L0[5]}]} size={58} weight={400} top={655} color="#d9fff3" out={tg + 0.05} />
-      <Stamp word="غلطه" t0={tg} top={455} />
+      <Stamp word="غلطه" t0={tg} top={360} out={S1_END - 0.25} />
     </AbsoluteFill>
   );
 };
@@ -81,11 +78,11 @@ const FirstWord: React.FC<{t0: number; cut: number}> = ({t0, cut}) => {
         filter: c > 0 ? `saturate(${1 - c * 0.8}) brightness(${1 - c * 0.3})` : undefined,
       }}
     >
-      <Extruded text="اولین" size={250} face="#eafff8" side="#0f8f6a" depth={46} rx={14 - 14 * s} ry={-18 + 18 * s} glow="#26f0b0" />
+      <Extruded text="اولین" size={250} face="#eafff8" side="#0f8f6a" depth={46} rx={14 - 14 * s} ry={-18 + 18 * s} glow="#26f0b0" sheen={prog(t, t0 + 0.2, t0 + 1.1, inOut)} />
     </div>
   );
   return (
-    <div style={{position: 'absolute', top: 360, left: 0, right: 0, height: 330, perspective: 1200, opacity: (1 - fade) * Math.min(1, s * 1.3), transform: `scale(${0.6 + 0.4 * s})`}}>
+    <div style={{position: 'absolute', top: 300, left: 0, right: 0, height: 330, perspective: 1200, opacity: (1 - fade) * Math.min(1, s * 1.3), transform: `scale(${0.6 + 0.4 * s})`}}>
       {half(true)}
       {half(false)}
       {/* red slash */}
@@ -137,7 +134,7 @@ export const S2: React.FC = () => {
   return (
     <AbsoluteFill>
       <Stage3D bloom={0.8} threshold={0.72} radius={0.6}>
-        <BgGradient stops={[[0, '#01040b'], [0.5, '#06162e'], [0.75, '#0a2c4c'], [1, '#0f5a6e']]} glow="#1b8cff" glowY={0.55} />
+        <BgGradient stops={[[0, '#01040d'], [0.4, '#071c3e'], [0.68, '#0f3f7a'], [0.86, '#1a8fc0'], [1, '#2fe0c0']]} glow="#1fb6ff" glowY={0.6} />
         <CamRig pos={[0, camY, camZ]} look={[0, lerp(0.45, -0.55, pull), 0]} fov={34} roll={Math.sin(t * 0.6) * 0.03} />
         <ambientLight intensity={0.3} />
         <directionalLight position={[-4, 3, 5]} intensity={2.2} color="#fff3e0" />
@@ -146,7 +143,7 @@ export const S2: React.FC = () => {
           <Earth p={[0, cy, 0]} s={R} ry={t * 0.25} rx={0.0} glow={0.12} />
         </group>
         {/* the figure on top of the planet, shrinking into the world */}
-        <Person p={[0, cy + R * 1.0, 0]} s={lerp(0.5, 0.05, pull)} color="#3bf2b6" emissive="#19ffb0" ei={0.6} />
+        <Person p={[0, cy + R * 1.0, 0]} s={lerp(0.55, 0.05, pull)} color="#ffffff" emissive="#ff5a2a" ei={lerp(0.6, 1.2, pull)} />
         {/* previous beings */}
         {Array.from({length: n}).map((_, i) => {
           const ph = rnd(i * 3.1) * Math.PI * 2 + t * 0.25, th = Math.acos(2 * rnd(i * 7.7) - 1);
@@ -164,11 +161,8 @@ export const S2: React.FC = () => {
           );
         })}
       </Stage3D>
-      <Words words={[{w: 'ما', t: L1[0]}, {w: 'اولین', t: L1[1], style: {color: '#41f5bd'}}, {w: 'موجود', t: L1[2]}]} size={74} top={300} out={L1[3] - 0.15} weight={700} />
       <SmartWords t0={L1[3]} tYa={L1[4]} tNot={L1[5]} out={L1[6] - 0.15} />
-      <Words words={[{w: 'روی', t: L1[6]}, {w: 'این', t: L1[7]}]} size={62} top={290} out={L1[10] - 0.15} weight={400} color="#cfe6ff" />
       <SoilWord t0={L1[8]} t1={L1[9]} out={L1[10] - 0.15} />
-      <Words words={[{w: 'اقلاً', t: L1[10]}]} size={70} top={300} out={S2_END - 0.4} weight={300} color="#cfe6ff" />
       <NotWord t0={tn} out={S2_END - 0.35} />
     </AbsoluteFill>
   );
@@ -253,43 +247,48 @@ const NotWord: React.FC<{t0: number; out: number}> = ({t0, out}) => {
   );
 };
 
-/* ───────────── S3: "خدا اولین چیزی که آفرید، نوری بود" ───────────── */
+/* ───────────── S3: "خدا اولین چیزی که آفرید، نوری بود" — the light is born, then flies into the lens ───────────── */
 export const S3_END = 14.95;
+const s3Star = (t: number): [number, number, number] => {
+  // drifts in from deep darkness on a slow spiral toward the centre
+  const k = Math.min(1, Math.max(0, (t - 10.5) / 2.6));
+  const e = 1 - Math.pow(1 - k, 2);
+  const ang = (1 - e) * 7 + t * 0.2;
+  const r = (1 - e) * 2.2;
+  return [Math.cos(ang) * r * 0.8, 0.45 + Math.sin(ang) * r * 1.3, lerp(-8, 0, e)];
+};
 export const S3: React.FC = () => {
   const t = useSec();
   const tn = L2[5]; // نوری
-  const ign = prog(t, tn - 0.25, tn + 0.5, outExpo);
-  const pre = prog(t, 10.4, tn - 0.25, inOut);
+  const ign = prog(t, tn - 0.2, tn + 0.5, outExpo);
   const rays = prog(t, tn - 0.1, tn + 1.0, outQuint);
-  const starS = lerp(0.04, 0.55, ign) + Math.sin(t * 3) * 0.02 * ign;
+  const dive = prog(t, S3_END - 0.55, S3_END, inCubic); // star flies into the lens (reference transition)
+  const camZ = 8.5 - ign * 0.6;
+  const base = s3Star(t);
+  const pos: [number, number, number] = [base[0] * (1 - dive), lerp(base[1], 0.55, dive), lerp(base[2], camZ - 0.35, dive)];
+  const starS = lerp(0.05, 0.42, ign) + Math.sin(t * 3) * 0.015 * ign;
   return (
     <AbsoluteFill>
-      <Stage3D bloom={lerp(0.6, 1.5, ign)} threshold={0.6} radius={0.85}>
-        <BgGradient stops={[[0, '#000000'], [0.5, ign > 0.3 ? '#120d05' : '#020203'], [1, '#000000']]} glow={ign > 0.3 ? '#3a2d12' : undefined} glowY={0.45} />
-        <CamRig pos={[0, 0, lerp(9, 7.5, pre) - ign * 0.6]} look={[0, 0.4, 0]} fov={34} />
+      <Stage3D bloom={lerp(0.7, 1.35, ign)} threshold={0.6} radius={0.85}>
+        <BgGradient stops={ign > 0.3 ? [[0, '#050301'], [0.5, '#2a1a06'], [0.75, '#5a3a10'], [1, '#110a02']] : [[0, '#000000'], [0.5, '#030308'], [1, '#000000']]} glow={ign > 0.3 ? '#a8701e' : undefined} glowY={0.47} />
+        <CamRig pos={[0, 0.45, camZ]} look={[0, 0.45, 0]} fov={34} />
         <ambientLight intensity={0.1} />
-        <Star3D p={[0, 0.4, 0]} s={starS} rot={t * 0.4} spin={t * 0.9} emissive={lerp(1, 3.2, ign)} color="#fff2cf" />
-        {/* dust motes catching the light */}
-        {Array.from({length: 60}).map((_, i) => {
+        <StarTrail t={t} path={(tt) => (tt < tn - 0.2 ? s3Star(tt) : pos)} s={starS} emissive={lerp(2, 3.4, ign)} color="#fff2cf" rotSpeed={0.9} n={ign > 0.5 && dive === 0 ? 1 : 9} />
+        {Array.from({length: 70}).map((_, i) => {
           const r = 1 + rnd(i) * 5;
           const a = rnd(i * 3) * 6.28 + t * 0.08 * (rnd(i * 5) - 0.5);
           return (
-            <mesh key={i} position={[Math.cos(a) * r, 0.4 + Math.sin(a) * r * 1.4, -rnd(i * 7) * 4]} scale={0.02 + rnd(i * 9) * 0.03}>
+            <mesh key={i} position={[Math.cos(a) * r, 0.45 + Math.sin(a) * r * 1.4, -rnd(i * 7) * 4]} scale={0.02 + rnd(i * 9) * 0.03}>
               <sphereGeometry args={[1, 6, 6]} />
               <meshBasicMaterial color="#ffe7b0" transparent opacity={ign * (0.4 + 0.6 * rnd(i * 2))} toneMapped={false} />
             </mesh>
           );
         })}
       </Stage3D>
-      {/* god rays */}
-      <AbsoluteFill style={{opacity: rays * 0.75, mixBlendMode: 'screen'}}>
-        <div style={{position: 'absolute', left: 540 - 1300, top: 875 - 1300, width: 2600, height: 2600, borderRadius: '50%', background: 'repeating-conic-gradient(from 0deg, rgba(255,236,190,.22) 0deg 3deg, transparent 3deg 14deg)', transform: `rotate(${t * 6}deg) scale(${0.4 + rays * 0.6})`, WebkitMaskImage: 'radial-gradient(circle, #000 0%, transparent 60%)', maskImage: 'radial-gradient(circle, #000 0%, transparent 60%)'}} />
+      <AbsoluteFill style={{opacity: rays * 0.7 * (1 - dive), mixBlendMode: 'screen'}}>
+        <div style={{position: 'absolute', left: 540 - 1300, top: 960 - 1300, width: 2600, height: 2600, borderRadius: '50%', background: 'repeating-conic-gradient(from 0deg, rgba(255,236,190,.22) 0deg 3deg, transparent 3deg 14deg)', transform: `rotate(${t * 6}deg) scale(${0.4 + rays * 0.6})`, WebkitMaskImage: 'radial-gradient(circle, #000 0%, transparent 60%)', maskImage: 'radial-gradient(circle, #000 0%, transparent 60%)'}} />
       </AbsoluteFill>
-      <Words
-        words={[{w: 'خدا', t: L2[0], style: {color: '#ffe6a8'}}, {w: 'اولین', t: L2[1]}, {w: 'چیزی', t: L2[2]}, {w: 'که', t: L2[3]}, {w: 'آفرید', t: L2[4]}]}
-        size={70} top={300} weight={300} color="#f4ecdc" out={S3_END - 0.3}
-      />
-      <LightWord t0={tn} out={S3_END - 0.25} />
+      <LightWord t0={tn} out={S3_END - 0.45} />
     </AbsoluteFill>
   );
 };
@@ -302,7 +301,7 @@ const LightWord: React.FC<{t0: number; out: number}> = ({t0, out}) => {
   const bloom = prog(t, t0 + 0.2, t0 + 0.9, outExpo);
   const o = 1 - prog(t, out, out + 0.25, inCubic);
   return (
-    <div style={{position: 'absolute', top: 1180, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: o}}>
+    <div style={{position: 'absolute', top: 290, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: o}}>
       <div style={{position: 'relative', fontFamily: FONT, fontWeight: 900, fontSize: 260, direction: 'rtl', lineHeight: 1.2}}>
         {/* outline written right→left */}
         <span style={{color: 'transparent', WebkitTextStroke: '4px #fff4d6', clipPath: `inset(0 0 0 ${(1 - draw) * 100}%)`, filter: 'drop-shadow(0 0 14px #ffd88a)'}}>نور</span>
@@ -315,31 +314,30 @@ const LightWord: React.FC<{t0: number; out: number}> = ({t0, out}) => {
   );
 };
 
-/* ───────────── S4: "که این نور، اشباحاً یعنی غیرقابل دید بود، غیرآشکار بود برای دیگر مخلوقاتی که بعداً میاد" ───────────── */
+/* ───────────── S4: "که این نور، اشباحاً …" — light splits into ghost-forms (sword-scene palette) ───────────── */
+export const S4B_START = 18.1;
 export const S4_END = 24.05;
 export const S4: React.FC = () => {
   const t = useSec();
   const a = S3_END;
-  const split = prog(t, L3[2] - 0.2, L3[3] + 0.4, outQuint); // light splits into ghosts
-  const tEye = L3[5] - 0.35; // eye arrives with "غیرقابل"
-  const eyeIn = prog(t, tEye, tEye + 0.8, outExpo);
-  const invis = prog(t, L3[6], L3[8] + 0.6, inOut); // ghosts vanish to the eye
+  const split = prog(t, a + 0.1, L3[3] + 0.5, outQuint);
   const n = 9;
-  const ghost = useFresnelMat('#c6b6ff', 1.6, 2.4, 0.06);
-  ghost.uniforms.uOpacity.value = split * (1 - invis * 0.92);
-  const camZ = lerp(8.5, 10.5, prog(t, a, S4_END, inOut));
+  const ghost = useFresnelMat('#ffd2b8', 1.5, 2.2, 0.07);
+  ghost.uniforms.uOpacity.value = split;
+  const camZ = lerp(9.5, 8.2, prog(t, a, S4B_START, inOut));
+  const sweep = ((t - a) * 0.45) % 1; // light band sweeping across, like the sword sheen
   return (
     <AbsoluteFill>
-      <Stage3D bloom={0.91} threshold={0.63} radius={0.75}>
-        <BgGradient stops={[[0, '#0a0a24'], [0.45, '#2a2766'], [0.7, '#4a3f8a'], [0.88, '#d1735a'], [1, '#2a1a3a']]} glow="#6e5cff" glowY={0.5} />
-        <CamRig pos={[Math.sin(t * 0.3) * 0.4, 0.6, camZ]} look={[0, 0.8, 0]} fov={36} />
+      <Stage3D bloom={0.85} threshold={0.62} radius={0.75}>
+        <BgGradient stops={[[0, '#120f33'], [0.4, '#2c2870'], [0.7, '#5a46a6'], [0.9, '#c8708a'], [1, '#ff9a6a']]} glow="#ff9a6a" glowY={0.4} />
+        <CamRig pos={[Math.sin(t * 0.3) * 0.4, 1.0, camZ]} look={[0, 0.7, 0]} fov={36} />
         <ambientLight intensity={0.3} />
-        <Star3D p={[0, lerp(0.9, 3.2, split), 0]} s={lerp(0.5, 0.22, split)} rot={t * 0.5} spin={t} emissive={4} color="#fff0d0" />
+        <Star3D p={[0, lerp(0.9, 3.0, split), 0]} s={lerp(0.42, 0.18, split)} rot={t * 0.5} spin={t} emissive={3} color="#fff0d0" />
         {Array.from({length: n}).map((_, i) => {
           const ang = (i / n) * Math.PI * 2 + t * 0.18;
-          const r = lerp(0, 2.6 + (i % 3) * 0.5, split);
+          const r = lerp(0, 2.5 + (i % 3) * 0.5, split);
           const x = Math.sin(ang) * r, z = Math.cos(ang) * r * 0.7 - 0.5;
-          const y = lerp(0.9, -0.4, split) + Math.sin(t * 1.3 + i * 1.7) * 0.18;
+          const y = lerp(0.9, -0.45, split) + Math.sin(t * 1.3 + i * 1.7) * 0.15;
           return (
             <group key={i} position={[x, y, z]} scale={lerp(0.1, 0.95, split)} rotation={[0, -ang, 0]}>
               <mesh geometry={GHOST_GEO()}>
@@ -349,15 +347,34 @@ export const S4: React.FC = () => {
           );
         })}
       </Stage3D>
-      <Words words={[{w: 'که', t: L3[0]}, {w: 'این', t: L3[1]}, {w: 'نور', t: L3[2], style: {color: '#ffe2a0', textShadow: '0 0 30px #ffb84d'}}]} size={66} top={300} weight={400} out={L3[3] - 0.15} color="#e9e4ff" />
-      <GhostWord t0={L3[3]} out={L3[5] - 0.25} />
-      <Words words={[{w: 'یعنی', t: L3[4]}]} size={60} top={300} weight={300} out={L3[5] - 0.25} color="#cfc8ff" />
-      <EyeLayer tIn={tEye} eyeIn={eyeIn} out={S4_END - 0.3} />
-      <InvisibleWords tA={L3[5]} tB={L3[6]} tC={L3[8]} out={L3[10] - 0.2} />
-      <Words
-        words={[{w: 'برای', t: L3[10]}, {w: 'دیگر', t: L3[11]}, {w: 'مخلوقاتی', t: L3[12], style: {color: '#ffb7a6'}}, {w: 'که', t: L3[13]}, {w: 'بعداً', t: L3[14], style: {color: '#ffd9a0'}}, {w: 'میاد', t: L3[15]}]}
-        size={64} top={300} weight={500} out={S4_END - 0.3} color="#f1ecff"
-      />
+      <AbsoluteFill style={{mixBlendMode: 'screen', opacity: 0.35, background: `linear-gradient(115deg, transparent ${sweep * 160 - 40}%, rgba(255,170,120,.55) ${sweep * 160 - 25}%, transparent ${sweep * 160 - 10}%)`}} />
+      <GhostWord t0={L3[3]} out={S4B_START - 0.2} />
+    </AbsoluteFill>
+  );
+};
+
+/* ───────────── S4B: "غیرقابل دید بود، غیرآشکار بود …" — the reference eye, star in the pupil ───────────── */
+export const S4B: React.FC = () => {
+  const t = useSec();
+  const a = S4B_START;
+  const eyeIn = prog(t, a, a + 0.6, outExpo);
+  const ghost = useFresnelMat('#ff4a6a', 1.4, 1.6, 0.02);
+  ghost.uniforms.uOpacity.value = 0.55 * (1 - prog(t, L3[6], L3[8] + 0.6, inOut) * 0.85);
+  return (
+    <AbsoluteFill>
+      <Stage3D bloom={0.9} threshold={0.6} radius={0.8}>
+        <BgGradient stops={[[0, '#030000'], [0.45, '#120103'], [0.6, '#2a0208'], [1, '#050000']]} glow="#5a0614" glowY={0.6} />
+        <CamRig pos={[0, 1.0, 9]} look={[0, 0.7, 0]} fov={36} />
+        {[-2.6, -1.7, 1.8, 2.7, -3.2, 3.3].map((x, i) => (
+          <group key={i} position={[x, -0.6 + Math.sin(t + i) * 0.1, -1.5 - (i % 2)]} scale={0.95}>
+            <mesh geometry={GHOST_GEO()}>
+              <primitive object={ghost} attach="material" />
+            </mesh>
+          </group>
+        ))}
+      </Stage3D>
+      <EyeLayer tIn={a} eyeIn={eyeIn} out={S4_END - 0.2} />
+      <InvisibleWords tA={L3[5]} tB={L3[6]} tC={L3[8]} out={S4_END - 0.3} />
     </AbsoluteFill>
   );
 };
@@ -399,36 +416,53 @@ const GhostWord: React.FC<{t0: number; out: number}> = ({t0, out}) => {
   );
 };
 
-/** glowing eye (reference motif) that looks but cannot see */
+/** glowing eye (reference motif): the star spins inside the pupil, leaves, hovers above, then dives back in */
 const EyeLayer: React.FC<{tIn: number; eyeIn: number; out: number}> = ({tIn, eyeIn, out}) => {
   const t = useSec();
   if (t < tIn) return null;
   const o = 1 - prog(t, out, out + 0.3, inCubic);
-  const blink = t > tIn + 2.2 && t < tIn + 2.5 ? Math.sin(((t - tIn - 2.2) / 0.3) * Math.PI) : 0;
+  const blink = t > tIn + 3.0 && t < tIn + 3.3 ? Math.sin(((t - tIn - 3.0) / 0.3) * Math.PI) : 0;
   const open = eyeIn * (1 - blink);
-  const look = Math.sin(t * 1.4) * 40;
+  const leave = prog(t, tIn + 1.0, tIn + 1.7, inOut);
+  const hover = prog(t, tIn + 1.7, tIn + 2.4, inOut);
+  const dive = prog(t, tIn + 4.0, tIn + 4.6, inCubic);
+  const pupil = prog(t, tIn + 0.8, tIn + 1.4, outQuint) * (1 - dive);
+  const look = Math.sin(t * 1.4) * 40 * leave * (1 - dive);
+  // star path: pupil → upper right → above centre → back into the pupil
+  const sx = lerp(lerp(0, 230, leave), 0, hover);
+  const sy = lerp(lerp(0, -190, leave), -255, hover);
+  const starX = lerp(sx, 0, dive), starY = lerp(sy, 0, dive);
+  const starS = lerp(1, 0.6, leave) * lerp(1, 1.25, dive);
+  const drip = prog(t, tIn + 0.5, tIn + 3.5, outQuint);
   return (
-    <div style={{position: 'absolute', top: 820, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: o * Math.min(1, eyeIn * 1.5), transform: `scale(${0.7 + 0.3 * eyeIn})`}}>
-      <svg width={760} height={420} viewBox="-380 -210 760 420" style={{overflow: 'visible', filter: 'drop-shadow(0 0 30px #ff3b5c) drop-shadow(0 0 80px #b0103a)'}}>
+    <div style={{position: 'absolute', top: 760, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: o * Math.min(1, eyeIn * 1.5), transform: `scale(${0.75 + 0.25 * eyeIn})`}}>
+      <svg width={760} height={420} viewBox="-380 -210 760 420" style={{overflow: 'visible', filter: 'drop-shadow(0 0 26px #ff3b5c) drop-shadow(0 0 80px #b0103a)'}}>
         <defs>
           <radialGradient id="sclera" cx="50%" cy="45%" r="60%">
             <stop offset="0%" stopColor="#fff4f4" />
-            <stop offset="70%" stopColor="#ff9aa8" />
+            <stop offset="65%" stopColor="#ff9aa8" />
             <stop offset="100%" stopColor="#d42a4a" />
           </radialGradient>
           <clipPath id="lid">
             <path d={`M-330,0 Q0,${-190 * open} 330,0 Q0,${190 * open} -330,0Z`} />
           </clipPath>
         </defs>
+        {/* upper lid rim like the reference */}
+        <path d={`M-345,-4 Q0,${-208 * open} 345,-4`} fill="none" stroke="#3a0612" strokeWidth={16} strokeLinecap="round" />
         <path d={`M-330,0 Q0,${-190 * open} 330,0 Q0,${190 * open} -330,0Z`} fill="url(#sclera)" />
         <g clipPath="url(#lid)">
-          <circle cx={look} cy={0} r={92} fill="#2a0610" />
-          <circle cx={look} cy={0} r={92} fill="none" stroke="#ff5a74" strokeWidth={6} opacity={0.7} />
-          <circle cx={look + 28} cy={-30} r={16} fill="#fff" opacity={0.9} />
+          <circle cx={look} cy={0} r={95 * pupil} fill="#240409" />
+          <circle cx={look + 30} cy={-30} r={14 * pupil} fill="#fff" opacity={0.9} />
+          {/* inner shadow from the upper lid */}
+          <path d={`M-330,0 Q0,${-190 * open} 330,0 Q0,${-120 * open} -330,0Z`} fill="#8a0a24" opacity={0.35} />
         </g>
-        {/* blood drip, like the reference */}
-        <path d={`M150,${60 * open} C160,${110 * open + 20} 175,${140 + Math.sin(t * 2) * 10} 168,${170 + prog(t, tIn + 0.5, tIn + 3, outQuint) * 90} C160,${200 + prog(t, tIn + 0.5, tIn + 3, outQuint) * 90} 140,${150} 150,${60 * open}Z`} fill="#c0102e" opacity={open} />
+        {/* blood drips */}
+        <path d={`M120,${70 * open} C130,${110 * open + 20} 150,${130} 146,${160 + drip * 110} C140,${195 + drip * 110} 118,${150} 122,${70 * open}Z`} fill="#c0102e" opacity={open} />
+        <path d={`M-40,${110 * open} C-34,${140} -26,${150} -28,${170 + drip * 50} C-30,${190 + drip * 50} -44,${150} -40,${110 * open}Z`} fill="#a00a26" opacity={open * 0.9} />
       </svg>
+      <div style={{position: 'absolute', left: '50%', top: 210, transform: `translate(${starX - 80}px, ${starY - 80}px) rotate(${t * 140}deg) scale(${starS})`}}>
+        <Sparkle size={160} color="#fff3f5" glow="#ff4a6a" />
+      </div>
     </div>
   );
 };
