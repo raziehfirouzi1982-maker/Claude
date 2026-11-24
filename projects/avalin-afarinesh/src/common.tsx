@@ -82,8 +82,8 @@ export const Words: React.FC<{
 /** CSS-3D extruded text: stack of copies for real depth */
 export const Extruded: React.FC<{
   text: string; size: number; face: string; side: string; depth?: number; layers?: number;
-  weight?: number; style?: React.CSSProperties; faceStyle?: React.CSSProperties; rx?: number; ry?: number; glow?: string;
-}> = ({text, size, face, side, depth = 40, layers = 16, weight = 900, style, faceStyle, rx = 0, ry = 0, glow}) => (
+  weight?: number; style?: React.CSSProperties; faceStyle?: React.CSSProperties; rx?: number; ry?: number; glow?: string; sheen?: number;
+}> = ({text, size, face, side, depth = 40, layers = 16, weight = 900, style, faceStyle, rx = 0, ry = 0, glow, sheen}) => (
   <div style={{position: 'relative', transformStyle: 'preserve-3d', transform: `rotateX(${rx}deg) rotateY(${ry}deg)`, ...style}}>
     {Array.from({length: layers}).map((_, i) => (
       <div
@@ -95,6 +95,9 @@ export const Extruded: React.FC<{
           color: i === layers - 1 ? face : side,
           filter: i === layers - 1 ? undefined : `brightness(${0.55 + 0.45 * (i / layers)})`,
           textShadow: i === layers - 1 && glow ? `0 0 30px ${glow}, 0 0 80px ${glow}` : undefined,
+          ...(i === layers - 1 && sheen !== undefined
+            ? {backgroundImage: `linear-gradient(105deg, ${face} 0%, ${face} ${sheen * 140 - 30}%, #ffffff ${sheen * 140 - 18}%, #ffe2b0 ${sheen * 140 - 14}%, ${face} ${sheen * 140 - 4}%, ${face} 100%)`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'}
+            : {}),
           ...(i === layers - 1 ? faceStyle : {}),
         }}
       >
@@ -105,11 +108,11 @@ export const Extruded: React.FC<{
 );
 
 /** film grain + vertical streaks + vignette, like the reference */
-export const Finish: React.FC<{vignette?: number; grain?: number}> = ({vignette = 0.55, grain = 0.1}) => {
+export const Finish: React.FC<{vignette?: number; grain?: number}> = ({vignette = 0.45, grain = 0.16}) => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
-      <AbsoluteFill style={{mixBlendMode: 'soft-light', opacity: 0.14}}>
+      <AbsoluteFill style={{mixBlendMode: 'soft-light', opacity: 0.3}}>
         <Img src={staticFile('streaks.png')} style={{width: '100%', height: '100%', transform: `translateX(${Math.sin(f * 0.07) * 6}px)`}} />
       </AbsoluteFill>
       <AbsoluteFill style={{mixBlendMode: 'overlay', opacity: grain}}>

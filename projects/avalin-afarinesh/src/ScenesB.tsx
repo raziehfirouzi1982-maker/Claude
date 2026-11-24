@@ -2,8 +2,8 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill} from 'remotion';
 import * as THREE from 'three';
 import {Extruded, FONT, Words, inCubic, inOut, lerp, outExpo, outQuint, prog, rnd, springAt, useSec, Sparkle} from './common';
-import {BgGradient, CamRig, Stage3D, makePersonGeo} from './three-kit';
-import {Crowd, Earth, Person, Star3D, Worlds, useFresnelMat} from './objects';
+import {BgGradient, CamRig, GradFloor, Stage3D, makePersonGeo} from './three-kit';
+import {Crowd, Earth, Person, RingWorld, Star3D, StarTrail, Worlds, useFresnelMat} from './objects';
 import {L} from './timing';
 import {S4_END} from './ScenesA';
 
@@ -44,7 +44,7 @@ export const S5: React.FC = () => {
   return (
     <AbsoluteFill>
       <Stage3D bloom={0.98} threshold={0.6} radius={0.8}>
-        <BgGradient stops={[[0, '#05040f'], [0.5, '#17123a'], [0.8, '#2a1e52'], [1, '#07050f']]} glow="#3b2a8a" glowY={0.5} />
+        <BgGradient stops={[[0, '#07051a'], [0.45, '#221a5a'], [0.7, '#3d2d8a'], [1, '#120c30']]} glow="#6a4aff" glowY={0.5} />
         <CamRig pos={[0, 0.6, 10.5 - prog(t, a, S5_END, inOut) * 1.5]} look={[0, 0.7, 0]} fov={36} />
         <ambientLight intensity={0.3} />
         <mesh position={[0, 0.7, -0.5]} scale={[lerp(0.2, 1.2, riftOpen), 7, 1]}>
@@ -65,12 +65,13 @@ export const S5: React.FC = () => {
             </group>
           );
         })}
-        {reborn > 0 && <Star3D p={[0, lerp(0.7, 0.2, reborn), 0.5]} s={0.28 * reborn} rot={t * 0.6} spin={t * 1.3} emissive={3} color="#fff1d2" />}
+        {reborn > 0 && (() => {
+          const dive = prog(t, S5_END - 0.5, S5_END, inCubic);
+          const cz = 10.5 - prog(t, a, S5_END, inOut) * 1.5;
+          return <Star3D p={[0, lerp(lerp(0.7, 0.3, reborn), 0.65, dive), lerp(0.5, cz - 0.3, dive)]} s={0.28 * reborn} rot={t * 0.6 + dive * 3} spin={t * 1.3} emissive={3} color="#fff1d2" />;
+        })()}
       </Stage3D>
-      <Words words={[{w: 'تو', t: L4[0]}]} size={62} top={300} weight={300} out={L4[3] - 0.2} color="#d8d0ff" />
       <UnseenWord t0={L4[1]} out={L4[6] + 0.3} />
-      <Words words={[{w: 'عالم', t: L4[2]}]} size={74} top={720} weight={300} out={L4[3] - 0.2} color="#d8d0ff" />
-      <Words words={[{w: 'اون‌ها', t: L4[3]}, {w: 'رو', t: L4[4]}, {w: 'قرار', t: L4[5]}, {w: 'داد', t: L4[6], style: {color: '#ffffff', fontWeight: 900}}]} size={70} top={330} weight={400} out={L4[7] - 0.2} color="#e6e0ff" />
       <FirstBadge t0={L4[7]} rest={[{w: 'این', t: L4[8]}, {w: 'رو', t: L4[9]}, {w: 'آفرید', t: L4[10]}]} out={S5_END - 0.3} />
     </AbsoluteFill>
   );
@@ -115,7 +116,6 @@ const FirstBadge: React.FC<{t0: number; rest: {w: string; t: number}[]; out: num
           <Sparkle size={110} color="#fff" glow="#ffd27a" style={{position: 'absolute', top: -30, right: -70, transform: `rotate(${t * 90}deg) scale(${s})`}} />
         </div>
       </div>
-      <Words words={rest} size={64} top={360} weight={400} color="#efe8ff" />
     </div>
   );
 };
@@ -155,9 +155,7 @@ export const S6: React.FC = () => {
         </mesh>
         <Person p={[0, 0, 0]} s={0.75} color="#ffe2dc" emissive="#ff2a40" ei={0.35} ry={Math.sin(t * 0.7) * 0.4} />
       </Stage3D>
-      <Words words={[{w: 'جز', t: L5[0]}, {w: 'شما', t: L5[1]}]} size={66} top={290} weight={300} out={S6_END - 0.25} color="#ffd9d4" />
       <HumansWord t0={L5[2]} out={S6_END - 0.25} />
-      <Words words={[{w: 'خدا', t: L5[3]}, {w: 'موجودی', t: L5[4]}, {w: 'نیافرید', t: L5[5], style: {color: '#ff6a7a'}}]} size={64} top={1345} weight={500} out={S6_END - 0.25} color="#ffe6e3" />
       <QMark t0={L5[5]} out={S6_END - 0.2} />
     </AbsoluteFill>
   );
@@ -199,22 +197,18 @@ export const S7: React.FC = () => {
   return (
     <AbsoluteFill>
       <Stage3D bloom={0.77} threshold={0.73} radius={0.6}>
-        <BgGradient stops={[[0, '#080008'], [0.45, '#3a0a2a'], [0.7, '#a33a3a'], [0.85, '#ffb27a'], [1, '#2a0a1a']]} glow="#ff6a4a" glowY={0.72} />
+        <BgGradient stops={[[0, '#120f33'], [0.35, '#2c2870'], [0.6, '#6a4aa8'], [1, '#ff9a6a']]} glow="#ffb08a" glowY={0.6} />
         <CamRig pos={[0, lerp(3.2, 14, crane), lerp(10, 21, crane)]} look={[0, lerp(0.4, -1, crane), lerp(0, -8, crane)]} fov={34} />
         <ambientLight intensity={0.35} />
-        <directionalLight position={[-3, 6, 4]} intensity={1.8} color="#ffe0d0" />
-        <hemisphereLight args={['#ffb08a', '#2a0010', 0.8]} />
-        <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[80, 64]} />
-          <meshStandardMaterial color="#2a0612" roughness={0.6} />
-        </mesh>
-        <Person p={[0, 0, 0]} s={0.75} color="#ffe2dc" emissive="#ff2a40" ei={0.35} />
-        <Crowd count={2500} spacing={1.1} grow={g1 + g2} color="#ffd0c0" emissive="#c2203a" />
+        <directionalLight position={[-3, 6, 4]} intensity={1.6} color="#ffe0d0" />
+        <directionalLight position={[2, 3, -8]} intensity={2.5} color="#ff8a5a" />
+        <hemisphereLight args={['#b8a0ff', '#2a1050', 0.7]} />
+        <GradFloor near="#ff9a7a" mid="#7a4a9a" far="#2c2870" d0={6} d1={40} y={-0.01} />
+        <Person p={[0, 0, 0]} s={0.75} color="#fff4ec" emissive="#ff7a4a" ei={0.35} />
+        <Crowd count={2500} spacing={1.1} grow={g1 + g2} color="#fff0e6" emissive="#ff6a3a" />
       </Stage3D>
       <CounterWords t1={L6[0]} t2={L6[1]} out={L6[2] - 0.15} />
-      <Words words={[{w: 'موجود', t: L6[2]}]} size={66} top={300} weight={300} out={S7_END - 0.3} color="#ffe2d6" />
       <HumanoidWord t0={L6[3]} out={S7_END - 0.3} />
-      <Words words={[{w: 'آفریده', t: L6[4]}]} size={66} top={640} weight={500} out={S7_END - 0.3} color="#ffe2d6" />
     </AbsoluteFill>
   );
 };
@@ -272,21 +266,31 @@ export const S8_END = 41.75;
 export const S8: React.FC = () => {
   const t = useSec();
   const a = S7_END;
-  const back = prog(t, a, S8_END, inOut);
-  const reveal = prog(t, a + 0.1, L7[2] + 0.6, Easing2) * 1.2;
+  const push = prog(t, a, S8_END, inOut);
+  const items = Array.from({length: 26}).map((_, i) => {
+    const order = i === 0 ? 0 : 0.15 + rnd(i * 3.3) * 0.85;
+    const appear = lerp(a + 0.2, L7[2] + 0.3, order);
+    const k = prog(t, appear, appear + 0.7, outQuint);
+    const ang = rnd(i * 7.1) * Math.PI * 2;
+    const r = i === 0 ? 0 : 1.4 + rnd(i * 1.7) * 3.2;
+    return {i, k, p: [Math.cos(ang) * r * 0.75, Math.sin(ang) * r * 1.25 + 0.2, -rnd(i * 5.5) * 6 + (i === 0 ? 1 : 0)] as [number, number, number], s: i === 0 ? 0.9 : 0.35 + rnd(i * 2.2) * 0.45};
+  });
   return (
     <AbsoluteFill>
-      <Stage3D bloom={0.8} threshold={0.68} radius={0.65}>
-        <BgGradient stops={[[0, '#030805'], [0.5, '#0d1d14'], [0.8, '#183024'], [1, '#050a07']]} glow="#2a4a36" glowY={0.5} />
-        <CamRig pos={[Math.sin(t * 0.25) * 2, 0.5, lerp(9, 30, back)]} look={[0, 0, -6]} fov={38} roll={Math.sin(t * 0.3) * 0.05} />
-        <ambientLight intensity={0.35} />
-        <directionalLight position={[-4, 5, 6]} intensity={2} color="#ffe6d8" />
-        <pointLight position={[0, 0, 6]} intensity={30} color="#ff9a8a" />
-        <Worlds n={90} reveal={reveal} t={t} />
+      <Stage3D bloom={0.7} threshold={0.7} radius={0.6}>
+        <BgGradient stops={[[0, '#050b07'], [0.5, '#132a1c'], [0.75, '#1a3324'], [1, '#070d09']]} glow="#3a5a40" glowY={0.5} />
+        <CamRig pos={[Math.sin(t * 0.25) * 0.6, 0.3, lerp(9.5, 7.2, push)]} look={[0, 0.2, -1]} fov={38} roll={Math.sin(t * 0.3) * 0.03} />
+        <ambientLight intensity={0.45} />
+        <directionalLight position={[-3, 5, 6]} intensity={2.4} color="#ffe6d8" />
+        <directionalLight position={[3, -2, -2]} intensity={1.0} color="#ff8a7a" />
+        {items.map(({i, k, p, s}) =>
+          k <= 0 ? null : (
+            <RingWorld key={i} p={[p[0], p[1] + Math.sin(t * 0.8 + i) * 0.12 + (1 - k) * -0.6, p[2]]} s={s * (0.3 + 0.7 * k)} rot={[0.5 + Math.sin(t * 0.7 + i) * 0.5, t * (0.6 + rnd(i) * 0.6) + i, 0.3 + Math.cos(t * 0.5 + i) * 0.4]} />
+          ),
+        )}
       </Stage3D>
-      <Words words={[{w: 'هزاران', t: L7[0]}, {w: 'هزار', t: L7[1]}]} size={92} top={290} weight={900} out={S8_END - 0.3} color="#ffe9e2" glow="rgba(255,120,100,.6)" />
+      <Words words={[{w: 'هزاران', t: L7[0]}, {w: 'هزار', t: L7[1]}]} size={110} top={290} weight={900} out={S8_END - 0.3} color="#ffe9e2" glow="rgba(255,120,100,.5)" />
       <OrbitWord t0={L7[2]} out={S8_END - 0.3} />
-      <Words words={[{w: 'آفرید', t: L7[3]}, {w: 'خدا', t: L7[4], style: {color: '#ffd6a0'}}]} size={64} top={1330} weight={400} out={S8_END - 0.3} color="#f4ece8" />
     </AbsoluteFill>
   );
 };
@@ -332,12 +336,12 @@ export const S9: React.FC = () => {
   return (
     <AbsoluteFill>
       <Stage3D bloom={0.84} threshold={0.68} radius={0.7}>
-        <BgGradient stops={[[0, '#01030a'], [0.5, '#061230'], [0.8, '#0b1f4a'], [1, '#02050f']]} glow="#1b3c8a" glowY={0.58} />
+        <BgGradient stops={[[0, '#01040d'], [0.4, '#071c3e'], [0.68, '#0f3f7a'], [0.86, '#1a8fc0'], [1, '#2fe0c0']]} glow="#1fb6ff" glowY={0.62} />
         <CamRig pos={[0, 0.2, lerp(7.2, 8.6, prog(t, a, S9_END, inOut))]} look={[0, -0.5, 0]} fov={34} />
         <ambientLight intensity={0.3} />
         <directionalLight position={[-4, 3, 5]} intensity={2.4} color="#fff3e0" />
         <directionalLight position={[5, -2, -3]} intensity={1.2} color="#4fb6ff" />
-        {starIn < 1 && <Star3D p={[lerp(2.0, 0, starIn), lerp(3.2, -1.0, starIn), 0.5]} s={0.16} rot={t * 2} spin={t * 3} emissive={3} />}
+        {starIn < 1 && <Star3D p={[lerp(2.0, 0, starIn), lerp(3.2, -1.0, starIn), 0.5]} s={0.14} rot={t * 2} spin={t * 3} emissive={2} />}
         {burst > 0 && burst < 1 && (
           <mesh position={[0, -1.0, 0]} scale={0.2 + burst * 3}>
             <ringGeometry args={[0.95, 1, 64]} />
@@ -351,7 +355,7 @@ export const S9: React.FC = () => {
               <icosahedronGeometry args={[1, 1]} />
               <meshStandardMaterial color="#cfd6e6" flatShading roughness={0.9} />
             </mesh>
-            <mesh position={[-1.6, 1.0, -3]} scale={0.55 * others}>
+            <mesh position={[-1.9, -0.4, -3]} scale={0.4 * others}>
               <icosahedronGeometry args={[1, 2]} />
               <meshBasicMaterial color="#ffcf7a" toneMapped={false} />
             </mesh>
@@ -371,12 +375,8 @@ export const S9: React.FC = () => {
           </>
         )}
       </Stage3D>
-      <Words words={[{w: 'خدای', t: L8[0]}, {w: 'متعال', t: L8[1], style: {color: '#ffd98a'}}]} size={66} top={290} weight={400} out={L8[2] - 0.15} color="#e6eeff" />
       <EarthWord tFirst={L8[2]} t0={L8[3]} rest={[{w: 'را', t: L8[4]}, {w: 'آفرید', t: L8[5]}]} out={L8[6] - 0.2} />
-      <Words
-        words={[{w: 'بعد', t: L8[6]}, {w: 'خلقت‌های', t: L8[7], style: {color: '#ffd98a', fontWeight: 900}}, {w: 'دیگر', t: L8[8], style: {color: '#ffd98a', fontWeight: 900}}, {w: 'را', t: L8[9]}, {w: 'انجام', t: L8[10]}, {w: 'داد', t: L8[11]}]}
-        size={76} top={300} weight={400} out={S9_END - 0.3} color="#eef3ff"
-      />
+      <HeroWord text="خلقت‌های دیگر" t0={L8[7]} top={300} size={150} face="#fff3d6" side="#9a6a12" glow="#ffc65a" out={S9_END - 0.3} />
     </AbsoluteFill>
   );
 };
@@ -402,7 +402,6 @@ const EarthWord: React.FC<{tFirst: number; t0: number; rest: {w: string; t: numb
             faceStyle={{backgroundImage: 'linear-gradient(160deg,#9ff7d0 0%,#2fd189 30%,#e9c58a 50%,#1c5fd6 70%,#123a8f 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 20px rgba(80,200,255,.5))'}} />
         </div>
       )}
-      <Words words={rest} size={64} top={430} weight={400} color="#eef3ff" />
     </div>
   );
 };
@@ -431,20 +430,13 @@ export const S10: React.FC = () => {
   return (
     <AbsoluteFill style={{opacity: 1 - fadeEnd}}>
       <Stage3D bloom={0.88} threshold={0.68} radius={0.7}>
-        <BgGradient stops={[[0, '#01030a'], [0.5, '#061230'], [0.8, '#0b1f4a'], [1, '#02050f']]} glow="#1b3c8a" glowY={0.58} />
+        <BgGradient stops={[[0, '#01040d'], [0.4, '#071c3e'], [0.68, '#0f3f7a'], [0.86, '#1a8fc0'], [1, '#2fe0c0']]} glow="#1fb6ff" glowY={0.62} />
         <CamRig pos={[Math.sin(t * 0.15) * 0.6, lerp(0.2, 0.4, push), lerp(8.6, 7.0, push) + finale * 1.0]} look={[0, -0.5, 0]} fov={34} />
         <ambientLight intensity={0.3} />
         <directionalLight position={[-4, 3, 5]} intensity={2.4} color="#fff3e0" />
         <directionalLight position={[5, -2, -3]} intensity={1.2} color="#4fb6ff" />
         <group position={[0, -1.0, 0]}>
           <Earth p={[0, 0, 0]} s={0.8} ry={t * 0.3} glow={0.13 + beam * 0.04} />
-          {/* beam from above onto "this place" */}
-          {beam > 0 && (
-            <mesh position={[0, 0.8 + 3, 0.42]} rotation={[0.25, 0, 0]} scale={[beam * (1 - finale), 1, beam * (1 - finale)]}>
-              <cylinderGeometry args={[0.015, 0.07, 6, 24, 1, true]} />
-              <meshBasicMaterial color="#fff4d0" transparent opacity={0.12} toneMapped={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} depthWrite={false} />
-            </mesh>
-          )}
           {/* ripples */}
           {beam > 0 &&
             [0, 1, 2].map((i) => {
@@ -489,14 +481,25 @@ export const S10: React.FC = () => {
               );
             })}
         </group>
-        {/* finale: the guide star settles above the world */}
-        {finale > 0 && <Star3D p={[lerp(2.0, 0.0, finale), lerp(2.8, 0.6, finale) + Math.sin(t * 1.5) * 0.04 * finale, 0.3]} s={0.17} rot={t * 0.6} spin={Math.sin(t) * 0.5} emissive={3} />}
+        {/* the guide star descends onto "this place", then rises to crown the world (reference: star above the house) */}
+        {t > L9[4] - 0.6 && (
+          <StarTrail
+            t={t}
+            s={0.14}
+            emissive={1.8}
+            path={(tt) => {
+              const d = prog(tt, L9[4] - 0.6, L9[4] + 0.15, inOut);
+              const up = prog(tt, 56.2, 57.8, inOut);
+              const hx = lerp(1.9, 0, d), hy = lerp(2.6, 0.18, d) + Math.sin(d * Math.PI) * 0.4;
+              return [hx, lerp(hy, 0.62, up) + Math.sin(tt * 1.6) * 0.03 * up, lerp(0.5, 0.35, up)];
+            }}
+          />
+        )}
       </Stage3D>
-      <Words words={[{w: 'این', t: L9[0]}, {w: 'اول‌آفرینش', t: L9[1], style: {color: '#ffd98a', fontWeight: 900}}, {w: 'دلالت', t: L9[2]}, {w: 'بر', t: L9[3]}]} size={72} top={290} weight={400} out={L9[4] - 0.2} color="#eef3ff" />
-      <ImportanceWord t0={L9[4]} out={L9[7] + 0.3} />
-      <Words words={[{w: 'این', t: L9[5]}, {w: 'جایی', t: L9[6], style: {color: '#ff7a6a', fontWeight: 900}}, {w: 'می‌کنه', t: L9[7]}]} size={70} top={590} weight={400} out={L9[8] - 0.15} color="#eef3ff" />
-      <Words words={[{w: 'که', t: L9[8]}, {w: 'خدا', t: L9[9], style: {color: '#ffd98a'}}, {w: 'می‌خواد', t: L9[10]}]} size={70} top={290} weight={400} out={L9[11] - 0.15} color="#eef3ff" />
-      <Words words={[{w: 'اتفاقات', t: L9[11], style: {color: '#9ff7ff', fontWeight: 900}}, {w: 'بعدی', t: L9[12], style: {color: '#9ff7ff', fontWeight: 900}}, {w: 'رو', t: L9[13]}]} size={88} top={290} weight={400} out={56.0} color="#eef3ff" />
+      <HeroWord text="اول‌آفرینش" t0={L9[1]} top={300} size={170} face="#fff3d6" side="#9a6a12" glow="#ffc65a" out={L9[4] - 0.2} />
+      <ImportanceWord t0={L9[4]} out={L9[5] - 0.1} />
+      <HeroWord text="اینجا" t0={L9[5]} top={540} size={150} face="#ffffff" side="#b0201a" glow="#ff5a4a" out={L9[11] - 0.2} />
+      <Words words={[{w: 'اتفاقات', t: L9[11]}, {w: 'بعدی', t: L9[12]}]} size={120} top={290} weight={900} out={56.0} color="#dffcff" glow="rgba(80,220,255,.7)" />
       <WriteWord t0={L9[14]} />
     </AbsoluteFill>
   );
@@ -540,3 +543,16 @@ const WriteWord: React.FC<{t0: number}> = ({t0}) => {
   );
 };
 export {lerp, outExpo};
+
+/** generic hero keyword: extruded, springs in, light sheen sweeps across (sword reference) */
+const HeroWord: React.FC<{text: string; t0: number; top: number; size: number; face: string; side: string; glow: string; out?: number}> = ({text, t0, top, size, face, side, glow, out}) => {
+  const t = useSec();
+  if (t < t0 - 0.05 || (out !== undefined && t > out + 0.4)) return null;
+  const s = springAt(t, t0, {damping: 11, stiffness: 170});
+  const o = out !== undefined ? 1 - prog(t, out, out + 0.3, inCubic) : 1;
+  return (
+    <div style={{position: 'absolute', top, left: 0, right: 0, display: 'flex', justifyContent: 'center', perspective: 1100, opacity: o * Math.min(1, s * 1.4), transform: `translateY(${(1 - s) * 60}px) scale(${0.6 + 0.4 * s})`}}>
+      <Extruded text={text} size={size} face={face} side={side} depth={size * 0.2} glow={glow} rx={(1 - s) * 30} sheen={prog(t, t0 + 0.25, t0 + 1.2, inOut)} />
+    </div>
+  );
+};
