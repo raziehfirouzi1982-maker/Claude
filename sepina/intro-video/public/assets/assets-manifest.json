@@ -1,0 +1,633 @@
+{
+  "project": "Sepina Group 30-Year Halftone Collage Motion Intro & Brand Film",
+  "style_note": "ALL assets are pre-cutout frameless transparent RGBA PNGs in uniform 45-degree risograph halftone style. DO NOT open or visually inspect individual PNG files; rely strictly on this manifest to save tokens.",
+  "palette": {
+    "primary_cobalt": "#121481",
+    "secondary_slate": "#8FA3BC",
+    "accent_crimson": "#B80F24",
+    "vintage_cream_paper": "#F4EBD6",
+    "deep_navy_dark": "#0D1542"
+  },
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "intro_spec": {
+    "duration_seconds": 6.0,
+    "frames": 180,
+    "notes": "High-beat, object-rich & data-rich stop-motion halftone collage intro (0-6s, no narration). Transitions cleanly into narration at 00:06.0."
+  },
+  "sepina_logo_layers_alignment": "All 14 files in 00_sepina_logo_layers share identical 1600x819 aligned canvas coordinates so they stack directly at (0,0) for independent layer animation.",
+  "total_assets": 76,
+  "assets": [
+    {
+      "path": "public/assets/00_sepina_logo_layers/00_sepina_logo_complete_halftone.png",
+      "category": "00_sepina_logo_layers",
+      "name": "00_sepina_logo_complete_halftone",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 174.5
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/01_wordmark_sepina_complete.png",
+      "category": "00_sepina_logo_layers",
+      "name": "01_wordmark_sepina_complete",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 46.2
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/01a_wordmark_letters_only.png",
+      "category": "00_sepina_logo_layers",
+      "name": "01a_wordmark_letters_only",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 39.9
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/01b_wordmark_dots_only.png",
+      "category": "00_sepina_logo_layers",
+      "name": "01b_wordmark_dots_only",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 9.2
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/02_emblem_complete.png",
+      "category": "00_sepina_logo_layers",
+      "name": "02_emblem_complete",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 138.4
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/03_emblem_outer_navy_arc.png",
+      "category": "00_sepina_logo_layers",
+      "name": "03_emblem_outer_navy_arc",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 49.7
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/04_emblem_main_blue_ring.png",
+      "category": "00_sepina_logo_layers",
+      "name": "04_emblem_main_blue_ring",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 57.5
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/05_emblem_inner_lightblue_arc.png",
+      "category": "00_sepina_logo_layers",
+      "name": "05_emblem_inner_lightblue_arc",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 28.3
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/06_emblem_all_diagonal_bars.png",
+      "category": "00_sepina_logo_layers",
+      "name": "06_emblem_all_diagonal_bars",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 33.7
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/06a_emblem_bar_1.png",
+      "category": "00_sepina_logo_layers",
+      "name": "06a_emblem_bar_1",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 6.6
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/06b_emblem_bar_2.png",
+      "category": "00_sepina_logo_layers",
+      "name": "06b_emblem_bar_2",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 7.0
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/06c_emblem_bar_3.png",
+      "category": "00_sepina_logo_layers",
+      "name": "06c_emblem_bar_3",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 7.5
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/06d_emblem_bar_4.png",
+      "category": "00_sepina_logo_layers",
+      "name": "06d_emblem_bar_4",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 9.6
+    },
+    {
+      "path": "public/assets/00_sepina_logo_layers/06e_emblem_bar_5.png",
+      "category": "00_sepina_logo_layers",
+      "name": "06e_emblem_bar_5",
+      "width": 1600,
+      "height": 819,
+      "size_kb": 12.6
+    },
+    {
+      "path": "public/assets/01_group_logos/kosar_commerce.png",
+      "category": "01_group_logos",
+      "name": "kosar_commerce",
+      "width": 1100,
+      "height": 699,
+      "size_kb": 86.3
+    },
+    {
+      "path": "public/assets/01_group_logos/pishran_accounting.png",
+      "category": "01_group_logos",
+      "name": "pishran_accounting",
+      "width": 962,
+      "height": 1100,
+      "size_kb": 123.3
+    },
+    {
+      "path": "public/assets/01_group_logos/rahyar_erp.png",
+      "category": "01_group_logos",
+      "name": "rahyar_erp",
+      "width": 1100,
+      "height": 355,
+      "size_kb": 40.3
+    },
+    {
+      "path": "public/assets/01_group_logos/rahyar_smart_ai.png",
+      "category": "01_group_logos",
+      "name": "rahyar_smart_ai",
+      "width": 1100,
+      "height": 334,
+      "size_kb": 49.0
+    },
+    {
+      "path": "public/assets/01_group_logos/zarpc.png",
+      "category": "01_group_logos",
+      "name": "zarpc",
+      "width": 1100,
+      "height": 747,
+      "size_kb": 99.2
+    },
+    {
+      "path": "public/assets/02_client_logos/damdaran.png",
+      "category": "02_client_logos",
+      "name": "damdaran",
+      "width": 1100,
+      "height": 718,
+      "size_kb": 90.0
+    },
+    {
+      "path": "public/assets/02_client_logos/digikala.png",
+      "category": "02_client_logos",
+      "name": "digikala",
+      "width": 1100,
+      "height": 877,
+      "size_kb": 119.2
+    },
+    {
+      "path": "public/assets/02_client_logos/mci_hamrahaval.png",
+      "category": "02_client_logos",
+      "name": "mci_hamrahaval",
+      "width": 1100,
+      "height": 900,
+      "size_kb": 304.9
+    },
+    {
+      "path": "public/assets/02_client_logos/petrovostok_znv.png",
+      "category": "02_client_logos",
+      "name": "petrovostok_znv",
+      "width": 1100,
+      "height": 1036,
+      "size_kb": 178.0
+    },
+    {
+      "path": "public/assets/02_client_logos/sepashahr.png",
+      "category": "02_client_logos",
+      "name": "sepashahr",
+      "width": 977,
+      "height": 1100,
+      "size_kb": 172.5
+    },
+    {
+      "path": "public/assets/03_industries/01_construction_tower_crane.png",
+      "category": "03_industries",
+      "name": "01_construction_tower_crane",
+      "width": 1019,
+      "height": 1024,
+      "size_kb": 91.5
+    },
+    {
+      "path": "public/assets/03_industries/02_cement_factory_silos.png",
+      "category": "03_industries",
+      "name": "02_cement_factory_silos",
+      "width": 1024,
+      "height": 987,
+      "size_kb": 272.4
+    },
+    {
+      "path": "public/assets/03_industries/03_molten_steel_furnace.png",
+      "category": "03_industries",
+      "name": "03_molten_steel_furnace",
+      "width": 660,
+      "height": 1024,
+      "size_kb": 108.6
+    },
+    {
+      "path": "public/assets/03_industries/04_petrochemical_refinery.png",
+      "category": "03_industries",
+      "name": "04_petrochemical_refinery",
+      "width": 1006,
+      "height": 1024,
+      "size_kb": 220.5
+    },
+    {
+      "path": "public/assets/03_industries/05_ecommerce_shipping_boxes.png",
+      "category": "03_industries",
+      "name": "05_ecommerce_shipping_boxes",
+      "width": 1024,
+      "height": 954,
+      "size_kb": 196.9
+    },
+    {
+      "path": "public/assets/03_industries/06_dairy_food_tanks.png",
+      "category": "03_industries",
+      "name": "06_dairy_food_tanks",
+      "width": 1024,
+      "height": 750,
+      "size_kb": 209.7
+    },
+    {
+      "path": "public/assets/03_industries/07_laboratory_microscope_flasks.png",
+      "category": "03_industries",
+      "name": "07_laboratory_microscope_flasks",
+      "width": 1024,
+      "height": 826,
+      "size_kb": 156.4
+    },
+    {
+      "path": "public/assets/03_industries/08_industrial_excavator.png",
+      "category": "03_industries",
+      "name": "08_industrial_excavator",
+      "width": 1024,
+      "height": 822,
+      "size_kb": 114.8
+    },
+    {
+      "path": "public/assets/04_objects_core/01_delivery_van.png",
+      "category": "04_objects_core",
+      "name": "01_delivery_van",
+      "width": 1024,
+      "height": 986,
+      "size_kb": 144.0
+    },
+    {
+      "path": "public/assets/04_objects_core/02_cargo_truck.png",
+      "category": "04_objects_core",
+      "name": "02_cargo_truck",
+      "width": 1024,
+      "height": 711,
+      "size_kb": 135.3
+    },
+    {
+      "path": "public/assets/04_objects_core/03_oil_drilling_rig.png",
+      "category": "04_objects_core",
+      "name": "03_oil_drilling_rig",
+      "width": 783,
+      "height": 1024,
+      "size_kb": 152.3
+    },
+    {
+      "path": "public/assets/04_objects_core/04_industrial_gears.png",
+      "category": "04_objects_core",
+      "name": "04_industrial_gears",
+      "width": 1024,
+      "height": 988,
+      "size_kb": 184.7
+    },
+    {
+      "path": "public/assets/04_objects_core/05_growth_bar_chart.png",
+      "category": "04_objects_core",
+      "name": "05_growth_bar_chart",
+      "width": 1024,
+      "height": 1000,
+      "size_kb": 184.1
+    },
+    {
+      "path": "public/assets/04_objects_core/06_analytics_dashboard.png",
+      "category": "04_objects_core",
+      "name": "06_analytics_dashboard",
+      "width": 1024,
+      "height": 834,
+      "size_kb": 158.0
+    },
+    {
+      "path": "public/assets/04_objects_core/07_industrial_barcode.png",
+      "category": "04_objects_core",
+      "name": "07_industrial_barcode",
+      "width": 1024,
+      "height": 670,
+      "size_kb": 172.6
+    },
+    {
+      "path": "public/assets/04_objects_core/08_radar_target_eye.png",
+      "category": "04_objects_core",
+      "name": "08_radar_target_eye",
+      "width": 1024,
+      "height": 1024,
+      "size_kb": 222.9
+    },
+    {
+      "path": "public/assets/04_objects_core/09_server_rack.png",
+      "category": "04_objects_core",
+      "name": "09_server_rack",
+      "width": 888,
+      "height": 1024,
+      "size_kb": 273.4
+    },
+    {
+      "path": "public/assets/04_objects_core/10_neural_network_nodes.png",
+      "category": "04_objects_core",
+      "name": "10_neural_network_nodes",
+      "width": 1024,
+      "height": 904,
+      "size_kb": 157.2
+    },
+    {
+      "path": "public/assets/04_objects_core/11_halftone_cloud.png",
+      "category": "04_objects_core",
+      "name": "11_halftone_cloud",
+      "width": 1024,
+      "height": 632,
+      "size_kb": 167.6
+    },
+    {
+      "path": "public/assets/04_objects_core/12_business_crowd_silhouettes.png",
+      "category": "04_objects_core",
+      "name": "12_business_crowd_silhouettes",
+      "width": 1024,
+      "height": 933,
+      "size_kb": 201.9
+    },
+    {
+      "path": "public/assets/05_objects_extended/01_finance_accounting/01_calculator_receipt.png",
+      "category": "05_objects_extended",
+      "name": "01_calculator_receipt",
+      "width": 1024,
+      "height": 982,
+      "size_kb": 167.6
+    },
+    {
+      "path": "public/assets/05_objects_extended/01_finance_accounting/02_coins_banknotes.png",
+      "category": "05_objects_extended",
+      "name": "02_coins_banknotes",
+      "width": 1024,
+      "height": 682,
+      "size_kb": 175.6
+    },
+    {
+      "path": "public/assets/05_objects_extended/01_finance_accounting/03_accounting_ledger.png",
+      "category": "05_objects_extended",
+      "name": "03_accounting_ledger",
+      "width": 1024,
+      "height": 685,
+      "size_kb": 184.2
+    },
+    {
+      "path": "public/assets/05_objects_extended/01_finance_accounting/04_audit_magnifying_glass.png",
+      "category": "05_objects_extended",
+      "name": "04_audit_magnifying_glass",
+      "width": 1024,
+      "height": 883,
+      "size_kb": 160.5
+    },
+    {
+      "path": "public/assets/05_objects_extended/02_erp_office_tech/05_analytics_laptop.png",
+      "category": "05_objects_extended",
+      "name": "05_analytics_laptop",
+      "width": 1024,
+      "height": 776,
+      "size_kb": 115.9
+    },
+    {
+      "path": "public/assets/05_objects_extended/02_erp_office_tech/06_notification_smartphone.png",
+      "category": "05_objects_extended",
+      "name": "06_notification_smartphone",
+      "width": 614,
+      "height": 1024,
+      "size_kb": 110.7
+    },
+    {
+      "path": "public/assets/05_objects_extended/02_erp_office_tech/07_retro_megaphone.png",
+      "category": "05_objects_extended",
+      "name": "07_retro_megaphone",
+      "width": 1024,
+      "height": 821,
+      "size_kb": 113.3
+    },
+    {
+      "path": "public/assets/05_objects_extended/02_erp_office_tech/08_interlocking_puzzle.png",
+      "category": "05_objects_extended",
+      "name": "08_interlocking_puzzle",
+      "width": 1024,
+      "height": 1016,
+      "size_kb": 170.1
+    },
+    {
+      "path": "public/assets/05_objects_extended/03_supply_chain_logistics/09_cargo_container_ship.png",
+      "category": "05_objects_extended",
+      "name": "09_cargo_container_ship",
+      "width": 1024,
+      "height": 677,
+      "size_kb": 150.2
+    },
+    {
+      "path": "public/assets/05_objects_extended/03_supply_chain_logistics/10_warehouse_forklift.png",
+      "category": "05_objects_extended",
+      "name": "10_warehouse_forklift",
+      "width": 1024,
+      "height": 834,
+      "size_kb": 173.3
+    },
+    {
+      "path": "public/assets/05_objects_extended/03_supply_chain_logistics/11_freight_cargo_train.png",
+      "category": "05_objects_extended",
+      "name": "11_freight_cargo_train",
+      "width": 1024,
+      "height": 779,
+      "size_kb": 166.4
+    },
+    {
+      "path": "public/assets/05_objects_extended/03_supply_chain_logistics/12_compass_map_pin.png",
+      "category": "05_objects_extended",
+      "name": "12_compass_map_pin",
+      "width": 960,
+      "height": 1024,
+      "size_kb": 180.6
+    },
+    {
+      "path": "public/assets/05_objects_extended/04_ai_smart_future/13_ai_circuit_brain.png",
+      "category": "05_objects_extended",
+      "name": "13_ai_circuit_brain",
+      "width": 1024,
+      "height": 959,
+      "size_kb": 219.5
+    },
+    {
+      "path": "public/assets/05_objects_extended/04_ai_smart_future/14_cpu_microchip.png",
+      "category": "05_objects_extended",
+      "name": "14_cpu_microchip",
+      "width": 1021,
+      "height": 1024,
+      "size_kb": 212.2
+    },
+    {
+      "path": "public/assets/05_objects_extended/04_ai_smart_future/15_robotic_industrial_arm.png",
+      "category": "05_objects_extended",
+      "name": "15_robotic_industrial_arm",
+      "width": 979,
+      "height": 1024,
+      "size_kb": 166.6
+    },
+    {
+      "path": "public/assets/05_objects_extended/04_ai_smart_future/16_launching_rocket.png",
+      "category": "05_objects_extended",
+      "name": "16_launching_rocket",
+      "width": 962,
+      "height": 1024,
+      "size_kb": 171.1
+    },
+    {
+      "path": "public/assets/05_objects_extended/05_data_charts_kpi/17_isometric_pie_chart.png",
+      "category": "05_objects_extended",
+      "name": "17_isometric_pie_chart",
+      "width": 1024,
+      "height": 830,
+      "size_kb": 144.0
+    },
+    {
+      "path": "public/assets/05_objects_extended/05_data_charts_kpi/18_kpi_speedometer_gauge.png",
+      "category": "05_objects_extended",
+      "name": "18_kpi_speedometer_gauge",
+      "width": 1024,
+      "height": 1016,
+      "size_kb": 148.5
+    },
+    {
+      "path": "public/assets/05_objects_extended/05_data_charts_kpi/19_milestone_staircase_flag.png",
+      "category": "05_objects_extended",
+      "name": "19_milestone_staircase_flag",
+      "width": 966,
+      "height": 1024,
+      "size_kb": 77.7
+    },
+    {
+      "path": "public/assets/05_objects_extended/05_data_charts_kpi/20_candlestick_wave_chart.png",
+      "category": "05_objects_extended",
+      "name": "20_candlestick_wave_chart",
+      "width": 1024,
+      "height": 823,
+      "size_kb": 89.3
+    },
+    {
+      "path": "public/assets/05_objects_extended/06_architecture_industry/21_corporate_skyscraper.png",
+      "category": "05_objects_extended",
+      "name": "21_corporate_skyscraper",
+      "width": 651,
+      "height": 1024,
+      "size_kb": 194.3
+    },
+    {
+      "path": "public/assets/05_objects_extended/06_architecture_industry/22_wind_turbines_solar.png",
+      "category": "05_objects_extended",
+      "name": "22_wind_turbines_solar",
+      "width": 887,
+      "height": 1024,
+      "size_kb": 143.8
+    },
+    {
+      "path": "public/assets/05_objects_extended/06_architecture_industry/23_smokestack_factory.png",
+      "category": "05_objects_extended",
+      "name": "23_smokestack_factory",
+      "width": 1024,
+      "height": 996,
+      "size_kb": 214.5
+    },
+    {
+      "path": "public/assets/05_objects_extended/06_architecture_industry/24_steel_arch_bridge.png",
+      "category": "05_objects_extended",
+      "name": "24_steel_arch_bridge",
+      "width": 1024,
+      "height": 617,
+      "size_kb": 168.1
+    },
+    {
+      "path": "public/assets/05_objects_extended/07_collage_motion_accents/25_editorial_pointing_hand.png",
+      "category": "05_objects_extended",
+      "name": "25_editorial_pointing_hand",
+      "width": 1024,
+      "height": 526,
+      "size_kb": 94.1
+    },
+    {
+      "path": "public/assets/05_objects_extended/07_collage_motion_accents/26_graphic_crimson_eye.png",
+      "category": "05_objects_extended",
+      "name": "26_graphic_crimson_eye",
+      "width": 1024,
+      "height": 728,
+      "size_kb": 114.6
+    },
+    {
+      "path": "public/assets/05_objects_extended/07_collage_motion_accents/27_lightning_sparks.png",
+      "category": "05_objects_extended",
+      "name": "27_lightning_sparks",
+      "width": 1011,
+      "height": 1024,
+      "size_kb": 178.3
+    },
+    {
+      "path": "public/assets/05_objects_extended/07_collage_motion_accents/28_approval_ribbon_seal.png",
+      "category": "05_objects_extended",
+      "name": "28_approval_ribbon_seal",
+      "width": 776,
+      "height": 1024,
+      "size_kb": 149.5
+    },
+    {
+      "path": "public/assets/05_objects_extended/08_growth_global_security/29_curved_growth_arrow.png",
+      "category": "05_objects_extended",
+      "name": "29_curved_growth_arrow",
+      "width": 1024,
+      "height": 979,
+      "size_kb": 81.6
+    },
+    {
+      "path": "public/assets/05_objects_extended/08_growth_global_security/30_wireframe_data_globe.png",
+      "category": "05_objects_extended",
+      "name": "30_wireframe_data_globe",
+      "width": 1013,
+      "height": 1024,
+      "size_kb": 231.0
+    },
+    {
+      "path": "public/assets/05_objects_extended/08_growth_global_security/31_hourglass_timer.png",
+      "category": "05_objects_extended",
+      "name": "31_hourglass_timer",
+      "width": 649,
+      "height": 1024,
+      "size_kb": 165.9
+    },
+    {
+      "path": "public/assets/05_objects_extended/08_growth_global_security/32_security_shield_padlock.png",
+      "category": "05_objects_extended",
+      "name": "32_security_shield_padlock",
+      "width": 907,
+      "height": 1024,
+      "size_kb": 143.9
+    }
+  ]
+}
