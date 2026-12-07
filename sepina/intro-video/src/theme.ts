@@ -4,7 +4,7 @@ import {Easing, interpolate, random, spring, staticFile} from 'remotion';
 export const W = 1920;
 export const H = 1080;
 export const FPS = 30;
-export const INTRO_FRAMES = 240; // 8s (last ~1.2s = clean hold for narration)
+export const INTRO_FRAMES = 390; // 13s (last ≥1s = clean hold for narration)
 
 // ───────── Palette (assets-manifest.json) ─────────
 export const C = {
@@ -121,6 +121,12 @@ export const A = {
     coins: a('05_objects_extended/01_finance_accounting/02_coins_banknotes.png'),
     megaphone: a('05_objects_extended/02_erp_office_tech/07_retro_megaphone.png'),
     phone: a('05_objects_extended/02_erp_office_tech/06_notification_smartphone.png'),
+    laptop: a('05_objects_extended/02_erp_office_tech/05_analytics_laptop.png'),
+    ledger: a('05_objects_extended/01_finance_accounting/03_accounting_ledger.png'),
+    magnifier: a('05_objects_extended/01_finance_accounting/04_audit_magnifying_glass.png'),
+    train: a('05_objects_extended/03_supply_chain_logistics/11_freight_cargo_train.png'), // loco assumed on the right → drives right
+    compass: a('05_objects_extended/03_supply_chain_logistics/12_compass_map_pin.png'),
+    arm: a('05_objects_extended/04_ai_smart_future/15_robotic_industrial_arm.png'), // base ≈ 40% x, bottom
     ship: a('05_objects_extended/03_supply_chain_logistics/09_cargo_container_ship.png'),
     forklift: a('05_objects_extended/03_supply_chain_logistics/10_warehouse_forklift.png'), // faces left
     chip: a('05_objects_extended/04_ai_smart_future/14_cpu_microchip.png'),
@@ -168,12 +174,16 @@ export const LOGO = {
   ],
 };
 
-// ───────── Beat map (frames @30fps) ─────────
-export const BEAT = {
-  b1: [0, 76] as const, // industries + data explosion
-  whip: 72, // whip-pan into beat 2
-  b2: [72, 152] as const, // ecosystem + peak
-  implode: 143, // everything sucked to centre
-  logo: 156, // layered logo assembly starts
-  hold: 196, // assembled → ≥1s clean hold
-};
+// ───────── Section map (frames @30fps, 390 total) ─────────
+export type TransitionKind = 'whipX' | 'whipY' | 'zoom' | 'cut' | 'none';
+export const SECTIONS = [
+  {id: 1, from: 0, to: 60, title: 'صنایع سنگین', out: 'whipX'},
+  {id: 2, from: 60, to: 120, title: 'لجستیک و مقیاس', out: 'whipY'},
+  {id: 3, from: 120, to: 180, title: 'داده و مالی', out: 'zoom'},
+  {id: 4, from: 180, to: 246, title: 'اعتماد مشتریان', out: 'cut'},
+  {id: 5, from: 246, to: 312, title: 'هوش مصنوعی', out: 'none'},
+] as const;
+export const FINALE = {implode: 304, logo: 318, hold: 356};
+
+/** Continuous stop-motion spin: steps of `deg` per held frame (12fps), never a smooth linear sweep. */
+export const spin = (pf: number, degPerSec: number) => Math.floor(pf / 2.5) * (degPerSec / 12);

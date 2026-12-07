@@ -1,6 +1,6 @@
 # اینتروی سپینا (فاز ۱) — Remotion
 
-خروجی: `out/intro_preview.mp4` — ۱۹۲۰×۱۰۸۰، ۳۰fps، ۸ ثانیه (۲۴۰ فریم)، بدون صدا.
+خروجی: `out/intro_preview.mp4` — ۱۹۲۰×۱۰۸۰، ۳۰fps، ۱۳ ثانیه (۳۹۰ فریم)، بدون صدا، ۶ بخش.
 
 ## اجرا
 ```bash
@@ -11,12 +11,12 @@ npx remotion render src/index.ts Scene00Intro out/intro_preview.mp4 --crf 20 --c
 `--concurrency=1` لازم است: با رندر موازی، Chrome بعضی فریم‌های سنگین را «کاشی‌شده» (۳×۳) ثبت می‌کند.
 
 ## ساختار
-- `src/theme.ts` پالت، فونت، easing، posterize (~۱۲fps)، jitter کاغذ، مسیر دارایی‌ها، هندسه لایه‌های لوگو، نقشه ضرب‌ها
-- `src/Scene00_Intro.tsx` دوربین (پانچ، پارالاکس، whip-pan، implode)، انفجار رنگی و اسمبل لوگو
-- `src/beats/Beat1Industries.tsx` ضرب ۱ (۰–۲.۵ث): صنایع + داده + پلاکاردهای «۳۰ سال»، «۳۵٬۰۰۰+ کاربر»، «از پیچیدگی تا شکوفایی»
-- `src/beats/Beat2Ecosystem.tsx` ضرب ۲ (۲.۵–۵ث): مدار ۱۰ لوگوی گروه و مشتریان، چشم و رادار، جمعیت، «اکوسیستم سپینا»
-- `src/components/` Paper (کاغذ، هافتون، گرین متحرک، وینیت)، Cutout، Placard (کلمه‌به‌کلمه RTL)، LogoCard، SepinaLogo (۱۴ لایه)
-- `tools/bake_duo.py` نسخه‌های دوتون کبالت/زرشکی را در `public/assets/_duo/` می‌سازد (به‌جای فیلتر SVG زنده)
+- `src/theme.ts` پالت، فونت، easing، posterize (~۱۲fps)، spin پله‌ای، jitter، مسیر دارایی‌ها، هندسه لوگو، نقشه ۶ بخش (`SECTIONS`, `FINALE`)
+- `src/Scene00_Intro.tsx` ترنزیشن‌ها (whip افقی/عمودی، زوم‌پانچ، کات کاغذی)، لرزش دوربین، مکش و انفجار، اسمبل لوگو، برچسب بخش‌ها
+- `src/sections/` بخش‌ها: S1Heavy (۰–۲ث)، S2Logistics (۲–۴)، S3Data (۴–۶)، S4Clients (۶–۸.۲)، S5Tech (۸.۲–۱۰.۴)؛ بخش ۶ در Scene
+- `src/components/` Paper، Cutout، Placard، LogoCard، SepinaLogo، Fx (توربین SVG، امواج بلندگو، رادار، لاین جاده)
+- پلاکاردها و کارت لوگوها بیرون از دوربین (HUD) هستند تا داخل حاشیه امن ۸۰px بمانند و جابه‌جا نشوند.
+- `tools/bake_duo.py` نسخه‌های دوتون کبالت/زرشکی را در `public/assets/_duo/` می‌سازد
 - `docs/reference-analysis.md` تحلیل ویدیوی رفرنس
 
 برای فاز ۲، صحنه‌ی جدید را در `src/` بسازید و در `src/Root.tsx` ثبت کنید.

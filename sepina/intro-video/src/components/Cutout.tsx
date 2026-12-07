@@ -25,13 +25,15 @@ export type CutoutProps = {
   shadow?: boolean;
   flip?: boolean;
   jit?: number;
+  origin?: string; // transform-origin for pivots (e.g. robotic arm base)
+  z?: number;
 };
 
 /** A halftone cut-out pasted on paper: spring entrance with overshoot + stop-motion jitter. */
 export const Cutout: React.FC<CutoutProps> = ({
   src, x, y, w, pf, seed, at = 0, from = 'pop', dist = 420, rot = 0,
   dx = 0, dy = 0, extraRot = 0, extraScale = 1, duo, blur = 0, opacity = 1,
-  shadow = false, flip = false, jit = 3,
+  shadow = false, flip = false, jit = 3, origin, z,
 }) => {
   const p = pop(pf, at, {damping: 11, stiffness: 230, mass: 0.7});
   if (pf < at) return null;
@@ -64,6 +66,8 @@ export const Cutout: React.FC<CutoutProps> = ({
         width: w,
         height: 'auto',
         opacity,
+        zIndex: z,
+        transformOrigin: origin,
         filter: filters || undefined,
         transform: `translate(-50%,-50%) translate(${tx + dx + j.x}px, ${ty + dy + j.y}px) rotate(${
           rot + extraRot + j.r + q * (seed.length % 2 ? 14 : -14)
