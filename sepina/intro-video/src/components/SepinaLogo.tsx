@@ -31,19 +31,19 @@ export const SepinaLogo: React.FC<{t: number}> = ({t}) => {
   };
 
   // wordmark: clip reveal from right → left (Persian writing direction) + slide out from behind emblem
-  const wStart = 22;
-  const wp = tween(t, [wStart, wStart + 12], [0, 1], E.outExpo);
+  const wStart = 18;
+  const wp = tween(t, [wStart, wStart + 10], [0, 1], E.outExpo);
   const {x0, x1} = LOGO.wordmark;
   const clipLeft = x0 + (x1 - x0) * (1 - wp) - 20;
 
   return (
     <div style={{position: 'relative', width: LOGO.canvasW, height: LOGO.canvasH}}>
       {spinLayer(A.logo.outerArc, 0, -240, 'outer')}
-      {spinLayer(A.logo.ring, 3, 300, 'ring')}
-      {spinLayer(A.logo.innerArc, 6, -360, 'inner')}
+      {spinLayer(A.logo.ring, 2, 300, 'ring')}
+      {spinLayer(A.logo.innerArc, 4, -360, 'inner')}
 
       {A.logo.bars.map((src, i) => {
-        const st = 10 + i * 3;
+        const st = 8 + i * 2.5;
         if (t < st) return null;
         const b = pop(t, st, {damping: 8, stiffness: 300, mass: 0.55});
         const c = LOGO.bars[i];
@@ -77,7 +77,7 @@ export const SepinaLogo: React.FC<{t: number}> = ({t}) => {
         .map((d, i) => ({d, i}))
         .sort((a, b) => b.d[0] - a.d[0])
         .map(({d, i}, order) => {
-          const st = wStart + 6 + order * 2;
+          const st = wStart + 5 + order * 1.5;
           if (t < st) return null;
           const s = pop(t, st, {damping: 7, stiffness: 320, mass: 0.5});
           const [l, tp, r, bt] = d;
