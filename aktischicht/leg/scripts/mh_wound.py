@@ -1,46 +1,21 @@
 import bpy,bmesh,math,random
 from mathutils import Vector,noise
-bpy.ops.wm.open_mainfile(filepath="/home/claude/work/s2.blend")
-skin=bpy.data.objects["Leg_Skin"]; nails=bpy.data.objects["Toenails_raw"]; nails.name="Toenails"
+bpy.ops.wm.open_mainfile(filepath="/home/claude/work/mh_s2d.blend")
+skin=bpy.data.objects["Leg_Skin"]
 # recentre: foot bbox
 vs=[v.co for v in skin.data.vertices if v.co.z<0.03]
 cx=(min(v.x for v in vs)+max(v.x for v in vs))/2; cy=(min(v.y for v in vs)+max(v.y for v in vs))/2
-for o in (skin,nails):
+for o in (skin,):
     o.data.transform(__import__('mathutils').Matrix.Translation((-cx,-cy,0)))
 vs=[v.co for v in skin.data.vertices if v.co.z<0.03]
 ymin=min(v.y for v in vs); ymax=max(v.y for v in vs)
 print("foot y",ymin,ymax,"len",ymax-ymin)
 L=ymax-ymin
 
-# ---------- toes: smooth dorsal seam, subdivide, carve clefts
-bm=bmesh.new(); bm.from_mesh(skin.data)
-band=[v for v in bm.verts if -0.105<v.co.y<-0.04 and v.co.z>0.012]
-for it in range(6):
-    bmesh.ops.smooth_vert(bm,verts=band,factor=0.6,use_axis_x=True,use_axis_y=True,use_axis_z=True)
-tf=[f for f in bm.faces if f.calc_center_median().y<-0.06]
-bmesh.ops.subdivide_edges(bm,edges=list({e for f in tf for e in f.edges}),cuts=1,use_grid_fill=True)
-bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
-bm.normal_update()
-clefts=[(-0.0020,-0.090,4),(-0.0177,-0.084,10),(-0.0322,-0.076,17),(-0.0440,-0.066,25)]
-cut=[]
-for v in bm.verts:
-    if v.co.y>-0.055 or v.co.z>0.04: continue
-    tot=Vector((0,0,0))
-    for (xk,yw,ang) in clefts:
-        a=math.radians(ang); d=Vector((-math.sin(a),-math.cos(a),0)); pp=Vector((-d.y,d.x,0))
-        rel=Vector((v.co.x-xk,v.co.y-yw,0)); sd=rel.dot(d); u=rel.dot(pp)
-        if sd<-0.006: continue
-        k=max(0.0,min(1.0,(sd+0.006)/0.016)); k=k*k*(3-2*k)
-        w=0.0019+0.0008*k
-        dep=(0.0034+0.0022*max(0.0,-v.normal.z))*k*math.exp(-(u/w)**2)
-        tot+=-v.normal*dep
-    v.co+=tot
-bm.normal_update()
-bm.to_mesh(skin.data); bm.free()
 # wound target: ball of foot ~ 27% of length from toe tip (toes at -y?)
 toe_is_neg = True
 bm=bmesh.new(); bm.from_mesh(skin.data); bm.verts.ensure_lookup_table(); bm.normal_update()
-yt=ymin+0.36*L
+yt=ymin+0.30*L
 row=[v for v in bm.verts if abs(v.co.y-yt)<0.003 and v.co.z<0.02 and v.normal.z<-0.5]
 xmin=min(v.co.x for v in row); xmax=max(v.co.x for v in row)
 print("width at wound row",xmax-xmin, xmin,xmax)
@@ -62,7 +37,7 @@ T=Vector((1,0,0)); T=(T-N*T.dot(N)).normalized(); B=N.cross(T)
 # subdivide region
 faces=[f for f in bm.faces if (f.calc_center_median()-C).length<R*1.75 and f.normal.z<-0.2]
 edges=list({e for f in faces for e in f.edges})
-bmesh.ops.subdivide_edges(bm,edges=edges,cuts=3,use_grid_fill=True,smooth=0.0)
+bmesh.ops.subdivide_edges(bm,edges=edges,cuts=6,use_grid_fill=True,smooth=0.0)
 bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
 bm.verts.ensure_lookup_table(); bm.normal_update()
 random.seed(7)
@@ -124,31 +99,6 @@ for v in bm.verts:
 bm.normal_update()
 for f in bm.faces: f.smooth=True
 bm.to_mesh(skin.data); bm.free()
-for p in nails.data.polygons: p.use_smooth=True
-# procedural nails conforming to toe tops
-bpy.data.objects.remove(nails)
-vs=[v.co for v in skin.data.vertices]
-ytip=min(v.y for v in vs)
-spec=[(0.0125,0.000,0.0080,0.0068),(-0.0099,0.0070,0.0047,0.0040),(-0.0250,0.0160,0.0042,0.0034),(-0.0380,0.0290,0.0038,0.0030),(-0.0490,0.0490,0.0033,0.0026)]
-bmn=bmesh.new()
-for (xc_,tipoff,hw,hl) in spec:
-    cy_=ytip+tipoff+hl+0.0025
-    bm2=bmesh.new(); bm2.from_mesh(skin.data); bm2.normal_update()
-    keep=set()
-    for f in bm2.faces:
-        c=f.calc_center_median()
-        if f.normal.z>0.35 and c.z>0.008 and ((c.x-xc_)/hw)**2+((c.y-cy_)/hl)**2<1.0: keep.add(f)
-    # keep only highest connected island near top
-    bmesh.ops.delete(bm2,geom=[f for f in bm2.faces if f not in keep],context='FACES')
-    for v in bm2.verts: v.co+=v.normal*0.00045
-    tmp=bpy.data.meshes.new("t"); bm2.to_mesh(tmp); bm2.free(); bmn.from_mesh(tmp); bpy.data.meshes.remove(tmp)
-nm=bpy.data.meshes.new("Toenails"); bmn.to_mesh(nm); bmn.free()
-nails=bpy.data.objects.new("Toenails",nm); bpy.context.scene.collection.objects.link(nails)
-for p in nm.polygons: p.use_smooth=True
-bpy.context.view_layer.objects.active=nails
-for x in bpy.data.objects: x.select_set(x==nails)
-so=nails.modifiers.new("so","SOLIDIFY"); so.thickness=0.0005; so.offset=-1; so.use_rim=True
-bpy.ops.object.modifier_apply(modifier="so")
 import pickle
-pickle.dump({"C":tuple(C),"N":tuple(N),"T":tuple(T),"R":R},open("/home/claude/work/wound.pkl","wb"))
-bpy.ops.wm.save_as_mainfile(filepath="/home/claude/work/s3.blend")
+pickle.dump({"C":tuple(C),"N":tuple(N),"T":tuple(T),"R":R},open("/home/claude/work/mh_wound.pkl","wb"))
+bpy.ops.wm.save_as_mainfile(filepath="/home/claude/work/mh_s3.blend")

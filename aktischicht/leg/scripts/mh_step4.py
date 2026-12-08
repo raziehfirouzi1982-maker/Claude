@@ -1,8 +1,8 @@
 import bpy,bmesh,pickle,math
 from mathutils import Vector,Matrix
-bpy.ops.wm.open_mainfile(filepath="/home/claude/work/s3.blend")
-W=pickle.load(open("/home/claude/work/wound.pkl","rb"))
-skin=bpy.data.objects["Leg_Skin"]; nails=bpy.data.objects["Toenails"]
+bpy.ops.wm.open_mainfile(filepath="/home/claude/work/mh_s3.blend")
+W=pickle.load(open("/home/claude/work/mh_wound.pkl","rb"))
+skin=bpy.data.objects["Leg_Skin"]
 # ---- separate wound bed
 bm=bmesh.new(); bm.from_mesh(skin.data)
 lt=bm.verts.layers.float.get("wound_t")
@@ -37,4 +37,4 @@ emp=bpy.data.objects.new("Wound_Anchor",None); bpy.context.scene.collection.obje
 emp.empty_display_type='SINGLE_ARROW'; emp.empty_display_size=0.03
 emp.matrix_world=Matrix.Translation(W["C"])@N.to_track_quat('Z','Y').to_matrix().to_4x4()
 pickle.dump(None,open("/dev/null","wb"))
-bpy.ops.wm.save_as_mainfile(filepath="/home/claude/work/s4geo.blend")
+bpy.ops.wm.save_as_mainfile(filepath="/home/claude/work/mh_s4geo.blend")
