@@ -53,6 +53,7 @@ bake(lp,'DIFFUSE',sk_c,hp); bake(lp,'ROUGHNESS',sk_r,hp); bake(lp,'NORMAL',sk_n,
 wmat=wb.data.materials[0]
 w_c=img("wound_basecolor",RES//2); w_r=img("wound_roughness",RES//4,True); w_n=img("wound_normal",RES//2,True)
 bake(wb,'DIFFUSE',w_c); bake(wb,'ROUGHNESS',w_r); bake(wb,'NORMAL',w_n)
+n_c=img('toenail_basecolor',1024); bake(nails,'DIFFUSE',n_c)
 # ---- build glTF-friendly materials
 def gmat(name,c,r,n,coat=0.0):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; P=nt.nodes['Principled BSDF']
@@ -63,7 +64,7 @@ def gmat(name,c,r,n,coat=0.0):
     return m
 gskin=gmat("Skin",sk_c,sk_r,sk_n); gw=gmat("Wound_Granulation",w_c,w_r,w_n,0.6)
 nm_=bpy.data.materials.new("Toenail"); nm_.use_nodes=True; P=nm_.node_tree.nodes['Principled BSDF']
-P.inputs['Base Color'].default_value=(0.70,0.50,0.43,1); P.inputs['Roughness'].default_value=0.3
+tn_=nm_.node_tree.nodes.new('ShaderNodeTexImage'); tn_.image=n_c; nm_.node_tree.links.new(tn_.outputs[0],P.inputs['Base Color']); P.inputs['Roughness'].default_value=0.22
 # export copies
 lpe=lp.copy(); lpe.data=lp.data.copy(); lpe.name="Leg_Skin"; 
 hp.name="Leg_Skin_HP"; lpe.name="Leg_Skin"; sc.collection.objects.link(lpe)
@@ -74,7 +75,7 @@ nle=nails.copy(); nle.data=nails.data.copy(); sc.collection.objects.link(nle); n
 nle.data.materials.clear(); nle.data.materials.append(nm_)
 for o in (lpe,wbe,nle):
     for a in list(o.data.attributes):
-        if a.name in ('wound_t','gran','rim','rest_x','rest_y','rest_z'): o.data.attributes.remove(o.data.attributes[a.name])
+        if a.name in ('wound_t','gran','rim','rest_x','rest_y','rest_z','nail_v','nail_r'): o.data.attributes.remove(o.data.attributes[a.name])
 anchor=bpy.data.objects["Wound_Anchor"]
 sel([lpe,wbe,nle,anchor],lpe)
 bpy.ops.export_scene.gltf(filepath=f"{OUT}/leg_foot_ulcer.glb",use_selection=True,export_format='GLB',export_image_format='JPEG',export_jpeg_quality=90,export_apply=True,export_attributes=False)
