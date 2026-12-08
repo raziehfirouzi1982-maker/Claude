@@ -56,6 +56,19 @@ area("Fill", (-0.5, -0.1, 0.35), 0.8, 5, (0.95, 0.97, 1.0))
 area("Rim", (-0.1, 0.6, 0.3), 0.5, 10)
 area("Accent", (0.6, 0.3, 0.12), 0.15, 4, (1.0, 0.35, 0.38))  # subtle brand-red kick on edges
 
+# black flags (hidden from camera) give metallic/glossy parts readable reflections
+flag_m = bpy.data.materials.new("Flag")
+try:
+    flag_m.use_nodes = True
+except Exception:
+    pass
+fb = flag_m.node_tree.nodes["Principled BSDF"]; fb.inputs["Base Color"].default_value = (0.07, 0.07, 0.075, 1); fb.inputs["Roughness"].default_value = 1.0
+for i, (loc, rot) in enumerate((((-0.05, 0.35, 0.30), (math.radians(-55), 0, 0)), ((-0.42, -0.05, 0.22), (0, math.radians(-62), 0)))):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot)
+    fl = bpy.context.active_object; fl.name = "Flag%d" % i
+    fl.scale = (0.9, 0.18, 1) if i == 0 else (0.16, 0.9, 1)
+    fl.data.materials.append(flag_m); fl.visible_camera = False
+
 cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = 70; cam_d.clip_start = 0.002; cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 8
 cam = bpy.data.objects.new("Cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
 

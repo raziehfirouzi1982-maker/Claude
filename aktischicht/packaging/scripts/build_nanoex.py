@@ -281,7 +281,7 @@ def bbox_uv(ob, x0, x1, y0, y1, flip_u=False):
 
 # ================================================================ pouch panel (any outline)
 def pouch_panel(name, sdf, hw, hh, n, seal, bulge, side, parent, mats, thick, seed,
-                req=None, creases=0.0, flip_u=False, bbox=None, shared_seed=11, dome_sdf=None):
+                req=None, creases=0.0, flip_u=False, bbox=None, shared_seed=11, dome_sdf=None, wrinkle=1.0, noise_amp=0.22 * MM, crease_w=0.06):
     U, V = np.meshgrid(edge_dense(n[0]), edge_dense(n[1]))
     X, Y = map_grid(U, V, hw, hh, sdf)
     d = -(dome_sdf or sdf)(X, Y)                     # depth inside outline (tab excluded)
@@ -290,14 +290,14 @@ def pouch_panel(name, sdf, hw, hh, n, seal, bulge, side, parent, mats, thick, se
     f = 1 - (1 - g) ** 2.4                           # dome
     # diagonal pinch ridges of a square pillow (towards the corners)
     xn, yn = X / hw, Y / hh
-    diag = np.exp(-((np.abs(xn) - np.abs(yn)) / 0.06) ** 2) * np.clip((np.hypot(xn, yn) - 0.35) / 0.6, 0, 1)
+    diag = np.exp(-((np.abs(xn) - np.abs(yn)) / crease_w) ** 2) * np.clip((np.hypot(xn, yn) - 0.35) / 0.6, 0, 1)
     edge_zone = np.exp(-np.maximum(d - seal, 0) / (5 * MM)) * (d > seal)
     base = bulge * f + creases * bulge * diag * (1 - g) * 0.9
     if req is not None:
         rq = req(X, Y); k = 0.6 * MM
         base = np.where(d > seal * 0.98, 0.5 * (base + rq + np.sqrt((base - rq) ** 2 + k * k)) - 0.5 * k * f, 0)
-    wr = 0.30 * MM * edge_zone * np.sin(np.arctan2(Y, X) * 52 + seed) * f ** 0.3
-    Z = side * (base + wr) + 0.22 * MM * wave_noise(X, Y, shared_seed) + side * thick
+    wr = wrinkle * 0.30 * MM * edge_zone * np.sin(np.arctan2(Y, X) * 52 + seed) * f ** 0.3
+    Z = side * (base + wr) + noise_amp * wave_noise(X, Y, shared_seed) + side * thick
     bm = bmesh.new()
     Vt = [[bm.verts.new((X[j, i], Y[j, i], Z[j, i])) for i in range(X.shape[1])] for j in range(X.shape[0])]
     grid_faces(bm, Vt, flip=side < 0)
@@ -458,8 +458,8 @@ def build():
         return smin(d, t, 3 * MM)
     ext = fh + 7 * MM
     sq_sdf = lambda X, Y: sd_rrect(X, Y, fh, fh, 2.5 * MM)
-    knurl_crinkle_normal(os.path.join(TEX, "foil_normal_v2.png"), 2 * ext, 2 * ext, foil_sdf, FSEAL, crinkle=0.5)
-    m_foil_out = mat_simple("Foil_Outer_Satin", (0.46, 0.45, 0.43), metal=1.0, rough=0.30, normal="foil_normal_v2.png", nstr=0.6)
+    knurl_crinkle_normal(os.path.join(TEX, "foil_normal_v2.png"), 2 * ext, 2 * ext, foil_sdf, FSEAL, crinkle=0.0)
+    m_foil_out = mat_simple("Foil_Outer_Satin", (0.50, 0.49, 0.47), metal=1.0, rough=0.24, normal="foil_normal_v2.png", nstr=0.6)
     m_foil_in = mat_simple("Foil_Inner_Bright", (0.93, 0.93, 0.94), metal=1.0, rough=0.10, normal="foil_normal_v2.png", nstr=0.35)
     m_mold = mat_simple("PET_Clear_Mold", (0.975, 0.99, 1.0), rough=0.025, trans=1.0, ior=1.575)
     m_matrix = mat_simple("NanoEx_ECM_Matrix", (1.0, 0.955, 0.82), rough=0.09, trans=1.0, ior=1.36)
@@ -493,9 +493,11 @@ def build():
     bot_req = lambda X, Y: footprint(X, Y, M["rim"] / 2 - 0.6 * MM, M["rim"] / 2 - 0.6 * MM, M["rim_r"], -(floor_z - M["sheet"]) + 0.6 * MM, margin=2.0 * MM, fall=5 * MM)
     bb_f = (-ext, ext, -ext, ext)
     ft = pouch_panel("FoilPouch_Top", foil_sdf, fh, fh, (120, 120), FSEAL, 5.2 * MM, +1, g_foil, (m_foil_out, m_foil_in), T, 3,
-                     req=top_req, creases=0.55, bbox=bb_f, shared_seed=21, dome_sdf=sq_sdf)
+                     req=top_req, creases=0.22, bbox=bb_f, shared_seed=21, dome_sdf=sq_sdf,
+                     wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
     fb = pouch_panel("FoilPouch_Bottom", foil_sdf, fh, fh, (120, 120), FSEAL, 3.6 * MM, -1, g_foil, (m_foil_out, m_foil_in), T, 4,
-                     req=bot_req, creases=0.45, bbox=bb_f, flip_u=True, shared_seed=21, dome_sdf=sq_sdf)
+                     req=bot_req, creases=0.18, bbox=bb_f, flip_u=True, shared_seed=21, dome_sdf=sq_sdf,
+                     wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
     hd = math.hypot(fh, fh) + 8 * MM
     co = get_co(ft)
     for nm, c0 in (("Peel_30", 0.55 * hd), ("Peel_60", 0.0), ("Peel_Full", -0.95 * hd)):
