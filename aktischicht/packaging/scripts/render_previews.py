@@ -135,6 +135,8 @@ render("05_matrix_edge_macro.png")
 hide(["CastingMold", "NanoEx_Matrix"])
 hide(["FoilPouch_Top", "FoilPouch_Bottom"], False)
 key("FoilPouch_Top", "Peel_60", 0.0); key("FoilPouch_Top", "Peel_30", 0.0)
+key("FoilPouch_Top", "Inflated", 1.0); key("FoilPouch_Bottom", "Inflated", 1.0)
+O["Product"].location = (0, 0, 0.004); O["FoilPouch"].location.x = 0; O["Product"].location.x = 0
 O["FoilPouch"].location = (0, 0, 0.004)
 cam_d.lens = 70
 look((0.10, -0.40, 0.30), (0.0, 0.0, 0.0), 11)

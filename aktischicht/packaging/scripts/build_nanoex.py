@@ -151,10 +151,10 @@ def mat_print(name, tex):
     m, nt, b = principled(name)
     t = img_node(nt, os.path.join(TEX, tex))
     nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.5
+    b.inputs["Roughness"].default_value = 0.45
     b.inputs["Specular IOR Level"].default_value = 0.3
-    b.inputs["Coat Weight"].default_value = 0.0
-    b.inputs["Coat Roughness"].default_value = 0.12
+    b.inputs["Coat Weight"].default_value = 0.45
+    b.inputs["Coat Roughness"].default_value = 0.07
     normal_map(nt, b, os.path.join(TEX, "pouch_seal_normal.png"), 0.6)
     return m
 
@@ -475,29 +475,44 @@ def build():
     FLANGE_Z = 2.9 * MM
     floor_z = FLANGE_Z - M["depth"]
 
-    # ---- outer pouch 188 x 146
+    # ---- outer pouch 193 x 150 (measured from photos): 10 mm ribbed end seals, 6 mm side seals,
+    #      tear notch on the top edge at the inner edge of the left end seal; product sits at the left end
     OW, OH = 193 * MM, 150 * MM
-    o_sdf = lambda X, Y: sd_rrect(X, Y, OW / 2, OH / 2, 1.2 * MM)
-    foil_fp = lambda hgt: (lambda X, Y: footprint(X, Y, fh - FSEAL - 6 * MM, fh - FSEAL - 6 * MM, 20 * MM, hgt, margin=2 * MM, fall=24 * MM))
+    FOFF = -20 * MM
+    xn = -OW / 2 + 10 * MM
+    def o_sdf(X, Y):
+        d = sd_rrect(X, Y, OW / 2, OH / 2, 2.0 * MM)
+        notch = (OH / 2 - Y) + 2.0 * np.abs(X - xn) - 2.6 * MM
+        return np.maximum(d, -notch * 0.45)
+    foil_fp = lambda hgt: (lambda X, Y: footprint(X - FOFF, Y, fh - 3 * MM, fh - 3 * MM, 12 * MM, hgt, margin=0.5 * MM, fall=32 * MM))
     bb_o = (-OW / 2, OW / 2, -OH / 2, OH / 2)
-    of = pouch_panel("OuterPouch_Front", o_sdf, OW / 2, OH / 2, (150, 118), 7 * MM, 3.0 * MM, +1, g_out, (m_front, m_pin), T, 1,
-                     req=foil_fp(7.6 * MM), bbox=bb_o)
-    ob = pouch_panel("OuterPouch_Back", o_sdf, OW / 2, OH / 2, (150, 118), 7 * MM, 2.6 * MM, -1, g_out, (m_back, m_pin), T, 2,
-                     req=foil_fp(5.6 * MM), bbox=bb_o, flip_u=True)
+    of = pouch_panel("OuterPouch_Front", o_sdf, OW / 2, OH / 2, (170, 132), 6 * MM, 1.0 * MM, +1, g_out, (m_front, m_pin), T, 1,
+                     req=foil_fp(4.0 * MM), bbox=bb_o, wrinkle=0.6)
+    ob = pouch_panel("OuterPouch_Back", o_sdf, OW / 2, OH / 2, (170, 132), 6 * MM, 0.8 * MM, -1, g_out, (m_back, m_pin), T, 2,
+                     req=foil_fp(4.1 * MM), bbox=bb_o, flip_u=True, wrinkle=0.6)
     add_key(of, "Open_Flap", bend_coords(get_co(of), (1, 0), OW / 2 - 26 * MM, 7 * MM, math.radians(115)))
     add_key(ob, "Open_Flap", bend_coords(get_co(ob), (1, 0), OW / 2 - 26 * MM, 7 * MM, math.radians(35), up=-1))
     add_key(of, "Peel_Corner", bend_coords(get_co(of), (OW, OH), math.hypot(OW, OH) / 2 - 45 * MM, 9 * MM, math.radians(150)))
+    g_foil.location.x = FOFF; g_prod.location.x = FOFF
 
     # ---- foil pouch: tight over the tray, puffy dome with diagonal pinch ridges
     top_req = lambda X, Y: footprint(X, Y, M["flange"] / 2, M["flange"] / 2, M["flange_r"], FLANGE_Z + 0.35 * MM, margin=1.6 * MM, fall=3.2 * MM, ear=M["ear"])
     bot_req = lambda X, Y: footprint(X, Y, M["rim"] / 2 - 0.6 * MM, M["rim"] / 2 - 0.6 * MM, M["rim_r"], -(floor_z - M["sheet"]) + 0.6 * MM, margin=2.0 * MM, fall=5 * MM)
     bb_f = (-ext, ext, -ext, ext)
-    ft = pouch_panel("FoilPouch_Top", foil_sdf, fh, fh, (120, 120), FSEAL, 5.2 * MM, +1, g_foil, (m_foil_out, m_foil_in), T, 3,
-                     req=top_req, creases=0.22, bbox=bb_f, shared_seed=21, dome_sdf=sq_sdf,
-                     wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
-    fb = pouch_panel("FoilPouch_Bottom", foil_sdf, fh, fh, (120, 120), FSEAL, 3.6 * MM, -1, g_foil, (m_foil_out, m_foil_in), T, 4,
-                     req=bot_req, creases=0.18, bbox=bb_f, flip_u=True, shared_seed=21, dome_sdf=sq_sdf,
-                     wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
+    def foil_pair(sfx, bt, bb, ct, cb):
+        t_ = pouch_panel("FoilPouch_Top" + sfx, foil_sdf, fh, fh, (120, 120), FSEAL, bt, +1, g_foil, (m_foil_out, m_foil_in), T, 3,
+                         req=top_req, creases=ct, bbox=bb_f, shared_seed=21, dome_sdf=sq_sdf,
+                         wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
+        b_ = pouch_panel("FoilPouch_Bottom" + sfx, foil_sdf, fh, fh, (120, 120), FSEAL, bb, -1, g_foil, (m_foil_out, m_foil_in), T, 4,
+                         req=bot_req, creases=cb, bbox=bb_f, flip_u=True, shared_seed=21, dome_sdf=sq_sdf,
+                         wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
+        return t_, b_
+    # basis = packed state (pressed flat inside the outer pouch); "Inflated" = puffy look once taken out (video 02)
+    ft, fb = foil_pair("", 0.9 * MM, 0.6 * MM, 0.10, 0.08)
+    it, ib = foil_pair("_tmp", 5.2 * MM, 3.6 * MM, 0.22, 0.18)
+    add_key(ft, "Inflated", get_co(it)); add_key(fb, "Inflated", get_co(ib))
+    for o in (it, ib):
+        bpy.data.objects.remove(o, do_unlink=True)
     hd = math.hypot(fh, fh) + 8 * MM
     co = get_co(ft)
     for nm, c0 in (("Peel_30", 0.55 * hd), ("Peel_60", 0.0), ("Peel_Full", -0.95 * hd)):

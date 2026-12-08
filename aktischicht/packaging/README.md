@@ -4,6 +4,8 @@
 
 ![exploded](renders/03_exploded.jpg)
 
+مقایسه با عکس‌های واقعی (چپ: عکس، راست: رندر): `renders/07_photo_comparison.jpg`
+
 ## فایل‌ها
 
 | فایل | محتوا |
@@ -20,12 +22,13 @@
 
 ```
 NanoEx_Package
-├─ OuterPouch            193 × 150 mm، دوخت 7 mm، واترمارک AKTISCHICHT
+├─ OuterPouch            193 × 150 mm (از روی عکس‌ها)، دوخت آج‌دار 10 mm در دو سر و 6 mm در کناره‌ها، شکاف پارگی،
+│                        واترمارک AKTISCHICHT، روکش براق متالایز؛ پروفیل نازک و کشیده و محصول در یک سر ساشه
 │  ├─ OuterPouch_Front   [Open_Flap, Peel_Corner]
 │  └─ OuterPouch_Back    [Open_Flap]
 ├─ FoilPouch             130 × 130 mm مربعی، پف‌دار با چین‌های قطری، دوخت آج‌دار 5.5 mm، زبانهٔ پیل در گوشه
-│  ├─ FoilPouch_Top      [Peel_30, Peel_60, Peel_Full]   بیرون: آلومینیوم مات تیره، داخل: براق
-│  └─ FoilPouch_Bottom
+│  ├─ FoilPouch_Top      [Inflated, Peel_30, Peel_60, Peel_Full]   بیرون: آلومینیوم مات تیره، داخل: براق
+│  └─ FoilPouch_Bottom   [Inflated]   حالت پایه = فشرده داخل ساشهٔ بیرونی، Inflated = پف‌دار بعد از بیرون آوردن
 └─ Product
    ├─ CastingMold        فلنج 112 mm با پلهٔ لبه و زبانهٔ کناری، کاویتی 104 mm، عمق 5.4 mm، دیوارهٔ 8°، ضخامت PET 0.3 mm
    │                     [Flex_Outward = خم کردن لبه‌ها به بیرون, Press_Back = فشار پشت قالب]

@@ -9,6 +9,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/pkg/tex"
 PX = 16
 W, H = 174, 136   # layout box (content drawn here)
 FW, FH = 193, 150  # final pouch size
+SX, SY = 10.0, 6.0  # seal widths: short ends / long sides (measured from photos)
 SEAL = 7.0
 RED = (198, 22, 52)
 BLK = (28, 28, 30)
@@ -299,6 +300,18 @@ def height_to_normal(h, strength):
     n = np.stack([nx / l, ny / l, nz / l], -1)
     return Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8))
 
+def rib_normal(w_mm, h_mm, sx, sy, px=8, period=0.85):
+    """parallel heat-seal ribs running along each edge (as on the real pouch)"""
+    Wp, Hp = int(w_mm * px), int(h_mm * px)
+    yy, xx = np.mgrid[0:Hp, 0:Wp] / px
+    ex = np.minimum(xx, w_mm - xx); ey = np.minimum(yy, h_mm - yy)
+    in_x = (ex < sx - 0.6) & (ex > 0.5); in_y = (ey < sy - 0.6) & (ey > 0.5)
+    rib_x = 0.5 + 0.5 * np.sin(xx * 2 * math.pi / period)
+    rib_y = 0.5 + 0.5 * np.sin(yy * 2 * math.pi / period)
+    h = np.where(in_x, rib_x, np.where(in_y, rib_y, 0.0))
+    h = np.asarray(Image.fromarray((h * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255
+    return height_to_normal(h, 2.5)
+
 def seal_normal(w_mm, h_mm, seal_mm, px=8):
     """crimp crosshatch in seal border, flat elsewhere"""
     Wp, Hp = int(w_mm * px), int(h_mm * px)
@@ -332,7 +345,7 @@ if __name__ == "__main__":
         big.paste(content.crop((p(SEAL), p(SEAL), p(W - SEAL), p(H - SEAL))), (p((FW - W) / 2 + SEAL), p((FH - H) / 2 + SEAL)))
         d = ImageDraw.Draw(big)
         c = (232, 232, 230)
-        for box in ([0, 0, FW, SEAL], [0, FH - SEAL, FW, FH], [0, 0, SEAL, FH], [FW - SEAL, 0, FW, FH]):
+        for box in ([0, 0, FW, SY], [0, FH - SY, FW, FH], [0, 0, SX, FH], [FW - SX, 0, FW, FH]):
             d.rectangle([p(v) for v in box], fill=c)
         if nm == "front":
             d.polygon([(p(FW - 3.5), p(1.5)), (p(FW - 1.5), p(3.5)), (p(FW - 3.5), p(5.5))], fill=GRY)
@@ -341,6 +354,6 @@ if __name__ == "__main__":
         wm = np.asarray(watermark(big.size), np.float32)[..., None] / 255 * bgm[..., None] * 0.55
         arr = arr * (1 - wm) + np.array((228, 228, 226), np.float32) * wm
         Image.fromarray(arr.astype(np.uint8)).save(f"{OUT}/pouch_{nm}_basecolor.png", optimize=True)
-    seal_normal(FW, FH, SEAL).save(f"{OUT}/pouch_seal_normal.png", optimize=True)
+    rib_normal(FW, FH, SX, SY).save(f"{OUT}/pouch_seal_normal.png", optimize=True)
     foil_normal().save(f"{OUT}/foil_crinkle_normal.png", optimize=True)
     print("ok")
