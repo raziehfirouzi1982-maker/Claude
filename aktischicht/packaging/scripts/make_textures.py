@@ -8,7 +8,7 @@ import qrcode
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/pkg/tex"
 PX = 16
 W, H = 174, 136   # layout box (content drawn here)
-FW, FH = 188, 146  # final pouch size
+FW, FH = 193, 150  # final pouch size
 SEAL = 7.0
 RED = (198, 22, 52)
 BLK = (28, 28, 30)
@@ -44,6 +44,22 @@ def runs(d, x, y, parts):
     for s, f, c in parts:
         x += text(d, x, y, s, f, c)
     return x
+
+def watermark(size_px):
+    """faint diagonal repeating AKTISCHICHT pattern printed under the label (seen on the real pouch)"""
+    Wp, Hp = size_px
+    big = Image.new("L", (int(Wp * 1.6), int(Hp * 1.6)), 0)
+    d = ImageDraw.Draw(big)
+    f = F(SANS_B, 2.2)
+    s = "AKTISCHICHT"
+    step_x, step_y = p(26), p(9)
+    for row, y in enumerate(range(0, big.size[1], step_y)):
+        off = (row % 2) * step_x // 2
+        for x in range(-step_x, big.size[0], step_x):
+            d.text((x + off, y), s, font=f, fill=255)
+    big = big.rotate(28, resample=Image.BICUBIC)
+    l = (big.size[0] - Wp) // 2; tp = (big.size[1] - Hp) // 2
+    return big.crop((l, tp, l + Wp, tp + Hp))
 
 def canvas():
     im = Image.new("RGB", (p(W), p(H)), BG)
@@ -320,7 +336,11 @@ if __name__ == "__main__":
             d.rectangle([p(v) for v in box], fill=c)
         if nm == "front":
             d.polygon([(p(FW - 3.5), p(1.5)), (p(FW - 1.5), p(3.5)), (p(FW - 3.5), p(5.5))], fill=GRY)
-        big.save(f"{OUT}/pouch_{nm}_basecolor.png", optimize=True)
+        arr = np.asarray(big).astype(np.float32)
+        bgm = (np.abs(arr - np.array(BG)).sum(-1) < 6) | (np.abs(arr - np.array((232, 232, 230))).sum(-1) < 6)
+        wm = np.asarray(watermark(big.size), np.float32)[..., None] / 255 * bgm[..., None] * 0.55
+        arr = arr * (1 - wm) + np.array((228, 228, 226), np.float32) * wm
+        Image.fromarray(arr.astype(np.uint8)).save(f"{OUT}/pouch_{nm}_basecolor.png", optimize=True)
     seal_normal(FW, FH, SEAL).save(f"{OUT}/pouch_seal_normal.png", optimize=True)
     foil_normal().save(f"{OUT}/foil_crinkle_normal.png", optimize=True)
     print("ok")

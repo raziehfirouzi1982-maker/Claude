@@ -1,10 +1,9 @@
-"""Build NanoEx (by Aktischicht) packaging + product in real scale (metres), export GLB.
+"""NanoEx (by Aktischicht) packaging + product, v2 (detail pass). Real scale, metres.
 Run:  python build_nanoex.py <tex_dir> <out_dir>
-Hierarchy:
-  NanoEx_Package
-    OuterPouch            -> OuterPouch_Front (shape key Open_Flap), OuterPouch_Back
-    FoilPouch             -> FoilPouch_Top (Peel_30 / Peel_60 / Peel_Full), FoilPouch_Bottom
-    Product               -> CastingMold (Flex_Outward / Press_Back), NanoEx_Matrix (Lift_Edge / Lift_Corner / Curl / Conform)
+NanoEx_Package
+  OuterPouch  -> OuterPouch_Front [Open_Flap, Peel_Corner], OuterPouch_Back [Open_Flap]
+  FoilPouch   -> FoilPouch_Top [Peel_30, Peel_60, Peel_Full], FoilPouch_Bottom
+  Product     -> CastingMold [Flex_Outward, Press_Back], NanoEx_Matrix [Lift_Edge, Lift_Corner, Curl, Conform]
 """
 import sys, math, os
 import bpy, bmesh
@@ -152,7 +151,8 @@ def mat_print(name, tex):
     m, nt, b = principled(name)
     t = img_node(nt, os.path.join(TEX, tex))
     nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.42
+    b.inputs["Roughness"].default_value = 0.5
+    b.inputs["Specular IOR Level"].default_value = 0.3
     b.inputs["Coat Weight"].default_value = 0.0
     b.inputs["Coat Roughness"].default_value = 0.12
     normal_map(nt, b, os.path.join(TEX, "pouch_seal_normal.png"), 0.6)
@@ -192,43 +192,128 @@ def footprint(X, Y, hw, hh, r, height, margin=2.8 * MM, fall=3.0 * MM, ear=None)
     s = np.clip((d - margin) / fall, 0, 1)
     return height * (1 - s * s * (3 - 2 * s))
 
-def pillow_panel(name, w, h, seal, bulge, side, res, seed, parent, mat_out, mat_in, thick, flip_u=False, req=None):
-    nx, ny = int(w / res) + 1, int(h / res) + 1
-    xs = np.linspace(-w / 2, w / 2, nx); ys = np.linspace(-h / 2, h / 2, ny)
-    X, Y = np.meshgrid(xs, ys)
-    # pillow profile inside the seal border
-    iw, ih = w / 2 - seal, h / 2 - seal
-    u = np.clip(np.abs(X) / iw, 0, 1); v = np.clip(np.abs(Y) / ih, 0, 1)
-    f = np.clip((1 - u ** 3.2) * (1 - v ** 3.2), 0, 1) ** 0.55
-    # soft pinch wrinkles where the pillow meets the seal
-    edge = np.minimum(iw - np.abs(X), ih - np.abs(Y))
-    wr = np.exp(-np.maximum(edge, 0) / (6 * MM)) * (np.abs(X) < iw) * (np.abs(Y) < ih)
-    wrk = 0.35 * MM * wr * np.sin(np.arctan2(Y, X) * 46 + seed)
-    base = bulge * f
-    if req is not None:
-        rq = req(X, Y); k = 0.5 * MM
-        base = 0.5 * (base + rq + np.sqrt((base - rq) ** 2 + k * k)) - 0.5 * k * f  # smooth max
-        base = np.where(f > 0, base, 0)
-    Z = side * (base + wrk * f) + 0.25 * MM * wave_noise(X, Y, 11)  # shared waviness (same seed for both panels)
-    Z += side * thick  # panels meet at z=0 on their inner faces
-    bm = bmesh.new()
-    verts = [[bm.verts.new((X[j, i], Y[j, i], Z[j, i])) for i in range(nx)] for j in range(ny)]
+# ================================================================ v2 geometry helpers
+from PIL import Image, ImageFilter
+
+def smin(a, b, k):
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1)
+    return b * (1 - h) + a * h - k * h * (1 - h)
+
+def ray_R(sdf, dx, dy, rmax=0.3):
+    lo = np.zeros_like(dx); hi = np.full_like(dx, rmax)
+    for _ in range(44):
+        mid = 0.5 * (lo + hi)
+        inside = sdf(mid * dx, mid * dy) < 0
+        lo = np.where(inside, mid, lo); hi = np.where(inside, hi, mid)
+    return lo
+
+def edge_dense(n, k=0.45):
+    t = np.linspace(-1, 1, n)
+    return (1 - k) * t + k * np.sign(t) * (1 - (1 - np.abs(t)) ** 2)
+
+def map_grid(U, V, hw, hh, sdf):
+    """map the square grid (U,V in [-1,1]) onto the region sdf<0 by radial scaling"""
+    PX, PY = U * hw, V * hh
+    m = np.maximum(np.abs(U), np.abs(V)); m = np.where(m == 0, 1e-9, m)
+    BX, BY = PX / m, PY / m
+    L = np.hypot(BX, BY); L = np.where(L < 1e-12, 1.0, L)
+    R = ray_R(sdf, BX / L, BY / L)
+    s = np.where(np.hypot(PX, PY) < 1e-12, 1.0, R / L)
+    return PX * s, PY * s
+
+def grid_faces(bm, V, flip=False):
+    ny, nx = len(V), len(V[0])
     for j in range(ny - 1):
         for i in range(nx - 1):
-            q = (verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i])
-            bm.faces.new(q if side > 0 else q[::-1])
+            q = (V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i])
+            bm.faces.new(q[::-1] if flip else q)
+
+def boundary_ring(n_y, n_x):
+    """indices (j,i) of the grid border, CCW"""
+    r = [(0, i) for i in range(n_x - 1)] + [(j, n_x - 1) for j in range(n_y - 1)]
+    r += [(n_y - 1, i) for i in range(n_x - 1, 0, -1)] + [(j, 0) for j in range(n_y - 1, 0, -1)]
+    return r
+
+def sdf_grad(sdf, X, Y, e=1e-5):
+    gx = (sdf(X + e, Y) - sdf(X - e, Y)) / (2 * e)
+    gy = (sdf(X, Y + e) - sdf(X, Y - e)) / (2 * e)
+    L = np.maximum(np.hypot(gx, gy), 1e-9)
+    return gx / L, gy / L
+
+def save_normal_from_height(h, path, strength):
+    gy, gx = np.gradient(h.astype(np.float32))
+    nx, ny, nz = -gx * strength, gy * strength, np.ones_like(h, np.float32)
+    l = np.sqrt(nx * nx + ny * ny + nz * nz)
+    img = np.stack([nx / l, ny / l, nz / l], -1) * 0.5 + 0.5
+    Image.fromarray((img[::-1] * 255).astype(np.uint8)).save(path)
+
+def knurl_crinkle_normal(path, w, h, sdf, seal, px_per_mm=7, crinkle=1.0, seed=1):
+    """normal map in planar UV space (bbox w x h): knurled seal band + soft crinkles inside"""
+    Wp, Hp = int(w / MM * px_per_mm), int(h / MM * px_per_mm)
+    xs = (np.arange(Wp) + 0.5) / Wp * w - w / 2
+    ys = (np.arange(Hp) + 0.5) / Hp * h - h / 2
+    X, Y = np.meshgrid(xs, ys)
+    d = -sdf(X, Y)
+    xm, ym = X / MM, Y / MM
+    kn = 0.5 + 0.25 * np.sin((xm + ym) * 2 * math.pi / 1.0) + 0.25 * np.sin((xm - ym) * 2 * math.pi / 1.0)
+    band = np.clip((seal - 0.5 * MM - d) / (0.4 * MM), 0, 1) * np.clip((d - 0.6 * MM) / (0.3 * MM), 0, 1)
+    rng = np.random.default_rng(seed)
+    cr = np.zeros_like(X)
+    if crinkle > 0:
+        for _ in range(140):
+            a = rng.uniform(0, math.pi); c = rng.uniform(-0.09, 0.09)
+            dist = X * math.cos(a) + Y * math.sin(a) - c
+            seg = np.exp(-((-X * math.sin(a) + Y * math.cos(a) - rng.uniform(-0.05, 0.05)) / rng.uniform(0.006, 0.03)) ** 2)
+            cr += rng.uniform(0.2, 1.0) * np.exp(-(dist / rng.uniform(0.0004, 0.0018)) ** 2) * seg
+        cr = np.asarray(Image.fromarray((np.clip(cr / (cr.max() + 1e-9), 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255
+    hgt = kn * band * 1.0 + cr * crinkle * (d > seal)
+    save_normal_from_height(hgt, path, 2.2)
+
+def bbox_uv(ob, x0, x1, y0, y1, flip_u=False):
+    me = ob.data
+    uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+    co = get_co(ob)
+    li = np.empty(len(me.loops), dtype=np.int32); me.loops.foreach_get("vertex_index", li)
+    u = (co[li, 0] - x0) / (x1 - x0); v = (co[li, 1] - y0) / (y1 - y0)
+    if flip_u:
+        u = 1 - u
+    uv.data.foreach_set("uv", np.stack([u, v], 1).ravel())
+
+# ================================================================ pouch panel (any outline)
+def pouch_panel(name, sdf, hw, hh, n, seal, bulge, side, parent, mats, thick, seed,
+                req=None, creases=0.0, flip_u=False, bbox=None, shared_seed=11, dome_sdf=None):
+    U, V = np.meshgrid(edge_dense(n[0]), edge_dense(n[1]))
+    X, Y = map_grid(U, V, hw, hh, sdf)
+    d = -(dome_sdf or sdf)(X, Y)                     # depth inside outline (tab excluded)
+    dmax = min(hw, hh) - seal
+    g = np.clip((d - seal) / dmax, 0, 1)
+    f = 1 - (1 - g) ** 2.4                           # dome
+    # diagonal pinch ridges of a square pillow (towards the corners)
+    xn, yn = X / hw, Y / hh
+    diag = np.exp(-((np.abs(xn) - np.abs(yn)) / 0.06) ** 2) * np.clip((np.hypot(xn, yn) - 0.35) / 0.6, 0, 1)
+    edge_zone = np.exp(-np.maximum(d - seal, 0) / (5 * MM)) * (d > seal)
+    base = bulge * f + creases * bulge * diag * (1 - g) * 0.9
+    if req is not None:
+        rq = req(X, Y); k = 0.6 * MM
+        base = np.where(d > seal * 0.98, 0.5 * (base + rq + np.sqrt((base - rq) ** 2 + k * k)) - 0.5 * k * f, 0)
+    wr = 0.30 * MM * edge_zone * np.sin(np.arctan2(Y, X) * 52 + seed) * f ** 0.3
+    Z = side * (base + wr) + 0.22 * MM * wave_noise(X, Y, shared_seed) + side * thick
+    bm = bmesh.new()
+    Vt = [[bm.verts.new((X[j, i], Y[j, i], Z[j, i])) for i in range(X.shape[1])] for j in range(X.shape[0])]
+    grid_faces(bm, Vt, flip=side < 0)
     ob = obj_from_bm(name, bm, parent)
-    ob.data.materials.append(mat_out); ob.data.materials.append(mat_in)
-    planar_uv(ob, w, h, flip_u)
+    for m in mats:
+        ob.data.materials.append(m)
+    x0, x1, y0, y1 = bbox
+    bbox_uv(ob, x0, x1, y0, y1, flip_u)
     solidify(ob, thick, -1.0, 1)
-    smooth(ob, 50)
+    smooth(ob, 55)
     return ob
 
-# ---------------------------------------------------------------- casting mold
-NE, NC = 30, 14
+# ================================================================ casting mold v2
+NE, NC = 36, 16
 
 def rrect(w, h, r, z=0.0):
-    """rounded rect loop with fixed vertex correspondence; starts at +x edge, CCW"""
     pts = []
     hw, hh = w / 2, h / 2
     r = max(r, 0.3 * MM)
@@ -246,138 +331,194 @@ def rrect(w, h, r, z=0.0):
             pts.append((cx + r * math.cos(a), cy + r * math.sin(a), z))
     return pts
 
+MOLD = dict(rim=104 * MM, rim_r=9 * MM, step_w=1.8 * MM, step_h=0.9 * MM, flange=112 * MM, flange_r=10.5 * MM,
+            depth=5.4 * MM, draft=8.0, floor_fillet=1.3 * MM, sheet=0.3 * MM,
+            ear=(52.0 * MM, 36 * MM, 5.5 * MM))
+
+def mold_flange_sdf(X, Y):
+    M = MOLD
+    d = sd_rrect(X, Y, M["flange"] / 2, M["flange"] / 2, M["flange_r"])
+    ex, ey, er = M["ear"]
+    return smin(d, np.hypot(X - ex, Y - ey) - er, 2.5 * MM)
+
 def casting_mold(parent, mat):
-    RIM = 106 * MM; R0 = 6 * MM; DEPTH = 4.0 * MM
-    prof = []  # (offset d, z) from flange edge down to floor
-    # flange (outer -> rim)
-    for t in np.linspace(0, 1, 5):
-        prof.append(("flange", t))
-    # rim fillet: centre (d=1.1, z=-1.1) mm, r=1.1, 90->180 deg
-    for a in np.linspace(90, 180, 7)[1:]:
-        ar = math.radians(a)
-        prof.append(("d", (1.1 + 1.1 * math.cos(ar)) * MM, (-1.1 + 1.1 * math.sin(ar)) * MM))
-    # draft wall down to (d=-1.3, z=-3.2)
-    prof.append(("d", -0.65 * MM, -2.15 * MM))
-    # floor fillet: centre (d=-2.1, z=-3.2), r=0.8, 0 -> -90 deg
-    for a in np.linspace(0, -90, 6):
-        ar = math.radians(a)
-        prof.append(("d", (-2.1 + 0.8 * math.cos(ar)) * MM, (-3.2 + 0.8 * math.sin(ar)) * MM))
-    for d in (-4, -9, -18, -30):
-        prof.append(("d", d * MM, -DEPTH))
-    FL_W, FL_H = 116 * MM, 112 * MM
-    outer = rrect(FL_W, FL_H, 7 * MM)
-    # ear/tab at the +x,+y corner (used to grip the mold)
-    out = []
-    for (x, y, z) in outer:
-        ang = math.atan2(y, x)
-        dd = (ang - math.radians(44)); dd = (dd + math.pi) % (2 * math.pi) - math.pi
-        push = 5.0 * MM * math.exp(-(dd / 0.16) ** 2)
-        out.append((x + push * math.cos(ang), y + push * math.sin(ang), z))
-    rim = rrect(RIM + 2.2 * MM, RIM + 2.2 * MM, R0 + 1.1 * MM)
+    M = MOLD
+    S, R0, D = M["rim"], M["rim_r"], M["depth"]
+    wall_h = D - M["step_h"]
+    inset = wall_h * math.tan(math.radians(M["draft"]))
+    sw, sh = M["step_w"], M["step_h"]
+    ctrl = [(sw, 0.0), (sw - 0.15 * MM, -sh), (0.0, -sh), (-inset, -D), (-inset - 4 * MM, -D)]
+    pts = np.array(ctrl)
+    for _ in range(4):  # Chaikin corner rounding, keep end points
+        q = [pts[0]]
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            q += [0.78 * p0 + 0.22 * p1, 0.22 * p0 + 0.78 * p1]
+        q.append(pts[-1]); pts = np.array(q)
+    prof = [tuple(p) for p in pts[1:]]
+    for dd in (10, 20, 31, 42):
+        prof.append((-inset - dd * MM, -D))
+    wx = -inset; ff = 1.2 * MM
+    rim_loop_dirs = rrect(S, S, R0)
+    # flange outer: radial projection of the rim loop onto the flange outline (with ear)
+    P = np.array(rim_loop_dirs)[:, :2]
+    L = np.hypot(P[:, 0], P[:, 1])
+    Rf = ray_R(mold_flange_sdf, P[:, 0] / L, P[:, 1] / L)
+    outer = np.stack([P[:, 0] / L * Rf, P[:, 1] / L * Rf], 1)
+    step_out = np.array(rrect(S + 2 * sw, S + 2 * sw, R0 + sw))[:, :2]
     loops = []
-    for kind, a, *rest in prof:
-        if kind == "flange":
-            t = a
-            loops.append([(o[0] + (r[0] - o[0]) * t, o[1] + (r[1] - o[1]) * t, 0.0) for o, r in zip(out, rim)])
-        else:
-            d, z = a, rest[0]
-            loops.append(rrect(RIM + 2 * d, RIM + 2 * d, R0 + d, z))
+    for t in (0.0, 0.25, 0.55, 0.8, 1.0):  # flat flange
+        xy = outer + (step_out - outer) * t
+        loops.append(np.column_stack([xy, np.zeros(len(xy))]))
+    for (dd, z) in prof:
+        L2 = np.array(rrect(S + 2 * dd, S + 2 * dd, max(R0 + dd, 1.5 * MM), z))
+        loops.append(L2)
+    # tiny curl-down lip on the flange edge (stiffening roll)
+    lip = np.column_stack([outer * (1 + 0.35 * MM / np.hypot(outer[:, 0], outer[:, 1]))[:, None], np.full(len(outer), -0.35 * MM)])
+    loops.insert(0, lip)
     bm = bmesh.new()
-    vl = [[bm.verts.new(p) for p in L] for L in loops]
+    vl = [[bm.verts.new(tuple(p)) for p in L_] for L_ in loops]
     n = len(vl[0])
     for j in range(len(vl) - 1):
         for i in range(n):
             bm.faces.new((vl[j][i], vl[j][(i + 1) % n], vl[j + 1][(i + 1) % n], vl[j + 1][i]))
+    # floor: grid patch would be better for deformation -> fill centre with a grid-like poke
     bm.faces.new(vl[-1])
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='BEAUTY')
     bm.normal_update()
-    if sum(f.normal.z for f in bm.faces) < 0:
+    if sum(f.normal.z * f.calc_area() for f in bm.faces) < 0:
         bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     ob = obj_from_bm("CastingMold", bm, parent)
     ob.data.materials.append(mat)
-    planar_uv(ob, FL_W, FL_H)
-    solidify(ob, 0.35 * MM, -1.0)
-    smooth(ob, 40)
-    return ob, -DEPTH
+    bbox_uv(ob, -0.065, 0.065, -0.065, 0.065)
+    solidify(ob, M["sheet"], -1.0)
+    smooth(ob, 38)
+    floor_flat = S / 2 + wx - ff  # half-size of the flat floor
+    return ob, floor_flat
 
-# ---------------------------------------------------------------- matrix sheet
-def matrix_sheet(parent, mat, size=100 * MM, thick=1.0 * MM, res=1.25 * MM):
-    n = int(size / res) + 1
-    xs = np.linspace(-size / 2, size / 2, n)
-    X, Y = np.meshgrid(xs, xs)
-    # round the corners (r=4mm) by pulling corner verts onto the arc
-    r = 4 * MM; c = size / 2 - r
-    ax, ay = np.abs(X), np.abs(Y)
-    m = (ax > c) & (ay > c)
-    dx, dy = ax - c, ay - c
-    L = np.maximum(np.hypot(dx, dy), 1e-9)
-    s = np.minimum(1.0, r / L)
-    X = np.where(m, np.sign(X) * (c + dx * s), X)
-    Y = np.where(m, np.sign(Y) * (c + dy * s), Y)
-    rng = np.random.default_rng(5)
-    Z = 0.06 * MM * wave_noise(X * 0.6, Y * 0.6, 3)  # gel surface irregularity
+# ================================================================ matrix v2 (cast gel slab)
+MATRIX = dict(size=99.0 * MM, r=7.6 * MM, t0=1.7 * MM, lip=3.1 * MM, lip_w=3.2 * MM,
+              edge_lift=0.55 * MM, lift_w=7 * MM, n=121)
+
+def matrix_slab(parent, mat):
+    P = MATRIX
+    hs = P["size"] / 2
+    sdf = lambda X, Y: sd_rrect(X, Y, hs, hs, P["r"])
+    U, V = np.meshgrid(edge_dense(P["n"], 0.6), edge_dense(P["n"], 0.6))
+    X, Y = map_grid(U, V, hs, hs, sdf)
+    d = np.maximum(-sdf(X, Y), 0)
+    # bottom: flat, edges lifted slightly (gel shrinks & curls up at the border)
+    lift = P["edge_lift"] * np.clip(1 - d / P["lift_w"], 0, 1) ** 2
+    # top: meniscus lip that climbs the mold wall, then the cast plateau
+    s = np.clip(1 - d / P["lip_w"], 0, 1)
+    top = P["t0"] + (P["lip"] - P["t0"]) * s ** 2.2 + 0.07 * MM * wave_noise(X * 0.7, Y * 0.7, 3) + 0.03 * MM * wave_noise(X * 2.1, Y * 2.1, 8)
+    Zb = lift
+    Zt = lift + top
     bm = bmesh.new()
-    V = [[bm.verts.new((X[j, i], Y[j, i], Z[j, i] + thick)) for i in range(n)] for j in range(n)]
-    for j in range(n - 1):
-        for i in range(n - 1):
-            bm.faces.new((V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i]))
+    T = [[bm.verts.new((X[j, i], Y[j, i], Zt[j, i])) for i in range(X.shape[1])] for j in range(X.shape[0])]
+    B = [[bm.verts.new((X[j, i], Y[j, i], Zb[j, i])) for i in range(X.shape[1])] for j in range(X.shape[0])]
+    grid_faces(bm, T)
+    grid_faces(bm, B, flip=True)
+    # rounded side wall between bottom and top along the border (bead)
+    ring = boundary_ring(X.shape[0], X.shape[1])
+    gx, gy = sdf_grad(sdf, X, Y)
+    rings = []
+    for k, (a, h) in enumerate(((0.35, 0.20), (0.55, 0.5), (0.45, 0.80))):
+        rr = []
+        for (j, i) in ring:
+            out = a * MM * math.sin(math.pi * h)
+            z = Zb[j, i] + (Zt[j, i] - Zb[j, i]) * h
+            rr.append(bm.verts.new((X[j, i] + gx[j, i] * out, Y[j, i] + gy[j, i] * out, z)))
+        rings.append(rr)
+    seq = [[B[j][i] for (j, i) in ring]] + rings + [[T[j][i] for (j, i) in ring]]
+    m = len(ring)
+    for a_, b_ in zip(seq[:-1], seq[1:]):
+        for i in range(m):
+            bm.faces.new((a_[i], a_[(i + 1) % m], b_[(i + 1) % m], b_[i]))
+    bm.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     ob = obj_from_bm("NanoEx_Matrix", bm, parent)
     ob.data.materials.append(mat)
-    planar_uv(ob, size, size)
-    solidify(ob, thick, -1.0)
-    smooth(ob, 60)
+    bbox_uv(ob, -hs, hs, -hs, hs)
+    smooth(ob, 70)
     return ob
 
-# ---------------------------------------------------------------- build
+# ================================================================ build
 def build():
     reset()
     m_front = mat_print("Pouch_Print_Front", "pouch_front_basecolor.png")
     m_back = mat_print("Pouch_Print_Back", "pouch_back_basecolor.png")
-    m_pin = mat_simple("Pouch_Inner_Laminate", (0.80, 0.80, 0.81), metal=0.55, rough=0.35)
-    m_foil = mat_simple("Aluminium_Foil", (0.90, 0.90, 0.91), metal=1.0, rough=0.26, normal="foil_crinkle_normal.png", nstr=0.18)
-    m_mold = mat_simple("PET_Clear_Mold", (0.97, 0.985, 1.0), rough=0.03, trans=1.0, ior=1.57)
-    m_matrix = mat_simple("NanoEx_ECM_Matrix", (0.98, 0.93, 0.72), rough=0.07, trans=1.0, ior=1.36)
+    m_pin = mat_simple("Pouch_Inner_Laminate", (0.80, 0.80, 0.81), metal=0.5, rough=0.32)
+
+    # ---- foil outline: square pouch, small rounded corners, peel tab on the +x+y corner
+    FW = 130 * MM; fh = FW / 2; FSEAL = 5.5 * MM
+    tab_c = np.array([fh - 3.0 * MM, fh - 3.0 * MM])
+    def foil_sdf(X, Y):
+        d = sd_rrect(X, Y, fh, fh, 2.5 * MM)
+        t = np.hypot(X - tab_c[0], Y - tab_c[1]) - 6.0 * MM
+        return smin(d, t, 3 * MM)
+    ext = fh + 7 * MM
+    sq_sdf = lambda X, Y: sd_rrect(X, Y, fh, fh, 2.5 * MM)
+    knurl_crinkle_normal(os.path.join(TEX, "foil_normal_v2.png"), 2 * ext, 2 * ext, foil_sdf, FSEAL, crinkle=0.5)
+    m_foil_out = mat_simple("Foil_Outer_Satin", (0.46, 0.45, 0.43), metal=1.0, rough=0.30, normal="foil_normal_v2.png", nstr=0.6)
+    m_foil_in = mat_simple("Foil_Inner_Bright", (0.93, 0.93, 0.94), metal=1.0, rough=0.10, normal="foil_normal_v2.png", nstr=0.35)
+    m_mold = mat_simple("PET_Clear_Mold", (0.975, 0.99, 1.0), rough=0.025, trans=1.0, ior=1.575)
+    m_matrix = mat_simple("NanoEx_ECM_Matrix", (1.0, 0.955, 0.82), rough=0.09, trans=1.0, ior=1.36)
 
     root = empty("NanoEx_Package")
     g_out = empty("OuterPouch", root)
     g_foil = empty("FoilPouch", root)
     g_prod = empty("Product", root)
-
     T = 0.08 * MM
-    OW, OH, FW, FH = 188 * MM, 146 * MM, 150 * MM, 130 * MM
-    foil_fp = lambda hgt: (lambda X, Y: footprint(X, Y, FW / 2 - 6 * MM, FH / 2 - 6 * MM, 4 * MM, hgt))
-    of = pillow_panel("OuterPouch_Front", OW, OH, 7 * MM, 3.8 * MM, +1, 1.5 * MM, 1, g_out, m_front, m_pin, T, req=foil_fp(3.5 * MM))
-    ob = pillow_panel("OuterPouch_Back", OW, OH, 7 * MM, 3.0 * MM, -1, 1.5 * MM, 2, g_out, m_back, m_pin, T, flip_u=True, req=foil_fp(3.5 * MM))
-    # outer pouch opens on its right short edge (as in video 01/02)
+
+    # ---- product placement (z of mold flange top)
+    M = MOLD
+    FLANGE_Z = 2.9 * MM
+    floor_z = FLANGE_Z - M["depth"]
+
+    # ---- outer pouch 188 x 146
+    OW, OH = 193 * MM, 150 * MM
+    o_sdf = lambda X, Y: sd_rrect(X, Y, OW / 2, OH / 2, 1.2 * MM)
+    foil_fp = lambda hgt: (lambda X, Y: footprint(X, Y, fh - FSEAL - 6 * MM, fh - FSEAL - 6 * MM, 20 * MM, hgt, margin=2 * MM, fall=24 * MM))
+    bb_o = (-OW / 2, OW / 2, -OH / 2, OH / 2)
+    of = pouch_panel("OuterPouch_Front", o_sdf, OW / 2, OH / 2, (150, 118), 7 * MM, 3.0 * MM, +1, g_out, (m_front, m_pin), T, 1,
+                     req=foil_fp(7.6 * MM), bbox=bb_o)
+    ob = pouch_panel("OuterPouch_Back", o_sdf, OW / 2, OH / 2, (150, 118), 7 * MM, 2.6 * MM, -1, g_out, (m_back, m_pin), T, 2,
+                     req=foil_fp(5.6 * MM), bbox=bb_o, flip_u=True)
     add_key(of, "Open_Flap", bend_coords(get_co(of), (1, 0), OW / 2 - 26 * MM, 7 * MM, math.radians(115)))
     add_key(ob, "Open_Flap", bend_coords(get_co(ob), (1, 0), OW / 2 - 26 * MM, 7 * MM, math.radians(35), up=-1))
+    add_key(of, "Peel_Corner", bend_coords(get_co(of), (OW, OH), math.hypot(OW, OH) / 2 - 45 * MM, 9 * MM, math.radians(150)))
 
-    ear = (59.5 * MM, 57.4 * MM, 4.5 * MM)
-    top_req = lambda X, Y: footprint(X, Y, 58 * MM, 56 * MM, 7 * MM, 2.45 * MM, ear=ear)
-    bot_req = lambda X, Y: footprint(X, Y, 54.1 * MM, 54.1 * MM, 7.1 * MM, 2.95 * MM)
-    ft = pillow_panel("FoilPouch_Top", FW, FH, 6 * MM, 2.0 * MM, +1, 1.5 * MM, 3, g_foil, m_foil, m_foil, T, req=top_req)
-    fb = pillow_panel("FoilPouch_Bottom", FW, FH, 6 * MM, 1.6 * MM, -1, 1.5 * MM, 4, g_foil, m_foil, m_foil, T, req=bot_req)
-    hd = math.hypot(75, 65) * MM
+    # ---- foil pouch: tight over the tray, puffy dome with diagonal pinch ridges
+    top_req = lambda X, Y: footprint(X, Y, M["flange"] / 2, M["flange"] / 2, M["flange_r"], FLANGE_Z + 0.35 * MM, margin=1.6 * MM, fall=3.2 * MM, ear=M["ear"])
+    bot_req = lambda X, Y: footprint(X, Y, M["rim"] / 2 - 0.6 * MM, M["rim"] / 2 - 0.6 * MM, M["rim_r"], -(floor_z - M["sheet"]) + 0.6 * MM, margin=2.0 * MM, fall=5 * MM)
+    bb_f = (-ext, ext, -ext, ext)
+    ft = pouch_panel("FoilPouch_Top", foil_sdf, fh, fh, (120, 120), FSEAL, 5.2 * MM, +1, g_foil, (m_foil_out, m_foil_in), T, 3,
+                     req=top_req, creases=0.55, bbox=bb_f, shared_seed=21, dome_sdf=sq_sdf)
+    fb = pouch_panel("FoilPouch_Bottom", foil_sdf, fh, fh, (120, 120), FSEAL, 3.6 * MM, -1, g_foil, (m_foil_out, m_foil_in), T, 4,
+                     req=bot_req, creases=0.45, bbox=bb_f, flip_u=True, shared_seed=21, dome_sdf=sq_sdf)
+    hd = math.hypot(fh, fh) + 8 * MM
     co = get_co(ft)
-    for nm, c0 in (("Peel_30", 0.55 * hd), ("Peel_60", 0.0), ("Peel_Full", -0.92 * hd)):
-        add_key(ft, nm, bend_coords(co, (75, 65), c0, 9 * MM, math.radians(168)))
+    for nm, c0 in (("Peel_30", 0.55 * hd), ("Peel_60", 0.0), ("Peel_Full", -0.95 * hd)):
+        add_key(ft, nm, bend_coords(co, (1, 1), c0, 10 * MM, math.radians(165)))
 
-    mold, floor = casting_mold(g_prod, m_mold)
-    mold.location.z = 1.9 * MM  # flange sits just under the top foil
+    # ---- product
+    mold, floor_half = casting_mold(g_prod, m_mold)
+    mold.location.z = FLANGE_Z
     cm = get_co(mold)
-    fx = cm.copy(); fx[:, 2] -= 3.6 * (fx[:, 0] ** 2)  # bend mold sides outward (narration step 5)
+    fx = cm.copy(); fx[:, 2] -= 3.2 * (fx[:, 0] ** 2)
     add_key(mold, "Flex_Outward", fx)
-    pb = cm.copy(); rr = np.hypot(pb[:, 0], pb[:, 1]); pb[:, 2] += 1.8 * MM * np.exp(-(rr / (22 * MM)) ** 2)
-    add_key(mold, "Press_Back", pb)  # press backside lightly (step 3/4)
+    pb = cm.copy(); rr = np.hypot(pb[:, 0], pb[:, 1]); pb[:, 2] += 2.0 * MM * np.exp(-(rr / (24 * MM)) ** 2)
+    add_key(mold, "Press_Back", pb)
 
-    mx = matrix_sheet(g_prod, m_matrix)
-    mx.location.z = mold.location.z + floor + 0.03 * MM
+    mx = matrix_slab(g_prod, m_matrix)
+    mx.location.z = floor_z + 0.02 * MM
     c = get_co(mx)
     add_key(mx, "Lift_Edge", bend_coords(c, (-1, 0), 22 * MM, 26 * MM, math.radians(62)))
     add_key(mx, "Lift_Corner", bend_coords(c, (1, 1), 40 * MM, 16 * MM, math.radians(75)))
     add_key(mx, "Curl", bend_coords(c, (1, 0), -50 * MM, 30 * MM, 3.3))
     cv = c.copy(); r = np.hypot(cv[:, 0], cv[:, 1]); cv[:, 2] -= 7 * MM * np.clip(1 - (r / (72 * MM)) ** 2, 0, 1)
-    add_key(mx, "Conform", cv)  # drape into a concave wound bed
+    add_key(mx, "Conform", cv)
+    print("matrix gap to floor-flat edge (mm):", round((floor_half - MATRIX["size"] / 2) * 1000, 2))
     return root
 
 def select_tree(root):
@@ -396,6 +537,7 @@ def export(root, path):
                               export_extras=False, export_image_format='AUTO')
 
 def clearance():
+    bpy.context.view_layer.update()
     from mathutils.kdtree import KDTree
     def kd(o):
         c = get_co(o) + np.array(o.matrix_world.translation)
@@ -405,10 +547,9 @@ def clearance():
     def check(inner, outer, up):
         t, oc = kd(outer); ic = get_co(inner) + np.array(inner.matrix_world.translation)
         worst = 1e9
-        for v in ic[::3]:
-            _, i, _ = t.find((v[0], v[1], 0))
-            gap = (oc[i][2] - v[2]) * up
-            worst = min(worst, gap)
+        for v in ic[::2]:
+            for (_, i, _) in t.find_n((v[0], v[1], 0), 3):
+                worst = min(worst, (oc[i][2] - v[2]) * up)
         print("clearance", inner.name, "->", outer.name, round(worst * 1000, 2), "mm")
     O = bpy.data.objects
     check(O["CastingMold"], O["FoilPouch_Top"], 1); check(O["CastingMold"], O["FoilPouch_Bottom"], -1)

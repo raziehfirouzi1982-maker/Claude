@@ -56,7 +56,7 @@ area("Fill", (-0.5, -0.1, 0.35), 0.8, 5, (0.95, 0.97, 1.0))
 area("Rim", (-0.1, 0.6, 0.3), 0.5, 10)
 area("Accent", (0.6, 0.3, 0.12), 0.15, 4, (1.0, 0.35, 0.38))  # subtle brand-red kick on edges
 
-cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = 70; cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 8
+cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = 70; cam_d.clip_start = 0.002; cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 8
 cam = bpy.data.objects.new("Cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
 
 def look(loc, target, fstop=8.0):
@@ -93,14 +93,14 @@ O["NanoEx_Package"].rotation_euler = (0, 0, 0)
 
 # 3 exploded view: outer pouch opened, foil peeled, mold and matrix lifted
 key("OuterPouch_Front", "Open_Flap", 1.0); key("OuterPouch_Back", "Open_Flap", 1.0)
-O["OuterPouch"].location = (-0.10, 0.06, 0.0)
-O["FoilPouch"].location = (-0.03, 0.02, 0.035)
+O["OuterPouch"].location = (-0.13, 0.07, 0.0)
+O["FoilPouch"].location = (-0.035, 0.02, 0.03)
 key("FoilPouch_Top", "Peel_30", 1.0)
-O["Product"].location = (0.06, -0.035, 0.07)
+O["Product"].location = (0.07, -0.04, 0.065)
 O["NanoEx_Matrix"].location.z += 0.035
 key("NanoEx_Matrix", "Lift_Corner", 0.9)
-cam_d.lens = 80
-look((0.34, -0.66, 0.50), (-0.01, 0.005, 0.045), 18)
+cam_d.lens = 78
+look((0.36, -0.72, 0.55), (-0.02, 0.01, 0.04), 18)
 render("03_exploded.png")
 
 # 4 close-up: matrix lifted from the transparent casting mold (step 5)
@@ -111,3 +111,18 @@ key("NanoEx_Matrix", "Lift_Corner", 0.0); key("NanoEx_Matrix", "Lift_Edge", 1.0)
 cam_d.lens = 70
 look((0.16, -0.24, 0.17), (0.0, 0.0, 0.006), 9)
 render("04_mold_matrix.png")
+
+# 5 macro: matrix border inside the mold (raised lip, gap to the wall)
+key("NanoEx_Matrix", "Lift_Edge", 0.0)
+cam_d.lens = 85
+look((0.115, -0.01, 0.055), (0.044, 0.044, 0.003), 22)
+render("05_matrix_edge_macro.png")
+
+# 6 foil pouch alone (sealed), front 3/4
+hide(["CastingMold", "NanoEx_Matrix"])
+hide(["FoilPouch_Top", "FoilPouch_Bottom"], False)
+key("FoilPouch_Top", "Peel_60", 0.0); key("FoilPouch_Top", "Peel_30", 0.0)
+O["FoilPouch"].location = (0, 0, 0.004)
+cam_d.lens = 70
+look((0.10, -0.40, 0.30), (0.0, 0.0, 0.0), 11)
+render("06_foil_pouch.png")
