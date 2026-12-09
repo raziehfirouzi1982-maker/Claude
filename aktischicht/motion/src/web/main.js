@@ -1,0 +1,10 @@
+import { loadAll } from './world.js';
+import { buildObjects } from './objects.js';
+await Promise.all(['400', '500', '600', '700', '800'].map(w => document.fonts.load(`${w} 40px Poppins`)));
+await loadAll();
+buildObjects();
+const { renderAt, out, END } = await import('./scenes.js');
+document.body.appendChild(out);
+window.END = END;
+window.frame = (t, q = 0.92) => { renderAt(t); return out.toDataURL('image/jpeg', q); };
+window.ready = true;
