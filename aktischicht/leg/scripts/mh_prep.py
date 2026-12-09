@@ -38,9 +38,12 @@ for v in me.vertices:
 
 # knee cut: find edge-loop height near 0.47
 bm=bmesh.new(); bm.from_mesh(me)
-bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,0.48),plane_no=(0,0,1),clear_outer=True)
+bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,0.56),plane_no=(0,0,1),clear_outer=True)
 edges=[e for e in bm.edges if e.is_boundary]
 res=bmesh.ops.holes_fill(bm,edges=edges,sides=200)
+cap=[f for f in res['faces']]
+pk=bmesh.ops.poke(bm,faces=cap)
+for v in pk['verts']: v.co.z+=0.03
 bm.to_mesh(me); bm.free()
 bpy.context.view_layer.objects.active=ob; ob.select_set(True)
 m=ob.modifiers.new("ss","SUBSURF"); m.levels=3; m.render_levels=3; m.uv_smooth='PRESERVE_BOUNDARIES'; m.quality=4

@@ -17,7 +17,7 @@ def density(c,n):
     elif c.y<-0.06: d=0.35e5 if n.z>0.4 else 0   # toes / distal dorsum
     else: d=0.25e5 if n.z>0.2 else 0
     if n.y>0.6 and z<0.2: d*=0.35      # back of ankle/achilles sparse
-    if z>0.42: d*=max(0,(0.47-z)/0.05)
+    if z>0.50: d*=max(0,(0.55-z)/0.05)
     return d
 roots=[]
 for f in tri.faces:

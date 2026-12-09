@@ -109,10 +109,11 @@ h=sub(h,mul(kH,1.0)); h=sub(h,mul(aH,0.6)); h=sub(h,mul(crease,0.8)); h=sub(h,mu
 h=add(h,mul(lump.outputs['Fac'],0.5))
 # wound surroundings
 wt=attr(nt,'wound_t'); rim=attr(nt,'rim')
-ery=mul(mrange(nt,wt.outputs['Fac'],1.8,1.0,0,1),mrange(nt,nHb.outputs['Fac'],0.3,0.7,0.55,1.0))
-c=mix(nt,mul(ery,0.75),c,(0.50,0.12,0.09,1))
-mac=mul(mrange(nt,rim.outputs['Fac'],0.0,0.75),mrange(nt,nFine.outputs['Fac'],0.35,0.65,0.6,1.0))
-c=mix(nt,mac,c,(0.74,0.63,0.52,1))
+ery=mul(mrange(nt,wt.outputs['Fac'],1.25,1.0,0,1),mrange(nt,nHb.outputs['Fac'],0.3,0.7,0.55,1.0))
+c=mix(nt,mul(ery,0.8),c,(0.55,0.07,0.06,1))
+mac=mul(mrange(nt,rim.outputs['Fac'],0.0,0.6),mrange(nt,nFine.outputs['Fac'],0.35,0.65,0.7,1.0))
+maccol=mix(nt,mrange(nt,nHb.outputs['Fac'],0.35,0.7),(0.74,0.64,0.62,1),(0.66,0.52,0.56,1))
+c=mix(nt,mul(mac,0.9),c,maccol)
 h=add(h,mul(mac,mul(nFine.outputs['Fac'],1.4)))
 cav=add(sub(1.0,mul(poreH,furH)),mul(add(crease,kH),0.8))
 c=mix(nt,mul(cav,0.22),c,(0.30,0.13,0.09,1))
@@ -142,37 +143,42 @@ h=mix_f=math_(nt,'ADD',mul(h,sub(1.0,nailw)),mul(nlong.outputs['Fac'],mul(nailw,
 bump=node(nt,'ShaderNodeBump'); bump.inputs['Strength'].default_value=0.5; bump.inputs['Distance'].default_value=0.00012
 L(nt,h,bump.inputs['Height']); L(nt,bump.outputs['Normal'],P.inputs['Normal']); L(nt,bump.outputs['Normal'],P.inputs['Coat Normal'])
 
-# ================= WOUND
+# ================= WOUND (raw red rim + yellow slough crater)
 wm_=bpy.data.materials.new("Wound_Granulation"); wm_.use_nodes=True; nt=wm_.node_tree
 P=nt.nodes['Principled BSDF']
 tc=node(nt,'ShaderNodeTexCoord'); vec=tc.outputs['Object']
-g=attr(nt,'gran'); wt=attr(nt,'wound_t')
-nA=noise(nt,vec,350,6,0.6); nB=noise(nt,vec,60,4,0.5); nC=noise(nt,vec,1500,3,0.5)
+g=attr(nt,'gran'); wt=attr(nt,'wound_t'); sl=attr(nt,'slough'); dp=attr(nt,'depth')
+nA=noise(nt,vec,420,6,0.6); nB=noise(nt,vec,90,4,0.55); nC=noise(nt,vec,1500,3,0.5)
 ramp=node(nt,'ShaderNodeValToRGB'); cr=ramp.color_ramp
-cr.elements[0].position=0.0; cr.elements[0].color=(0.06,0.002,0.003,1)
-cr.elements[1].position=1.0; cr.elements[1].color=(0.70,0.13,0.10,1)
-e=cr.elements.new(0.35); e.color=(0.22,0.008,0.010,1)
-e=cr.elements.new(0.7); e.color=(0.45,0.03,0.03,1)
-gv=math_(nt,'ADD',math_(nt,'MULTIPLY',g.outputs['Fac'],0.8),math_(nt,'MULTIPLY',nA.outputs['Fac'],0.35))
-gv=math_(nt,'SUBTRACT',gv,0.08)
-L(nt,gv,ramp.inputs[0])
-c=ramp.outputs[0]
-# yellow fibrin/slough patches
-slough=math_(nt,'MULTIPLY',mrange(nt,nB.outputs['Fac'],0.62,0.72),mrange(nt,g.outputs['Fac'],0.5,0.2))
-c=mix(nt,math_(nt,'MULTIPLY',slough,0.8),c,(0.62,0.40,0.13,1))
-# wall near edge: pale pink, macerated
-wall=mrange(nt,wt.outputs['Fac'],0.80,0.98)
-c=mix(nt,math_(nt,'MULTIPLY',wall,mrange(nt,nC.outputs['Fac'],0.3,0.7,0.5,0.95)),c,(0.68,0.33,0.27,1))
+cr.elements[0].position=0.0; cr.elements[0].color=(0.08,0.002,0.004,1)
+cr.elements[1].position=1.0; cr.elements[1].color=(0.62,0.05,0.05,1)
+e=cr.elements.new(0.40); e.color=(0.30,0.006,0.010,1)
+e=cr.elements.new(0.72); e.color=(0.48,0.018,0.022,1)
+gv=math_(nt,'ADD',math_(nt,'MULTIPLY',g.outputs['Fac'],0.7),math_(nt,'MULTIPLY',nA.outputs['Fac'],0.45))
+# deeper = darker
+gv=math_(nt,'SUBTRACT',gv,mrange(nt,dp.outputs['Fac'],0.0025,0.0075,0,0.55))
+L(nt,gv,ramp.inputs[0]); c=ramp.outputs[0]
+# slough / fibrin: creamy yellow-white chunks with brownish edges
+slf=mrange(nt,sl.outputs['Fac'],0.15,0.55)
+scol=mix(nt,mrange(nt,nB.outputs['Fac'],0.35,0.7),(0.62,0.50,0.26,1),(0.80,0.72,0.50,1))
+scol=mix(nt,mrange(nt,nC.outputs['Fac'],0.55,0.75,0,0.5),scol,(0.45,0.25,0.10,1))
+edge=math_(nt,'MULTIPLY',mrange(nt,sl.outputs['Fac'],0.05,0.2),mrange(nt,sl.outputs['Fac'],0.45,0.25))
+c=mix(nt,math_(nt,'MULTIPLY',edge,0.6),c,(0.40,0.12,0.05,1))
+scol=mix(nt,mrange(nt,dp.outputs['Fac'],0.004,0.008,0,0.55),scol,(0.30,0.18,0.08,1))
+c=mix(nt,slf,c,scol)
+# punched wall: lighter pink-white at very edge (cut epidermis)
+wall=mrange(nt,wt.outputs['Fac'],0.92,1.0)
+c=mix(nt,math_(nt,'MULTIPLY',wall,0.8),c,(0.70,0.45,0.40,1))
 L(nt,c,P.inputs['Base Color'])
-L(nt,math_(nt,'ADD',0.12,math_(nt,'MULTIPLY',slough,0.35)),P.inputs['Roughness'])
-P.inputs['Subsurface Weight'].default_value=0.35
+L(nt,math_(nt,'ADD',0.08,math_(nt,'MULTIPLY',slf,0.45)),P.inputs['Roughness'])
+P.inputs['Subsurface Weight'].default_value=0.4
 P.inputs['Subsurface Radius'].default_value=(1.0,0.2,0.12)
 P.inputs['Subsurface Scale'].default_value=0.002
-P.inputs['Coat Weight'].default_value=0.7
-P.inputs['Coat Roughness'].default_value=0.06
+L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',1.0,slf),0.55),P.inputs['Coat Weight'])
+P.inputs['Coat Roughness'].default_value=0.05
 P.inputs['Specular IOR Level'].default_value=0.6
-bump=node(nt,'ShaderNodeBump'); bump.inputs['Strength'].default_value=0.5; bump.inputs['Distance'].default_value=0.0003
-L(nt,math_(nt,'ADD',nA.outputs['Fac'],math_(nt,'MULTIPLY',nC.outputs['Fac'],0.5)),bump.inputs['Height']); L(nt,bump.outputs['Normal'],P.inputs['Normal'])
+bump=node(nt,'ShaderNodeBump'); bump.inputs['Strength'].default_value=0.45; bump.inputs['Distance'].default_value=0.0003
+L(nt,math_(nt,'ADD',nA.outputs['Fac'],math_(nt,'MULTIPLY',nC.outputs['Fac'],0.6)),bump.inputs['Height']); L(nt,bump.outputs['Normal'],P.inputs['Normal'])
 
 # ================= cover guide
 gm=bpy.data.materials.new("Guide"); gm.use_nodes=True
