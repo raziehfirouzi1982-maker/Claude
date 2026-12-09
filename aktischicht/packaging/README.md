@@ -4,7 +4,7 @@
 
 ![exploded](renders/03_exploded.jpg)
 
-مقایسه با عکس‌های واقعی (چپ: عکس، راست: رندر): `renders/07_photo_comparison.jpg`
+مقایسه با عکس‌های واقعی (چپ: عکس، راست: رندر): `renders/09_photo_comparison.jpg`
 
 ## فایل‌ها
 
@@ -12,8 +12,7 @@
 |---|---|
 | `models/nanoex_packaging_full.glb` | کل بسته با همهٔ قطعه‌ها و سلسله‌مراتب کامل |
 | `models/outer_pouch.glb` | ساشهٔ چاپ‌شدهٔ بیرونی (جلو و پشت) |
-| `models/foil_pouch.glb` | ساشهٔ فویل آلومینیومی (رو و زیر) |
-| `models/mold_and_matrix.glb` | قالب شفاف PET و ماتریکس NanoEx |
+| `models/product_mold_lid_matrix.glb` | محصول: قالب شفاف، درپوش آلومینیومی و ماتریکس |
 | `models/nanoex_packaging.blend` | فایل Blender 5.3 با متریال‌های Cycles |
 | `textures/` | لیبل جلو و پشت که برداری بازسازی شده‌اند (۱۶px/mm) و نرمال‌مپ‌ها |
 | `scripts/` | اسکریپت‌هایی که همه‌چیز را از اول می‌سازند (`make_textures.py` ← `build_nanoex.py` ← `render_previews.py`) |
@@ -23,21 +22,20 @@
 ```
 NanoEx_Package
 ├─ OuterPouch            193 × 150 mm (از روی عکس‌ها)، دوخت آج‌دار 10 mm در دو سر و 6 mm در کناره‌ها، شکاف پارگی،
-│                        واترمارک AKTISCHICHT، روکش براق متالایز؛ پروفیل نازک و کشیده و محصول در یک سر ساشه
-│  ├─ OuterPouch_Front   [Open_Flap, Peel_Corner]
+│                        واترمارک AKTISCHICHT، روکش براق متالایز؛ محصول در سر چپ ساشه قرار دارد
+│  ├─ OuterPouch_Front   [Open_Flap, Peel_Corner, Tear_Strip_50, Tear_Strip]
+│  │                     Tear_Strip = نوار لبهٔ کوتاه راست از گوشهٔ بالا رو به پایین کنده می‌شود (ویدیو 01)
 │  └─ OuterPouch_Back    [Open_Flap]
-├─ FoilPouch             130 × 130 mm مربعی، پف‌دار با چین‌های قطری، دوخت آج‌دار 5.5 mm، زبانهٔ پیل در گوشه
-│  ├─ FoilPouch_Top      [Inflated, Peel_30, Peel_60, Peel_Full]   بیرون: آلومینیوم مات تیره، داخل: براق
-│  └─ FoilPouch_Bottom   [Inflated]   حالت پایه = فشرده داخل ساشهٔ بیرونی، Inflated = پف‌دار بعد از بیرون آوردن
-└─ Product
-   ├─ CastingMold        فلنج 112 mm با پلهٔ لبه و زبانهٔ کناری، کاویتی 104 mm، عمق 5.4 mm، دیوارهٔ 8°، ضخامت PET 0.3 mm
-   │                     [Flex_Outward = خم کردن لبه‌ها به بیرون, Press_Back = فشار پشت قالب]
-   └─ NanoEx_Matrix      99 × 99 mm، ضخامت 1.7 mm؛ لبه‌ها مثل منیسک تا 3.1 mm بالا آمده‌اند و کف کنار لبه 0.55 mm بلند شده است.
-                         لب به لب دیواره نیست و با آن فاصله دارد.
-                         [Lift_Edge, Lift_Corner = بلند کردن با پنس, Curl, Conform = نشستن روی بستر زخم]
+└─ Product               (x = -20 mm داخل ساشه؛ از سمت راست بیرون کشیده می‌شود)
+   ├─ CastingMold        قالب PET شفاف: فلنج 112 mm با پلهٔ لبه و زبانهٔ کناری، کاویتی 104 mm، عمق 5.4 mm
+   │                     [Flex_Outward, Press_Back]
+   ├─ Mold_Lid           درپوش آلومینیومی فقط روی یک طرف، آب‌بندی‌شده روی فلنج (دوخت آج‌دار 4 mm) با زبانهٔ پیل در گوشه
+   │                     [Puffed, Peel_30, Peel_60, Peel_Full]
+   └─ NanoEx_Matrix      99 × 99 mm، ضخامت 1.7 mm، لبهٔ برآمدهٔ منیسکی تا 3.1 mm، فاصله تا دیواره
+                         [Lift_Edge, Lift_Corner, Curl, Conform]
 ```
 
-- Shape keyها برای ساخت حالت‌های میانی تا ۱.۰ ساخته شده‌اند. برای پیل کامل فویل، بین `Peel_30` → `Peel_60` → `Peel_Full` به‌ترتیب جابه‌جا شوید.
+- Shape keyها برای ساخت حالت‌های میانی تا ۱.۰ ساخته شده‌اند. برای پیل کامل درپوش، بین `Peel_30` → `Peel_60` → `Peel_Full` به‌ترتیب جابه‌جا شوید.
 - طبق بریف، برای شکستن یا تکه‌تکه شدن ماتریکس مدلی ساخته نشده و این بخش در موشن فقط با متن می‌آید.
 - قطعه‌ها داخل هم جا می‌شوند و با اسکریپت فاصله‌شان چک شده است: قالب داخل فویل و ماتریکس داخل قالب از هم رد نمی‌شوند.
 

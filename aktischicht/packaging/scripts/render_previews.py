@@ -104,40 +104,45 @@ look((-0.06, -0.40, 0.38), (0.0, 0.0, 0.0), 11)
 render("02_pouch_back.png")
 O["NanoEx_Package"].rotation_euler = (0, 0, 0)
 
-# 3 exploded view: outer pouch opened, foil peeled, mold and matrix lifted
-key("OuterPouch_Front", "Open_Flap", 1.0); key("OuterPouch_Back", "Open_Flap", 1.0)
-O["OuterPouch"].location = (-0.13, 0.07, 0.0)
-O["FoilPouch"].location = (-0.035, 0.02, 0.03)
-key("FoilPouch_Top", "Peel_30", 1.0)
-O["Product"].location = (0.07, -0.04, 0.065)
-O["NanoEx_Matrix"].location.z += 0.035
+# 3 exploded view: outer pouch torn open, product lifted out, lid peeled, matrix lifted
+key("OuterPouch_Front", "Tear_Strip", 1.0); key("OuterPouch_Front", "Open_Flap", 0.6)
+O["OuterPouch"].location = (-0.10, 0.06, 0.0)
+O["Product"].location = (0.05, -0.04, 0.05)
+key("Mold_Lid", "Peel_60", 1.0)
+O["NanoEx_Matrix"].location.z += 0.03
 key("NanoEx_Matrix", "Lift_Corner", 0.9)
-cam_d.lens = 78
-look((0.36, -0.72, 0.55), (-0.02, 0.01, 0.04), 18)
+cam_d.lens = 88
+look((0.36, -0.72, 0.55), (-0.02, 0.0, 0.035), 18)
 render("03_exploded.png")
 
-# 4 close-up: matrix lifted from the transparent casting mold (step 5)
-hide(["OuterPouch_Front", "OuterPouch_Back", "FoilPouch_Top", "FoilPouch_Bottom"])
-O["Product"].location = (0, 0, 0.003)
+# 4 product sealed: clear casting mold with the aluminium lid on top only
+hide(["OuterPouch_Front", "OuterPouch_Back"])
+key("Mold_Lid", "Peel_60", 0.0)
 O["NanoEx_Matrix"].location.z -= 0.03
-key("NanoEx_Matrix", "Lift_Corner", 0.0); key("NanoEx_Matrix", "Lift_Edge", 1.0)
+key("NanoEx_Matrix", "Lift_Corner", 0.0)
+O["Product"].location = (0, 0, 0.0035)
 cam_d.lens = 70
-look((0.16, -0.24, 0.17), (0.0, 0.0, 0.006), 9)
-render("04_mold_matrix.png")
+look((0.16, -0.30, 0.24), (0.0, 0.0, 0.0), 11)
+render("04_product_lid.png")
 
-# 5 macro: matrix border inside the mold (raised lip, gap to the wall)
+# 5 underside: clear tray, matrix visible through it, lid behind
+O["Product"].rotation_euler = (math.radians(180), 0, 0); O["Product"].location = (0, 0, 0.0035)
+look((-0.14, -0.30, 0.25), (0.0, 0.0, 0.0), 11)
+render("05_product_underside.png")
+O["Product"].rotation_euler = (0, 0, 0)
+
+# 6 lid peeling from the corner tab
+O["Product"].location = (0, 0, 0.0035)
+key("Mold_Lid", "Peel_30", 1.0)
+look((0.20, -0.26, 0.22), (0.01, 0.01, 0.0), 11)
+render("06_lid_peel.png")
+
+# 7 matrix lifted out of the mold (step 5) and macro of its raised border
+key("Mold_Lid", "Peel_30", 0.0); hide(["Mold_Lid"])
+key("NanoEx_Matrix", "Lift_Edge", 1.0)
+look((0.16, -0.24, 0.17), (0.0, 0.0, 0.006), 9)
+render("07_mold_matrix.png")
 key("NanoEx_Matrix", "Lift_Edge", 0.0)
 cam_d.lens = 85
 look((0.115, -0.01, 0.055), (0.044, 0.044, 0.003), 22)
-render("05_matrix_edge_macro.png")
-
-# 6 foil pouch alone (sealed), front 3/4
-hide(["CastingMold", "NanoEx_Matrix"])
-hide(["FoilPouch_Top", "FoilPouch_Bottom"], False)
-key("FoilPouch_Top", "Peel_60", 0.0); key("FoilPouch_Top", "Peel_30", 0.0)
-key("FoilPouch_Top", "Inflated", 1.0); key("FoilPouch_Bottom", "Inflated", 1.0)
-O["Product"].location = (0, 0, 0.004); O["FoilPouch"].location.x = 0; O["Product"].location.x = 0
-O["FoilPouch"].location = (0, 0, 0.004)
-cam_d.lens = 70
-look((0.10, -0.40, 0.30), (0.0, 0.0, 0.0), 11)
-render("06_foil_pouch.png")
+render("08_matrix_edge_macro.png")

@@ -450,23 +450,22 @@ def build():
     m_pin = mat_simple("Pouch_Inner_Laminate", (0.80, 0.80, 0.81), metal=0.5, rough=0.32)
 
     # ---- foil outline: square pouch, small rounded corners, peel tab on the +x+y corner
-    FW = 130 * MM; fh = FW / 2; FSEAL = 5.5 * MM
-    tab_c = np.array([fh - 3.0 * MM, fh - 3.0 * MM])
-    def foil_sdf(X, Y):
-        d = sd_rrect(X, Y, fh, fh, 2.5 * MM)
-        t = np.hypot(X - tab_c[0], Y - tab_c[1]) - 6.0 * MM
-        return smin(d, t, 3 * MM)
-    ext = fh + 7 * MM
-    sq_sdf = lambda X, Y: sd_rrect(X, Y, fh, fh, 2.5 * MM)
-    knurl_crinkle_normal(os.path.join(TEX, "foil_normal_v2.png"), 2 * ext, 2 * ext, foil_sdf, FSEAL, crinkle=0.0)
-    m_foil_out = mat_simple("Foil_Outer_Satin", (0.50, 0.49, 0.47), metal=1.0, rough=0.24, normal="foil_normal_v2.png", nstr=0.6)
-    m_foil_in = mat_simple("Foil_Inner_Bright", (0.93, 0.93, 0.94), metal=1.0, rough=0.10, normal="foil_normal_v2.png", nstr=0.35)
+    # ---- aluminium lid: ONE peelable foil sheet heat-sealed on the mold flange (the tray itself is clear)
+    LID = (MOLD["flange"] + 1.0 * MM) / 2; LID_R = MOLD["flange_r"] + 0.5 * MM; LSEAL = 4.0 * MM
+    tab_c = np.array([LID - 1.5 * MM, LID - 1.5 * MM])
+    def lid_sdf(X, Y):
+        d = sd_rrect(X, Y, LID, LID, LID_R)
+        return smin(d, np.hypot(X - tab_c[0], Y - tab_c[1]) - 5.0 * MM, 2.5 * MM)
+    ext = LID + 8 * MM
+    rim_sdf = lambda X, Y: sd_rrect(X, Y, MOLD["rim"] / 2, MOLD["rim"] / 2, MOLD["rim_r"])
+    knurl_crinkle_normal(os.path.join(TEX, "lid_normal.png"), 2 * ext, 2 * ext, lid_sdf, LSEAL, crinkle=0.0)
+    m_foil_out = mat_simple("Lid_Alu_Outer_Satin", (0.50, 0.49, 0.47), metal=1.0, rough=0.24, normal="lid_normal.png", nstr=0.6)
+    m_foil_in = mat_simple("Lid_Alu_Inner_Bright", (0.93, 0.93, 0.94), metal=1.0, rough=0.10, normal="lid_normal.png", nstr=0.35)
     m_mold = mat_simple("PET_Clear_Mold", (0.975, 0.99, 1.0), rough=0.025, trans=1.0, ior=1.575)
     m_matrix = mat_simple("NanoEx_ECM_Matrix", (1.0, 0.955, 0.82), rough=0.09, trans=1.0, ior=1.36)
 
     root = empty("NanoEx_Package")
     g_out = empty("OuterPouch", root)
-    g_foil = empty("FoilPouch", root)
     g_prod = empty("Product", root)
     T = 0.08 * MM
 
@@ -484,39 +483,22 @@ def build():
         d = sd_rrect(X, Y, OW / 2, OH / 2, 2.0 * MM)
         notch = (OH / 2 - Y) + 2.0 * np.abs(X - xn) - 2.6 * MM
         return np.maximum(d, -notch * 0.45)
-    foil_fp = lambda hgt: (lambda X, Y: footprint(X - FOFF, Y, fh - 3 * MM, fh - 3 * MM, 12 * MM, hgt, margin=0.5 * MM, fall=32 * MM))
+    prod_fp = lambda hgt: (lambda X, Y: footprint(X - FOFF, Y, LID + 1 * MM, LID + 1 * MM, 12 * MM, hgt, margin=0.5 * MM, fall=32 * MM))
     bb_o = (-OW / 2, OW / 2, -OH / 2, OH / 2)
     of = pouch_panel("OuterPouch_Front", o_sdf, OW / 2, OH / 2, (170, 132), 6 * MM, 1.0 * MM, +1, g_out, (m_front, m_pin), T, 1,
-                     req=foil_fp(4.0 * MM), bbox=bb_o, wrinkle=0.6)
+                     req=prod_fp(5.0 * MM), bbox=bb_o, wrinkle=0.6)
     ob = pouch_panel("OuterPouch_Back", o_sdf, OW / 2, OH / 2, (170, 132), 6 * MM, 0.8 * MM, -1, g_out, (m_back, m_pin), T, 2,
-                     req=foil_fp(4.1 * MM), bbox=bb_o, flip_u=True, wrinkle=0.6)
+                     req=prod_fp(3.5 * MM), bbox=bb_o, flip_u=True, wrinkle=0.6)
     add_key(of, "Open_Flap", bend_coords(get_co(of), (1, 0), OW / 2 - 26 * MM, 7 * MM, math.radians(115)))
     add_key(ob, "Open_Flap", bend_coords(get_co(ob), (1, 0), OW / 2 - 26 * MM, 7 * MM, math.radians(35), up=-1))
     add_key(of, "Peel_Corner", bend_coords(get_co(of), (OW, OH), math.hypot(OW, OH) / 2 - 45 * MM, 9 * MM, math.radians(150)))
-    g_foil.location.x = FOFF; g_prod.location.x = FOFF
+    # tear strip along the right short edge, pulled downward from the top corner (video 01)
+    cof = get_co(of); strip = cof[:, 0] > OW / 2 - 14 * MM
+    for nm, c0 in (("Tear_Strip_50", 0.0), ("Tear_Strip", -OH / 2 - 8 * MM)):
+        b_ = bend_coords(cof, (0, 1), c0, 5 * MM, math.radians(170))
+        add_key(of, nm, np.where(strip[:, None], b_, cof))
+    g_prod.location.x = FOFF
 
-    # ---- foil pouch: tight over the tray, puffy dome with diagonal pinch ridges
-    top_req = lambda X, Y: footprint(X, Y, M["flange"] / 2, M["flange"] / 2, M["flange_r"], FLANGE_Z + 0.35 * MM, margin=1.6 * MM, fall=3.2 * MM, ear=M["ear"])
-    bot_req = lambda X, Y: footprint(X, Y, M["rim"] / 2 - 0.6 * MM, M["rim"] / 2 - 0.6 * MM, M["rim_r"], -(floor_z - M["sheet"]) + 0.6 * MM, margin=2.0 * MM, fall=5 * MM)
-    bb_f = (-ext, ext, -ext, ext)
-    def foil_pair(sfx, bt, bb, ct, cb):
-        t_ = pouch_panel("FoilPouch_Top" + sfx, foil_sdf, fh, fh, (120, 120), FSEAL, bt, +1, g_foil, (m_foil_out, m_foil_in), T, 3,
-                         req=top_req, creases=ct, bbox=bb_f, shared_seed=21, dome_sdf=sq_sdf,
-                         wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
-        b_ = pouch_panel("FoilPouch_Bottom" + sfx, foil_sdf, fh, fh, (120, 120), FSEAL, bb, -1, g_foil, (m_foil_out, m_foil_in), T, 4,
-                         req=bot_req, creases=cb, bbox=bb_f, flip_u=True, shared_seed=21, dome_sdf=sq_sdf,
-                         wrinkle=0.0, noise_amp=0.04 * MM, crease_w=0.16)
-        return t_, b_
-    # basis = packed state (pressed flat inside the outer pouch); "Inflated" = puffy look once taken out (video 02)
-    ft, fb = foil_pair("", 0.9 * MM, 0.6 * MM, 0.10, 0.08)
-    it, ib = foil_pair("_tmp", 5.2 * MM, 3.6 * MM, 0.22, 0.18)
-    add_key(ft, "Inflated", get_co(it)); add_key(fb, "Inflated", get_co(ib))
-    for o in (it, ib):
-        bpy.data.objects.remove(o, do_unlink=True)
-    hd = math.hypot(fh, fh) + 8 * MM
-    co = get_co(ft)
-    for nm, c0 in (("Peel_30", 0.55 * hd), ("Peel_60", 0.0), ("Peel_Full", -0.95 * hd)):
-        add_key(ft, nm, bend_coords(co, (1, 1), c0, 10 * MM, math.radians(165)))
 
     # ---- product
     mold, floor_half = casting_mold(g_prod, m_mold)
@@ -526,6 +508,20 @@ def build():
     add_key(mold, "Flex_Outward", fx)
     pb = cm.copy(); rr = np.hypot(pb[:, 0], pb[:, 1]); pb[:, 2] += 2.0 * MM * np.exp(-(rr / (24 * MM)) ** 2)
     add_key(mold, "Press_Back", pb)
+
+    bb_l = (-ext, ext, -ext, ext)
+    def lid(name, bulge, creases):
+        o = pouch_panel(name, lid_sdf, LID, LID, (110, 110), 0.0, bulge, +1, g_prod, (m_foil_out, m_foil_in), T, 3,
+                        creases=creases, bbox=bb_l, shared_seed=21, dome_sdf=rim_sdf, wrinkle=0.0, noise_amp=0.0, crease_w=0.16)
+        o.location.z = FLANGE_Z + 0.02 * MM
+        return o
+    lt = lid("Mold_Lid", 1.2 * MM, 0.10)
+    tmp = lid("_tmp_lid", 3.6 * MM, 0.25)
+    add_key(lt, "Puffed", get_co(tmp)); bpy.data.objects.remove(tmp, do_unlink=True)
+    hd = math.hypot(LID, LID) + 6 * MM
+    co = get_co(lt)
+    for nm, c0 in (("Peel_30", 0.55 * hd), ("Peel_60", 0.0), ("Peel_Full", -0.95 * hd)):
+        add_key(lt, nm, bend_coords(co, (1, 1), c0, 10 * MM, math.radians(165)))
 
     mx = matrix_slab(g_prod, m_matrix)
     mx.location.z = floor_z + 0.02 * MM
@@ -569,16 +565,16 @@ def clearance():
                 worst = min(worst, (oc[i][2] - v[2]) * up)
         print("clearance", inner.name, "->", outer.name, round(worst * 1000, 2), "mm")
     O = bpy.data.objects
-    check(O["CastingMold"], O["FoilPouch_Top"], 1); check(O["CastingMold"], O["FoilPouch_Bottom"], -1)
-    check(O["NanoEx_Matrix"], O["FoilPouch_Top"], 1)
-    check(O["FoilPouch_Top"], O["OuterPouch_Front"], 1); check(O["FoilPouch_Bottom"], O["OuterPouch_Back"], -1)
+    check(O["NanoEx_Matrix"], O["Mold_Lid"], 1)
+    check(O["Mold_Lid"], O["OuterPouch_Front"], 1); check(O["CastingMold"], O["OuterPouch_Back"], -1)
+    check(O["CastingMold"], O["OuterPouch_Front"], 1)
 
 if __name__ == "__main__":
     root = build()
     clearance()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "nanoex_packaging.blend"))
     export(root, os.path.join(OUT, "nanoex_packaging_full.glb"))
-    for nm, fn in (("OuterPouch", "outer_pouch.glb"), ("FoilPouch", "foil_pouch.glb"), ("Product", "mold_and_matrix.glb")):
+    for nm, fn in (("OuterPouch", "outer_pouch.glb"), ("Product", "product_mold_lid_matrix.glb")):
         export(bpy.data.objects[nm], os.path.join(OUT, fn))
     for o in bpy.data.objects:
         if o.type == 'MESH':
