@@ -163,7 +163,7 @@ function buildOutline() {
   const N = 96, R = new Float32Array(N);
   const cx = A.anchor.x, cz = A.anchor.z;
   for (let i = 0; i < pos.count; i++) {
-    const dx = pos.getX(i) - cx, dz = pos.getZ(i) - cz; if (Math.hypot(dx, dz) > 0.026) continue; // main ulcer only
+    const dx = pos.getX(i) - cx, dz = pos.getZ(i) - cz; if (Math.hypot(dx, dz) > 0.045) continue; // ignore stray guide verts
     const a = Math.atan2(dz, dx); const k = Math.floor(((a + Math.PI) / (2 * Math.PI)) * N) % N;
     R[k] = Math.max(R[k], Math.hypot(dx, dz));
   }
@@ -176,6 +176,6 @@ function buildOutline() {
     A.outline.push([Math.cos(a) * Rs[k], Math.sin(a) * Rs[k]]);
   }
   const xs = A.outline.map(p => p[0]), zs = A.outline.map(p => p[1]);
-  A.woundW = Math.max(...xs) - Math.min(...xs); A.woundL = Math.max(...zs) - Math.min(...zs);
+  A.woundW = Math.max(...xs) - Math.min(...xs); A.woundL = Math.max(...zs) - Math.min(...zs); console.log('wound', A.woundW.toFixed(4), A.woundL.toFixed(4));
 }
 export { THREE, rnd };

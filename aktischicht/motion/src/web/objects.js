@@ -123,7 +123,7 @@ export function buildObjects() {
   scene.add(O.forceps);
 
   // secondary dressing pad, conforming to sole
-  const PW = 0.072, PL = 0.068, rr = 0.012, PSX = -0.011;
+  const PW = 0.072, PL = 0.068, rr = 0.012, PSX = -0.009;
   const bg2 = new THREE.BoxGeometry(PW, 0.0032, PL, 70, 1, 56);
   const bp = bg2.attributes.position;
   O.padFlat = new Float32Array(bp.array.length); O.padConf = new Float32Array(bp.array.length);
