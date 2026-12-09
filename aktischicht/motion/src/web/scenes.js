@@ -5,6 +5,8 @@ import { E, seg, cl, lerp, kf, pulse, rnd, RED, BLACK, GREY, W, H } from './core
 import { S } from './timing.js';
 import { WT, WF, SS, SE, drawBlock, drawStep, fontStr, roundRect } from './text.js';
 import * as F from './fx.js';
+import { placeHand, blendPose } from './hand.js';
+function handQuat(F_, T_, side) { const Y = F_.clone().normalize(); const T = T_.clone().addScaledVector(Y, -T_.dot(Y)).normalize(); const X = side > 0 ? T : T.clone().negate(); const Z = new THREE.Vector3().crossVectors(X, Y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); }
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PI = Math.PI;
@@ -16,23 +18,32 @@ function hideAll() {
   O.all.forEach(o => (o.visible = false));
   resetMorphs(A.pkg);
   [O.mSolo, O.mSheet, O.mSample].forEach(m => m.morphTargetInfluences.fill(0));
-  ['OuterPouch', 'FoilPouch', 'Product', 'OuterPouch_Front', 'OuterPouch_Back', 'FoilPouch_Top', 'FoilPouch_Bottom', 'CastingMold', 'NanoEx_Matrix'].forEach(n => {
-    const o = A[n]; o.visible = true; o.position.set(n === 'FoilPouch' || n === 'Product' ? -0.02 : 0, n === 'CastingMold' ? 0.0029 : n === 'NanoEx_Matrix' ? -0.0025 : 0, 0); o.rotation.set(0, 0, 0);
+  ['OuterPouch', 'Product', 'OuterPouch_Front', 'OuterPouch_Back', 'Mold_Lid', 'CastingMold', 'NanoEx_Matrix'].forEach(n => {
+    const o = A[n]; o.visible = true; o.position.set(n === 'Product' ? -0.02 : 0, n === 'CastingMold' || n === 'Mold_Lid' ? 0.0029 : n === 'NanoEx_Matrix' ? -0.0025 : 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
   });
   O.air.visible = false;
+  CLIPM.forEach(m => (m.clippingPlanes = []));
   O.pkgRoot.position.set(0, 0, 0); O.pkgRoot.rotation.set(0, 0, 0, 'YXZ'); O.pkgRoot.scale.setScalar(1);
   O.legYaw.position.set(0, 0, 0); O.legYaw.rotation.set(0, 0, 0); O.legTip.rotation.set(0, 0, 0);
   O.applied.visible = false; O.pad.visible = false;
   shadowCatcher.visible = false; shadowCatcher.position.y = 0;
   scene.fog = null; bgU.dark.value = 0;
-  key.position.set(0.6, 1.2, 0.8); key.target.position.set(0, 0, 0); fill.intensity = 0;
+  key.position.set(0.6, 1.2, 0.8); key.target.position.set(0, 0, 0); fill.intensity = 0.45;
   A.woundMat.color.copy(A.woundBase); A.woundMat.emissive.setRGB(0, 0, 0); A.woundMat.clearcoat = 0.6;
   O.grid.material.transparent = false; O.grid.material.opacity = 1;
 }
-function legSole(yaw, tip = 0.12) { O.legYaw.visible = true; fill.intensity = 0.8; O.legYaw.rotation.y = yaw; O.legTip.rotation.x = -PI / 2 + tip; }
+const LEG = { tip: 0, el: 0.55, yaw: 0 };
+function legCam(d, focus = 0, shift = 260, off = [0, 0, 0]) {
+  O.legYaw.updateMatrixWorld(true);
+  const tg = legPt(0, -0.05).lerp(V(0, 0, 0.002), focus).add(V(off[0], off[1], off[2]));
+  const dir = V(0, Math.sin(LEG.el), Math.cos(LEG.el));
+  aim(tg.clone().addScaledVector(dir, d).toArray(), tg.toArray(), 30, shift);
+  return tg;
+}
+function legSole(yaw, tip = 0) { O.legYaw.visible = true; O.legYaw.rotation.y = yaw; O.legTip.rotation.x = -PI / 2 + tip; }
 function legPt(dx, dz, off = 0.0008) { const x = A.anchor.x + dx, z = A.anchor.z + dz; return O.legInner.localToWorld(V(x, soleY(x, z) - off, z)); }
 function woundTint(clean) { // slough-yellow -> clean granulation
-  const c = new THREE.Color(0.82, 0.66, 0.46).lerp(new THREE.Color(1, 1, 1), clean);
+  const c = new THREE.Color(0.9, 0.8, 0.68).lerp(new THREE.Color(1, 1, 1), clean);
   A.woundMat.color.copy(A.woundBase).multiply(c);
 }
 function cutMatrixOnLeg() {
@@ -60,6 +71,24 @@ function measure(ctx, t, t0, hold = 1e9) {
 }
 function cutRim(ctx, a = 1) { if (a <= 0) return; const pts = O.cutOutline.map(([x, z]) => proj(legPt(x, z, 0.0022))); F.poly(ctx, pts, 1, { closed: true, color: 'rgba(255,255,255,0.9)', width: 2.5, alpha: a * 0.85, glow: 6 }); }
 function contour(ctx, pts3, p, opts) { F.poly(ctx, pts3.map(v => proj(v)), p, { closed: true, ...opts }); }
+
+const clipPlane = new THREE.Plane();
+let CLIPM = [];
+function initClip() { CLIPM = []; A.Product.traverse(o => { if (o.isMesh && !CLIPM.includes(o.material)) CLIPM.push(o.material); }); renderer.localClippingEnabled = true; }
+// track a morphing vertex (local coords incl. current influences)
+function tracker(obj, name) {
+  let mesh = null; obj.traverse(m => { if (!mesh && m.isMesh && m.morphTargetDictionary && name in m.morphTargetDictionary) mesh = m; });
+  const g = mesh.geometry, d = g.morphAttributes.position[mesh.morphTargetDictionary[name]], p = g.attributes.position;
+  let bi = 0, bl = 0; for (let i = 0; i < d.count; i++) { const l = Math.hypot(d.getX(i), d.getY(i), d.getZ(i)); if (l > bl) { bl = l; bi = i; } }
+  return () => { const v = V(p.getX(bi), p.getY(bi), p.getZ(bi)); g.morphAttributes.position.forEach((m, k) => v.addScaledVector(V(m.getX(bi), m.getY(bi), m.getZ(bi)), mesh.morphTargetInfluences[k])); return mesh.localToWorld(v); };
+}
+let trStrip = null, trTab = null;
+function seq3(obj, names, v) { // drive shape keys in sequence
+  const n = names.length; const x = v * n;
+  names.forEach((k, i) => setMorph(obj, k, 0));
+  if (v <= 0) return; const i = Math.min(n - 1, Math.floor(x)), f = x - i;
+  if (i > 0) setMorph(obj, names[i - 1], 1 - f); setMorph(obj, names[i], i === n - 1 && v >= 1 ? 1 : f);
+}
 
 // ---------------- scenes ----------------
 const SC = [];
@@ -130,7 +159,7 @@ add(11.6, 21.55, t => {
   O.mSolo.morphTargetInfluences[mi.Lift_Edge] = 0.6 * Math.sin(seg(t, w2[2] + 0.4, w2[3] + 0.1) * PI);
   O.mSolo.morphTargetInfluences[mi.Conform] = E.outBack(seg(t, w2[3], w2[3] + 0.9), 1.5);
   // grid fades out when going horizontal
-  O.grid.position.set(0, 0.005, -0.055); O.grid.material.opacity = 1 - seg(t, tAd - 0.4, tAd + 0.3); O.grid.material.transparent = O.grid.material.opacity < 0.999; O.grid.visible = O.grid.material.opacity > 0.01;
+  O.grid.position.set(0, 0.005, -0.055); const gaw = E.inOutSine(seg(t, tAd - 1.2, tAd + 0.8)); O.grid.position.y += 0.25 * gaw; O.grid.visible = gaw < 1;
   O.terrain.position.set(0, -0.06, 0); O.terrain.rotation.y = 0.4; O.terrain.visible = t > tAd - 0.6;
   shadowCatcher.visible = false;
   // dissolve particles (biodegradable)
@@ -167,7 +196,7 @@ const stepT = k => SS(5 + 2 * k), stepTxt = k => SS(6 + 2 * k);
 add(21.55, 58.7, t => {
   hideAll();
   const ein = seg(t, 21.55, 23.0);
-  legSole(lerp(-1.3, -0.14, E.outBack(ein, 1.2)) + Math.sin(t * 0.25) * 0.05, 0.06);
+  legSole(lerp(-1.3, LEG.yaw, E.outBack(ein, 1.2)) + Math.sin(t * 0.25) * 0.04, LEG.tip);
   O.legYaw.position.y = lerp(-0.3, 0, E.outExpo(ein));
   woundTint(E.inOutCubic(seg(t, stepTxt(5), stepTxt(5) + 1.6)));
   A.woundMat.clearcoat = 0.6 + 0.4 * seg(t, stepTxt(4), stepTxt(4) + 1);
@@ -190,7 +219,7 @@ add(21.55, 58.7, t => {
   const d = kf(t, [[21.55, 0.72], [23, 0.66], [stepTxt(2) - 0.2, 0.64], [stepTxt(2) + 0.8, 0.3], [stepTxt(3), 0.3], [stepTxt(3) + 0.8, 0.6], [stepTxt(4) - 0.3, 0.6], [stepTxt(4) + 0.6, 0.36], [stepTxt(8) - 0.4, 0.36], [stepTxt(8) + 0.6, 0.27], [54.4, 0.27], [55.6, 0.62], [58.7, 0.64]]);
   const ty = kf(t, [[21.55, -0.035], [stepTxt(2) - 0.2, -0.035], [stepTxt(2) + 0.8, 0.0], [stepTxt(3), 0.0], [stepTxt(3) + 0.8, -0.02], [stepTxt(4) - 0.3, -0.02], [stepTxt(4) + 0.6, 0.0], [54.4, 0.0], [55.6, -0.035]]);
   const shake = Math.sin(t * 50) * 0.0012 * Math.exp(-6 * Math.max(0, t - WT(24, 4))) * (t > WT(24, 4) ? 1 : 0);
-  aim([0.02 + shake, ty + 0.005, d], [0, ty, 0], 30, 400);
+  legCam(d, cl(1 - ty / -0.035), 300, [shake, 0, 0]);
   return {
     post: ctx => {
       const [wx, wy] = wPos(); const rr = 0.024 / d * 1080 / (2 * Math.tan(15 * PI / 180)) * 1.05;
@@ -198,7 +227,6 @@ add(21.55, 58.7, t => {
       [[stepTxt(0), 'IMG 01 · PRE'], [stepTxt(7), 'IMG 02 · POST']].forEach(([t0, lab]) => {
         const p = seg(t, t0 - 0.1, t0 + 0.5) * (1 - seg(t, t0 + 2.0, t0 + 2.4));
         F.brackets(ctx, wx, wy, rr * 1.25, p, lab);
-        F.flash(ctx, pulse(t, t0 + 0.55, t0 + 0.95, E.outExpo, E.inCubic) * 0.7);
       });
       // 2: confirm indication tag
       { const t0 = stepTxt(1), p = seg(t, t0 - 0.05, t0 + 0.7) * (1 - seg(t, t0 + 2.0, t0 + 2.4));
@@ -269,73 +297,87 @@ function pkgStanding(t, x = 0.06) {
 }
 add(58.7, 64.05, phaseCard(1, 58.8, 64.05, t => pkgStanding(t, 0.05)), 'Phase 1 · Extraction');
 
-// 6. STEP 1 — open outer packaging
+// 6. STEP 1 — open outer packaging (hand tears the strip downward, product slides out from inside)
 const t1o = WT(28, 0);
+const PL = (x, y, z) => O.pkgRoot.localToWorld(V(x, y, z));
+const PD = (x, y, z) => V(x, y, z).applyQuaternion(O.pkgRoot.quaternion).normalize();
 add(64.05, 73.95, t => {
-  hideAll(); O.pkgRoot.visible = true; shadowCatcher.visible = true; shadowCatcher.position.y = -0.0045;
-  const ein = seg(t, 64.05, 65.3);
-  O.pkgRoot.rotation.set(0, lerp(0.9, 0.12, E.outBack(ein, 1.3)), 0, 'YXZ');
-  O.pkgRoot.position.y = lerp(0.05, 0, E.outExpo(ein));
-  const fl = seg(t, t1o + 0.9, t1o + 1.9);
-  setMorph(A.OuterPouch_Front, 'Open_Flap', E.outBack(fl, 1.8)); setMorph(A.OuterPouch_Back, 'Open_Flap', E.outBack(fl, 1.8) * 0.5);
-  // foil pouch + product slide out (+x) with arc
-  const sl = seg(t, SS(29) + 0.3, SS(29) + 3.0), slE = E.antic(sl);
-  const dx = 0.21 * slE, dy = Math.sin(cl(sl) * PI) * 0.025;
-  A.FoilPouch.position.set(-0.02 + dx, dy, 0); A.Product.position.set(-0.02 + dx, dy, 0);
-  A.FoilPouch.rotation.z = Math.sin(cl(sl) * PI) * 0.12; A.Product.rotation.z = A.FoilPouch.rotation.z;
-  const inf = E.outBack(seg(t, SS(29) + 1.2, SS(29) + 3.2), 1.4);
-  setMorph(A.FoilPouch_Top, 'Inflated', inf); setMorph(A.FoilPouch_Bottom, 'Inflated', inf);
-  // outer pouch exits left
-  const ex = seg(t, SS(29) + 2.2, SS(29) + 3.6); A.OuterPouch.position.x = -0.3 * E.inCubic(ex); A.OuterPouch.visible = ex < 1;
-  const camX = kf(t, [[64.05, 0.0], [SS(29) + 0.4, 0.0], [SS(29) + 3.4, 0.17]]);
-  aim([camX + 0.13, 0.25, 0.3], [camX + 0.01, -0.005, 0], 30, 330);
-  return {
-    post: ctx => {
-      // tear line across the flap end
-      const p = seg(t, t1o - 0.2, t1o + 0.8), q = seg(t, t1o + 1.6, t1o + 2.0);
-      if (p > 0 && q < 1) {
-        O.pkgRoot.updateMatrixWorld(true);
-        const a = proj(O.pkgRoot.localToWorld(V(0.084, 0.0048, -0.074))), b = proj(O.pkgRoot.localToWorld(V(0.084, 0.0048, 0.074)));
-        F.poly(ctx, [a, b], E.inOutCubic(p), { width: 4, dash: [14, 10], alpha: 1 - q, glow: 6 });
-        const e = F.poly(ctx, [a, b], E.inOutCubic(seg(t, t1o + 0.6, t1o + 1.3)), { width: 5, alpha: 1 - q, glow: 12 });
-        if (e && t > t1o + 0.6 && t < t1o + 1.35) F.dot(ctx, e[0], e[1], 9, '#fff', 1, 18);
-        F.dot(ctx, a[0], a[1], 9 * E.outBack(seg(t, t1o - 0.3, t1o + 0.2), 2), RED, 1 - q);
-      }
-    },
-  };
+  hideAll(); O.pkgRoot.visible = true;
+  if (!trStrip) { initClip(); trStrip = tracker(A.OuterPouch_Front, 'Tear_Strip'); trTab = tracker(A.Mold_Lid, 'Peel_Full'); }
+  const ein = seg(t, 64.05, 65.4);
+  const tearA = t1o + 0.15, tearB = t1o + 2.1;
+  const slideA = SS(29) + 0.1, slideB = SS(29) + 1.2, pullA = SS(29) + 1.5, pullB = SS(29) + 3.8;
+  const exitA = SS(29) + 4.0, exitB = SS(29) + 5.3;
+  const tilt = 0.22 * E.inOutCubic(seg(t, slideA - 0.5, slideA + 0.4)) * (1 - E.inOutCubic(seg(t, pullB - 0.3, pullB + 0.5)));
+  O.pkgRoot.rotation.set(PI / 2 - 0.07, lerp(-0.9, -0.2, E.outBack(ein, 1.2)), 0, 'YXZ');
+  O.pkgRoot.position.set(lerp(0.12, 0.035, E.outExpo(ein)), Math.sin(t * 1.3) * 0.0015, 0);
+  O.pkgRoot.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -tilt));
+  const ex = E.inCubic(seg(t, exitA, exitB));
+  A.OuterPouch.position.set(0, 0, 0.34 * ex); A.OuterPouch.visible = ex < 1;
+  const tp = 0.62 * E.inOutCubic(seg(t, tearA, tearB));
+  seq3(A.OuterPouch_Front, ['Tear_Strip_50', 'Tear_Strip'], tp);
+  setMorph(A.OuterPouch_Front, 'Open_Flap', 0.6 * E.outCubic(seg(t, tearB - 0.2, tearB + 0.7)));
+  const sl = 0.075 * E.outCubic(seg(t, slideA, slideB)) + 0.19 * E.antic(seg(t, pullA, pullB));
+  A.Product.position.set(-0.02 + sl, 0, 0);
+  O.pkgRoot.updateMatrixWorld(true);
+  // product hidden inside the pouch: clip everything left of the torn edge
+  clipPlane.setFromNormalAndCoplanarPoint(PD(1, 0, 0).negate(), PL(0.094, 0, 0)); clipPlane.negate();
+  if (t < pullB + 0.2) CLIPM.forEach(m => (m.clippingPlanes = [clipPlane]));
+  // hands
+  const hp = E.outExpo(seg(t, 64.3, 65.4));
+  placeHand(O.handL, PL(-0.088 - (1 - hp) * 0.25, 0.0025, -0.066 + 0.34 * ex), handQuat(PD(1, 0, 0.35), PD(0, 1, 0), -1), 'grip');
+  const rIn = E.outExpo(seg(t, t1o - 1.0, t1o));
+  const toProd = E.inOutCubic(seg(t, tearB + 0.2, pullA));
+  const stripEnd = trStrip().add(PD(0, 0, -1).multiplyScalar(0.004));
+  const prodEdge = PL(-0.02 + sl + 0.064, 0.0015, 0.0);
+  let rp = stripEnd.clone();
+  if (t < tearA) rp = PL(0.094 + (1 - rIn) * 0.3, 0.003, -0.071);
+  rp.lerp(prodEdge, toProd);
+  const rq = handQuat(PD(-1, 0, lerp(0.35, 0.05, toProd)), PD(0, 1, 0), 1);
+  const pinch = seg(t, tearA - 0.35, tearA) * (1 - seg(t, tearB, tearB + 0.3)) + seg(t, pullA - 0.3, pullA);
+  const rOut = E.inCubic(seg(t, pullB + 0.3, pullB + 1.3));
+  placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, blendPose('open', 'pinch', cl(pinch)));
+  if (rIn <= 0) O.handR.root.visible = false;
+  const camX = kf(t, [[64.05, 0.03], [pullA, 0.03], [pullB + 0.5, 0.075]]);
+  aim([camX + 0.03, 0.01, 0.64], [camX, -0.02, 0], 30, 380);
+  return {};
 }, 'Phase 1 · Extraction');
 
-// 7. STEP 2 — peel foil
+// 7. STEP 2 — peel the aluminium lid (one side) with the hand
 const tPeel = WT(31, 0);
-function peel(v) {
-  const s = (k, x) => setMorph(A.FoilPouch_Top, k, x);
-  if (v < 1 / 3) { s('Peel_30', v * 3); s('Peel_60', 0); s('Peel_Full', 0); }
-  else if (v < 2 / 3) { s('Peel_30', 1 - (v - 1 / 3) * 3); s('Peel_60', (v - 1 / 3) * 3); s('Peel_Full', 0); }
-  else { s('Peel_30', 0); s('Peel_60', 1 - (v - 2 / 3) * 3); s('Peel_Full', (v - 2 / 3) * 3); }
-}
 add(73.95, 85.75, t => {
-  hideAll(); O.pkgRoot.visible = true; A.OuterPouch.visible = false; shadowCatcher.visible = true; shadowCatcher.position.y = -0.0045;
-  A.FoilPouch.position.x = 0; A.Product.position.x = 0;
-  setMorph(A.FoilPouch_Top, 'Inflated', 1); setMorph(A.FoilPouch_Bottom, 'Inflated', 1);
-  O.pkgRoot.rotation.set(0, 0.3 + Math.sin(t * 0.3) * 0.03, 0, 'YXZ');
-  const pv = seg(t, tPeel + 0.2, SE(32) + 0.2);
-  peel(E.inOutCubic(pv) - 0.03 * Math.sin(seg(t, tPeel + 0.2, tPeel + 0.6) * PI));
-  const off = seg(t, SE(32) + 0.1, SE(32) + 1.1);
-  A.FoilPouch_Top.position.set(-0.08 * E.inCubic(off), 0.05 * E.outCubic(off), 0.08 * E.inCubic(off)); A.FoilPouch_Top.visible = off < 1;
+  hideAll(); O.pkgRoot.visible = true; A.OuterPouch.visible = false; shadowCatcher.visible = true; shadowCatcher.position.y = -0.0065;
+  if (!trStrip) { initClip(); trStrip = tracker(A.OuterPouch_Front, 'Tear_Strip'); trTab = tracker(A.Mold_Lid, 'Peel_Full'); }
+  A.Product.position.set(0, 0, 0);
+  O.pkgRoot.rotation.set(0, (window.YAW7 ?? -3 * PI / 4) + Math.sin(t * 0.3) * 0.03, 0, 'YXZ');
+  const pv = E.inOutCubic(seg(t, tPeel + 0.3, SE(32) + 0.2));
+  seq3(A.Mold_Lid, ['Peel_30', 'Peel_60', 'Peel_Full'], pv);
+  const off = seg(t, SE(32) + 0.2, SE(32) + 1.3);
+  A.Mold_Lid.position.set(0, 0.0029, 0); A.Mold_Lid.visible = off < 1;
   const up = seg(t, SS(33) + 0.1, SS(33) + 1.4);
-  A.Product.position.y = 0.03 * E.outBack(up, 1.3); A.Product.rotation.x = -0.18 * Math.sin(cl(up) * PI);
-  const fd = seg(t, SS(33) + 0.9, SS(33) + 2.0); A.FoilPouch_Bottom.position.y = -0.05 * E.inCubic(fd); A.FoilPouch_Bottom.visible = fd < 1;
-  shadowCatcher.position.y = lerp(-0.0045, -0.004, fd);
+  O.pkgRoot.position.y = 0.012 * E.outBack(up, 1.3);
+  O.pkgRoot.updateMatrixWorld(true);
+  const LIDX = V(0.85, 0.45, -0.28).normalize();
+  if (off > 0) { const par = A.Mold_Lid.parent, w0 = par.localToWorld(A.Mold_Lid.position.clone()); w0.addScaledVector(LIDX, 0.32 * E.inCubic(off)); A.Mold_Lid.position.copy(par.worldToLocal(w0)); A.Mold_Lid.rotation.z = -0.6 * E.inCubic(off); A.Mold_Lid.updateMatrixWorld(true); }
+  const q = A.Product.getWorldQuaternion(new THREE.Quaternion()), D = (x, y, z) => V(x, y, z).applyQuaternion(q).normalize();
+  // left hand steadies the mold, right hand pinches the peel tab
+  const lIn = E.outExpo(seg(t, 74.0, 75.0)), hOut = E.inCubic(seg(t, SS(33) + 0.4, SS(33) + 1.5));
+  const fL = V(0.1, -0.12, 1).normalize();
+  placeHand(O.handL, A.Product.localToWorld(V(0, 0.002, 0)).add(V(-0.005, 0, -0.078)).addScaledVector(fL, -((1 - lIn) * 0.3 + hOut * 0.3)), handQuat(fL, D(0, 1, 0), -1), 'grip');
+  const rIn = E.outExpo(seg(t, tPeel - 0.9, tPeel + 0.1));
+  const fR = V(-1, -0.12, 0.3).normalize();
+  const tab = trTab().addScaledVector(D(0, 1, 0), 0.002).addScaledVector(D(1, 0, -1), 0.004 + 0.12 * E.inCubic(off) * 0 );
+  const rp = (off > 0 ? A.Mold_Lid.localToWorld(V(0.0585, 0.0001, -0.0585)).clone() : tab).addScaledVector(fR, -(1 - rIn) * 0.3);
+  if (off > 0) rp.copy(trTab());
+  const pinch = seg(t, tPeel - 0.2, tPeel + 0.25) * (1 - seg(t, SE(32) + 1.0, SE(32) + 1.3));
+  placeHand(O.handR, rp, handQuat(fR, D(0, 1, 0), 1), blendPose('open', 'pinch', cl(pinch)));
+  if (rIn <= 0 || off >= 1) O.handR.root.visible = false;
   const zoom = E.inOutCubic(seg(t, SS(33), SS(33) + 1.6));
-  aim([0.1 - zoom * 0.02, lerp(0.2, 0.17, zoom), lerp(0.24, 0.2, zoom)], [0, lerp(0, 0.02, zoom), 0], 30, 330);
+  aim([0.1 - zoom * 0.02, lerp(0.27, 0.21, zoom), lerp(0.32, 0.26, zoom)], [0.01, lerp(0, 0.012, zoom), 0], 30, 360);
   return {
     post: ctx => {
-      O.pkgRoot.updateMatrixWorld(true);
-      const c = proj(O.pkgRoot.localToWorld(V(0.064, 0.004, -0.064)));
-      const hp = seg(t, tPeel - 0.6, tPeel) * (1 - seg(t, tPeel + 0.8, tPeel + 1.1));
-      if (hp > 0) { F.dot(ctx, c[0], c[1], 10 * E.outBack(hp, 2), RED, 1); F.ripple(ctx, c[0], c[1], t, tPeel - 0.5, 60, 3); }
       const cp = seg(t, SS(33) + 1.0, SS(33) + 1.8) * (1 - seg(t, 85.2, 85.6));
-      if (cp > 0) { const m = proj(A.Product.localToWorld(V(0.048, 0.002, 0.048))); F.dot(ctx, m[0], m[1], 8 * E.outBack(cl(cp * 3), 2)); F.ring(ctx, m[0], m[1], 15 * E.outBack(cl(cp * 3), 2), 2, RED, 0.6); F.poly(ctx, [[m[0], m[1]], [m[0] - 60, m[1] + 110], [m[0] - 90, m[1] + 110]], seg(cp, 0.15, 0.6), { width: 2.5 }); F.tag(ctx, m[0] - 420, m[1] + 110, 'May stick to the mold', seg(cp, 0.5, 1)); }
+      if (cp > 0) { let m = null; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = proj(A.Product.localToWorld(V(0.048 * a, 0.002, 0.048 * b))); if (!m || k[1] > m[1]) m = k; } m = [m[0], m[1]]; F.dot(ctx, m[0], m[1], 8 * E.outBack(cl(cp * 3), 2)); F.ring(ctx, m[0], m[1], 15 * E.outBack(cl(cp * 3), 2), 2, RED, 0.6); F.poly(ctx, [[m[0], m[1]], [m[0] + 50, m[1] + 110], [m[0] + 80, m[1] + 110]], seg(cp, 0.15, 0.6), { width: 2.5 }); F.tag(ctx, m[0] + 80, m[1] + 110, 'May stick to the mold', seg(cp, 0.5, 1)); }
     },
   };
 }, 'Phase 1 · Extraction');
@@ -345,13 +387,14 @@ const tTilt = WF(37, 'tilt'), tPress = WF(37, 'press'), tAir = WF(37, 'air'), tC
 const tFlip = SS(40), tSpots = SS(42) - 0.2, tCont = SS(44), tBack = SS(45), tBend = SS(47), tLift = SS(48), tRem = SS(49);
 const pressTimes = [tPress + 0.25, tPress + 1.05, tPress + 1.85, tCont + 0.3, tCont + 1.3, tCont + 2.3, tCont + 3.3];
 add(85.75, 135.45, t => {
-  hideAll(); O.pkgRoot.visible = true; A.OuterPouch.visible = false; A.FoilPouch.visible = false; O.air.visible = true;
+  hideAll(); O.pkgRoot.visible = true; A.OuterPouch.visible = false; A.Mold_Lid.visible = false; O.air.visible = true;
   A.Product.position.set(0, 0, 0);
   const tilt = E.outBack(seg(t, tTilt - 0.1, tTilt + 1.0), 1.5);
   const flip = E.antic(seg(t, tFlip, tFlip + 1.4)), back = E.antic(seg(t, tBack, tBack + 1.3));
   const fl = flip * (1 - back);
   const shiver = Math.sin(t * 46) * 0.012 * pulse(t, tCare, tCare + 1.8);
-  O.pkgRoot.rotation.set(lerp(0.0, 0.5, tilt) * (1 - fl) + fl * (PI - 0.3) + shiver, lerp(0.15, 0.785, tilt) * (1 - fl) + fl * 0.5 + Math.sin(t * 0.35) * 0.04, lerp(0, -0.2, tilt) * (1 - fl), 'YXZ');
+  const tw = seg(t, tAir - 0.2, tCare - 0.1), twA = Math.sin(tw * PI * 4) * Math.sin(tw * PI);
+  O.pkgRoot.rotation.set(lerp(0.0, 0.5, tilt) * (1 - fl) + fl * (PI - 0.3) + shiver, lerp(0.15, 0.785, tilt) * (1 - fl) + fl * 0.5 + Math.sin(t * 0.35) * 0.04 + twA * 0.38, lerp(0, -0.2, tilt) * (1 - fl) + twA * 0.22, 'YXZ');
   O.pkgRoot.position.y = 0.012 + Math.sin(cl(seg(t, tFlip, tFlip + 1.4)) * PI) * 0.03 + Math.sin(cl(seg(t, tBack, tBack + 1.3)) * PI) * 0.03;
   // press pulses
   let pr = 0; pressTimes.forEach(p0 => (pr = Math.max(pr, pulse(t, p0, p0 + 0.65))));
@@ -366,7 +409,6 @@ add(85.75, 135.45, t => {
     d.scale.set(Math.max(1e-5, g * (1 - gone)), Math.max(1e-5, g * 0.7 * (1 - gone)), 1); d.rotation.z = i;
   });
   // bend mold sides outward
-  setMorph(A.CastingMold, 'Flex_Outward', E.outBack(seg(t, tBend + 0.1, tBend + 1.2), 1.6));
   // lift corner with forceps, then remove
   const lc = E.outCubic(seg(t, tLift + 1.6, tLift + 2.9));
   mInf[mi.Lift_Corner] = lc;
@@ -387,13 +429,26 @@ add(85.75, 135.45, t => {
     const open = lerp(0.07, 0.012, E.outBack(seg(t, tLift + 1.2, tLift + 1.6), 2));
     O.fArmA.rotation.z = open; O.fArmB.rotation.z = -open; O.fArmA.position.y = 0.0006; O.fArmB.position.y = -0.0006;
   }
+  setMorph(A.CastingMold, 'Flex_Outward', Math.max(E.outBack(seg(t, tBend + 0.1, tBend + 1.2), 1.6), 0.35 * Math.abs(twA)));
+  // two hands hold the mold (video 03): enter, tilt, press, twist left/right, leave before flip
+  const hIn = E.outExpo(seg(t, tTilt - 1.0, tTilt + 0.2)), hOut = E.inCubic(seg(t, tFlip - 0.9, tFlip + 0.1));
+  if (hIn > 0 && hOut < 1) {
+    O.pkgRoot.updateMatrixWorld(true);
+    const q = A.Product.getWorldQuaternion(new THREE.Quaternion());
+    const D = (x, y, z) => V(x, y, z).applyQuaternion(q).normalize();
+    const away = (1 - hIn) * 0.28 + hOut * 0.3;
+    const pr = Math.max(...pressTimes.map(p0 => pulse(t, p0, p0 + 0.65)));
+    const fL = D(0.25, -0.15, 1), fR = D(-0.7, -0.15, -0.7);
+    placeHand(O.handL, A.Product.localToWorld(V(-0.03, 0.001, -0.058)).addScaledVector(fL, -away), handQuat(fL, D(0, 1, 0), -1), 'grip');
+    placeHand(O.handR, A.Product.localToWorld(V(0.05, 0.001, 0.05)).addScaledVector(fR, -away), handQuat(fR, D(0, 1, 0), 1), blendPose('grip', 'press', pr));
+  }
   // camera
   const ph = (a, b) => E.inOutCubic(seg(t, a, b));
   const lookY = lerp(0.012, 0.02, ph(tRem, tRem + 2));
   const cx = kf(t, [[85.75, 0.0], [tFlip, 0.0], [tFlip + 1.2, -0.02], [tBack, -0.02], [tBack + 1.2, 0.02], [tRem, 0.02], [tRem + 2, 0.05]]);
-  const cd = kf(t, [[85.75, 0.27], [tTilt, 0.27], [tTilt + 1, 0.24], [tAir, 0.24], [tAir + 1.5, 0.2], [tFlip, 0.22], [tFlip + 1.4, 0.24], [tBend, 0.24], [tBend + 1, 0.21], [tRem + 2, 0.24]]);
+  const cd = kf(t, [[85.75, 0.27], [tTilt - 1, 0.3], [tTilt + 1, 0.36], [tAir, 0.36], [tCare + 1.5, 0.34], [tFlip, 0.24], [tFlip + 1.4, 0.24], [tBend, 0.24], [tBend + 1, 0.21], [tRem + 2, 0.24]]);
   const el = lerp(0.62, 0.9, E.inOutCubic(seg(t, tFlip, tFlip + 1.4)) * (1 - E.inOutCubic(seg(t, tBack, tBack + 1.3))));
-  aim([cx + 0.03, lookY + cd * el, cd * Math.sqrt(Math.max(0.05, 1 - el * el * 0.6))], [cx * 0.5, lookY, 0], 30, 330);
+  aim([cx + 0.03 + 0.03 * seg(cd, 0.3, 0.36), lookY + cd * el, cd * Math.sqrt(Math.max(0.05, 1 - el * el * 0.6))], [cx * 0.5, lookY, 0], 30, 330);
   return {
     post: ctx => {
       O.pkgRoot.updateMatrixWorld(true);
@@ -452,65 +507,56 @@ function drawPuzzle(ctx, t) {
 
 // 10. PHASE 2 card (leg)
 function legBg(t, clean = 1, cut = false, pad = false) {
-  hideAll(); legSole(-0.14 + Math.sin(t * 0.25) * 0.05, 0.06); woundTint(clean);
+  hideAll(); legSole(LEG.yaw + Math.sin(t * 0.25) * 0.04, LEG.tip); woundTint(clean);
   if (cut) showCut(cutMatrixOnLeg()); if (pad) padOn(1);
-  aim([0.02, -0.03, 0.66], [0, -0.035, 0], 30, 560);
+  legCam(0.66, 0, 560);
   return {};
 }
 add(157.15, 159.7, phaseCard(2, 157.2, 159.7, t => legBg(t)), 'Phase 2 · Application');
 
-// 11. STEP 6 — cut to size + apply
+// 11. STEP 6 — cut to size + apply (sheet floats between camera and wound; template aligned to wound behind)
 const tMeas = SS(60), tCutS = SS(61), tCover = SS(62);
-const sheetPos = V(-0.17, 0.035, 0.03);
 add(159.7, 175.05, t => {
-  hideAll(); legSole(-0.14 + Math.sin(t * 0.25) * 0.05, 0.06); woundTint(1);
-  const sin = seg(t, tCutS - 0.6, tCutS + 0.6);
-  O.mSheet.visible = true;
-  const fall = seg(t, tCutS + 3.6, tCutS + 4.6);
-  O.mSheet.position.copy(sheetPos).add(V(-0.25 * (1 - E.outBack(sin, 1.2)), -0.25 * E.inCubic(fall), 0.0));
-  O.mSheet.rotation.set(PI / 2 - 0.08 + fall * 0.6, 0.12 + Math.sin(t * 0.7) * 0.03, fall * 0.3, 'YXZ');
-  O.mSheet.visible = fall < 1 && sin > 0;
-  scene.updateMatrixWorld(true);
-  const sheetCut = O.mSheet.matrixWorld.clone().setPosition(sheetPos.clone().add(V(0, 0, 0)));
-  // cut piece
-  const M0 = new THREE.Matrix4().makeTranslation(0, 0.0018, 0).multiply(new THREE.Matrix4().makeRotationX(PI / 2));
-  O.mSheet.updateMatrix();
-  const sheetM = new THREE.Matrix4().compose(sheetPos, new THREE.Quaternion().setFromEuler(new THREE.Euler(PI / 2 - 0.08, 0.12 + Math.sin(t * 0.7) * 0.03, 0, 'YXZ')), V(1, 1, 1)).multiply(M0);
-  const fly = seg(t, tCover - 0.1, tCover + 1.8), fe = E.inOutCubic(fly);
+  hideAll(); legSole(LEG.yaw + Math.sin(t * 0.25) * 0.02, LEG.tip); woundTint(1);
+  const dir = V(0, Math.sin(LEG.el), Math.cos(LEG.el));
+  const tgt = cutMatrixOnLeg();
+  const p1 = V(), q1 = new THREE.Quaternion(), s1 = V(); tgt.decompose(p1, q1, s1);
+  const qSheet = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -LEG.el).multiply(q1);
+  const wob = new THREE.Quaternion().setFromAxisAngle(dir, Math.sin(t * 0.7) * 0.025);
+  qSheet.premultiply(wob);
+  const sin = seg(t, tCutS - 0.7, tCutS + 0.6), fall = seg(t, tCutS + 3.6, tCutS + 4.6);
+  const sheetC = p1.clone().addScaledVector(dir, 0.11);
+  // full square sheet (local +Y normal -> dir)
+  O.mSheet.visible = sin > 0 && fall < 1;
+  const qs = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), PI / 2 - LEG.el).premultiply(wob);
+  O.mSheet.quaternion.copy(qs).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), fall * 0.7));
+  O.mSheet.position.copy(sheetC).add(V(-0.3 * (1 - E.outBack(sin, 1.1)), -0.3 * E.inCubic(fall), 0)).addScaledVector(dir, -0.0018);
+  // cut piece: appears when outer falls, then descends along view axis onto the wound
+  const fly = seg(t, tCover - 0.1, tCover + 1.7), fe = E.inOutCubic(fly);
   if (t > tCutS + 3.6) {
-    const tgt = cutMatrixOnLeg();
-    const p0 = V(), q0 = new THREE.Quaternion(), s0 = V(), p1 = V(), q1 = new THREE.Quaternion(), s1 = V();
-    sheetM.decompose(p0, q0, s0); tgt.decompose(p1, q1, s1);
-    const p = p0.clone().lerp(p1, fe).add(V(0, 0, Math.sin(fly * PI) * 0.06));
-    const settle = Math.sin(seg(t, tCover + 1.75, tCover + 2.4) * PI * 3) * 0.0012 * (1 - seg(t, tCover + 1.75, tCover + 2.4));
-    p.add(V(0, 0, settle));
-    const q = q0.clone().slerp(q1, E.outCubic(fly)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.sin(fly * PI) * 0.5));
+    const settle = Math.sin(seg(t, tCover + 1.6, tCover + 2.3) * PI * 3) * 0.0012 * (1 - seg(t, tCover + 1.6, tCover + 2.3));
+    const p = sheetC.clone().lerp(p1, fe).addScaledVector(dir, settle).add(V(0, Math.sin(fly * PI) * 0.01, 0));
+    const q = qSheet.clone().slerp(q1, E.inOutCubic(fly));
     showCut(new THREE.Matrix4().compose(p, q, V(1, 1, 1)));
   }
-  // camera: wound -> sheet -> wound
-  const toSheet = E.inOutCubic(seg(t, tCutS - 0.2, tCutS + 0.9)), back = E.inOutCubic(seg(t, tCover + 0.2, tCover + 1.8));
-  const k = toSheet * (1 - back);
-  const tx = lerp(0, sheetPos.x, k), ty = lerp(0.01, sheetPos.y, k);
-  const d = kf(t, [[159.7, 0.42], [tMeas, 0.34], [tCutS - 0.2, 0.34], [tCutS + 0.9, 0.3], [tCover + 0.2, 0.3], [tCover + 1.8, 0.33], [175.05, 0.35]]);
-  aim([tx + 0.02, ty + 0.01, d], [tx, ty, 0], 30, 330);
+  const d = kf(t, [[159.7, 0.46], [tMeas, 0.36], [tCutS - 0.4, 0.36], [tCutS + 0.6, 0.42], [tCover + 0.2, 0.42], [tCover + 1.8, 0.34], [175.05, 0.36]]);
+  legCam(d, 1, 330);
+  const SM = new THREE.Matrix4().compose(sheetC, qSheet, V(1, 1, 1));
   return {
     post: ctx => {
       measure(ctx, t, tMeas + 0.2, tCutS - 0.5);
-      const cp = seg(t, tMeas + 1.4, tMeas + 3.0), cq = seg(t, tCutS - 0.5, tCutS - 0.1);
+      const cp = seg(t, tMeas + 1.4, tMeas + 3.0), cq = seg(t, tCutS - 0.6, tCutS - 0.2);
       if (cp > 0 && cq < 1) contour(ctx, O.cutOutline.map(([x, z]) => legPt(x, z)), E.inOutCubic(cp), { width: 4, dash: [14, 10], glow: 8, alpha: 1 - cq });
-      // on sheet: dashed template, laser cut
-      if (t > tCutS + 0.5 && t < tCutS + 4.2) {
-        const SM = new THREE.Matrix4().compose(sheetPos, new THREE.Quaternion().setFromEuler(new THREE.Euler(PI / 2 - 0.08, 0.12 + Math.sin(t * 0.7) * 0.03, 0, 'YXZ')), V(1, 1, 1));
-        const pts = O.cutOutline.map(([x, z]) => proj(V(x, 0.0037, z).applyMatrix4(SM)));
+      if (t > tCutS + 0.4 && t < tCutS + 4.2) {
+        const pts = O.cutOutline.map(([x, z]) => proj(V(x, z, 0.0022).applyMatrix4(SM)));
         const fa = 1 - seg(t, tCutS + 3.7, tCutS + 4.1);
-        F.poly(ctx, pts, E.inOutCubic(seg(t, tCutS + 0.6, tCutS + 1.3)), { closed: true, width: 3, dash: [12, 10], alpha: fa });
+        F.poly(ctx, pts, E.inOutCubic(seg(t, tCutS + 0.5, tCutS + 1.3)), { closed: true, width: 3, dash: [12, 10], alpha: fa });
         const cutp = E.inOutSine(seg(t, tCutS + 1.4, tCutS + 3.6));
         const e = F.poly(ctx, pts, cutp, { closed: true, width: 5, glow: 14, alpha: fa });
         if (e && cutp > 0 && cutp < 1) { F.dot(ctx, e[0], e[1], 8, '#fff', 1, 22); F.dot(ctx, e[0], e[1], 16, RED, 0.35, 30); }
       }
-      // landing shockwave
-      cutRim(ctx, seg(t, tCover + 1.6, tCover + 2.2));
-      const [wx, wy] = wPos(); F.ripple(ctx, wx, wy, t, tCover + 1.75, 200, 3);
+      cutRim(ctx, seg(t, tCover + 1.5, tCover + 2.1));
+      const [wx, wy] = wPos(); F.ripple(ctx, wx, wy, t, tCover + 1.65, 200, 3);
     },
   };
 }, 'Phase 2 · Application');
@@ -520,11 +566,11 @@ add(175.05, 180.0, phaseCard(3, 175.1, 180.0, t => legBg(t, 1, true)), 'Phase 3 
 
 // 13a. secondary dressing lands + 3 functions
 add(180.0, tEsp - 2.45, t => {
-  hideAll(); legSole(-0.14 + Math.sin(t * 0.25) * 0.05, 0.06); woundTint(1); showCut(cutMatrixOnLeg());
+  hideAll(); legSole(LEG.yaw + Math.sin(t * 0.25) * 0.04, LEG.tip); woundTint(1); showCut(cutMatrixOnLeg());
   const land = seg(t, 180.9, 182.6);
   O.pad.visible = true; O.pad.position.y = -0.07 * (1 - E.outBack(land, 0.9)); setPad(E.outCubic(seg(t, 181.9, 182.7)));
   const d = kf(t, [[180, 0.4], [183, 0.45], [187.6, 0.47]]);
-  aim([0.03 + Math.sin(t * 0.2) * 0.02, 0.045, d], [0, 0.04, 0], 30, 330);
+  legCam(d + 0.1, 0.3, 300, [Math.sin(t * 0.2) * 0.01, 0, 0]);
   return { post: ctx => { cutRim(ctx, 1 - seg(t, 181.6, 182.2)); const [wx, wy] = wPos(); F.ripple(ctx, wx, wy, t, 182.4, 260, 3, '#ffffff'); } };
 }, 'Phase 3 · Secondary dressing');
 
@@ -554,10 +600,10 @@ add(tEsp - 2.45, tEsp - 0.1, t => {
 add(tEsp - 0.1, 202.0, t => {
   hideAll();
   const mv = seg(t, tEsp, SE(67) + 0.2);
-  legSole(-0.14 + Math.sin(t * 0.25) * 0.05, 0.06 + Math.sin(mv * PI * 4) * 0.13 * Math.sin(mv * PI));
+  legSole(LEG.yaw + Math.sin(t * 0.25) * 0.04, LEG.tip + Math.sin(mv * PI * 4) * 0.13 * Math.sin(mv * PI));
   woundTint(1); showCut(cutMatrixOnLeg()); padOn(1);
   const g = seg(t, SS(68) - 0.3, SS(68) + 0.6);
-  aim([0.03, 0.045, lerp(0.47, 0.55, E.inOutCubic(g))], [0, 0.04, 0], 30, lerp(330, 760, E.inOutCubic(g)));
+  legCam(lerp(0.56, 0.64, E.inOutCubic(g)), 0.3, lerp(300, 700, E.inOutCubic(g)));
   return {
     veil: 0.0,
     post: ctx => {

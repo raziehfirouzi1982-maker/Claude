@@ -88,13 +88,13 @@ export async function loadAll() {
   // ---- packaging ----
   A.pkg = pk.scene;
   A.pkg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  ['OuterPouch', 'OuterPouch_Front', 'OuterPouch_Back', 'FoilPouch', 'FoilPouch_Top', 'FoilPouch_Bottom', 'Product', 'CastingMold', 'NanoEx_Matrix']
+  ['OuterPouch', 'OuterPouch_Front', 'OuterPouch_Back', 'Mold_Lid', 'Product', 'CastingMold', 'NanoEx_Matrix']
     .forEach(n => (A[n] = A.pkg.getObjectByName(n)));
   A.pkg.traverse(o => {
     if (!o.isMesh) return;
     const m = o.material;
     if (m.name.startsWith('Pouch_Print')) { m.color.multiplyScalar(0.93); m.envMapIntensity = 0.8; }
-    if (m.name.startsWith('Foil')) { m.envMapIntensity = 1.0; }
+    if (m.name.startsWith('Lid_Alu')) { m.envMapIntensity = 1.0; }
   });
   A.matrixMat = A.NanoEx_Matrix.material;
   Object.assign(A.matrixMat, { transmission: 0.82, roughness: 0.22, ior: 1.42, thickness: 0.0018, transparent: false });
@@ -115,7 +115,10 @@ export async function loadAll() {
   A.woundMat = A.woundBed.material; A.woundMat.envMapIntensity = 0.7;
   A.woundBase = A.woundMat.color.clone();
   A.guideMesh = guide.scene.getObjectByName('Wound_Cover_Guide');
-  A.anchor = new THREE.Vector3(-0.0015, 0.0026, 0.0531);
+  const wa = A.legRaw.getObjectByName('Wound_Anchor');
+  A.legRaw.updateMatrixWorld(true);
+  A.anchor = wa ? wa.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(-0.0015, 0.0026, 0.0531);
+  console.log('anchor', A.anchor.toArray().map(v => v.toFixed(4)).join(','));
   buildSoleField();
   buildOutline();
 }
@@ -160,7 +163,7 @@ function buildOutline() {
   const N = 96, R = new Float32Array(N);
   const cx = A.anchor.x, cz = A.anchor.z;
   for (let i = 0; i < pos.count; i++) {
-    const dx = pos.getX(i) - cx, dz = pos.getZ(i) - cz;
+    const dx = pos.getX(i) - cx, dz = pos.getZ(i) - cz; if (Math.hypot(dx, dz) > 0.026) continue; // main ulcer only
     const a = Math.atan2(dz, dx); const k = Math.floor(((a + Math.PI) / (2 * Math.PI)) * N) % N;
     R[k] = Math.max(R[k], Math.hypot(dx, dz));
   }

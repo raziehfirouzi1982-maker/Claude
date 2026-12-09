@@ -2,6 +2,7 @@
 import { THREE, A, scene, soleY } from './world.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { rnd } from './core.js';
+import { makeHand } from './hand.js';
 
 export const O = {};
 export function buildObjects() {
@@ -122,7 +123,7 @@ export function buildObjects() {
   scene.add(O.forceps);
 
   // secondary dressing pad, conforming to sole
-  const PW = 0.072, PL = 0.068, rr = 0.012;
+  const PW = 0.072, PL = 0.068, rr = 0.012, PSX = -0.011;
   const bg2 = new THREE.BoxGeometry(PW, 0.0032, PL, 70, 1, 56);
   const bp = bg2.attributes.position;
   O.padFlat = new Float32Array(bp.array.length); O.padConf = new Float32Array(bp.array.length);
@@ -132,6 +133,7 @@ export function buildObjects() {
     if (ex > 0 && ez > 0) { const l = Math.hypot(ex, ez); if (l > rr) { x = Math.sign(x) * (PW / 2 - rr + ex * rr / l); z = Math.sign(z) * (PL / 2 - rr + ez * rr / l); } }
     const edge = Math.min(PW / 2 - Math.abs(x), PL / 2 - Math.abs(z));
     const yy = y * Math.min(1, edge / 0.006 + 0.25); // tapered edges
+    x += PSX; // centre the pad a little toward the sole middle so it doesn't overhang the medial edge
     O.padFlat.set([x, yy + soleY(A.anchor.x, A.anchor.z) - 0.0042, z], i * 3);
     const h0 = soleY(A.anchor.x, A.anchor.z); let hh = soleY(x + A.anchor.x, z + A.anchor.z); hh = Math.max(h0 - 0.004, Math.min(h0 + 0.012, hh));
     O.padConf.set([x, yy + hh - 0.0042, z], i * 3);
@@ -154,7 +156,20 @@ export function buildObjects() {
   O.demo.add(O.plinth, O.slab, O.mSample);
   scene.add(O.demo);
 
-  O.all = [O.pkgRoot, O.legYaw, O.cut, O.mSolo, O.mSheet, O.grid, O.terrain, O.fibers, O.nodes, O.parts, O.dome, O.drops, O.forceps, O.demo];
+  // hands + tear strip
+  O.handR = makeHand(1); O.handL = makeHand(-1);
+  const SN = 40, sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SN + 1) * 2 * 3), 3));
+  const idx = []; for (let i = 0; i < SN; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } sg.setIndex(idx);
+  O.strip = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: '#dfe2e6', metalness: 0.75, roughness: 0.28, side: THREE.DoubleSide }));
+  O.strip.frustumCulled = false; O.strip.castShadow = true; scene.add(O.strip);
+  O.setStrip = (p0, c, p1, across, w) => {
+    const a = sg.attributes.position;
+    for (let i = 0; i <= SN; i++) { const u = i / SN; const p = new THREE.Vector3().addScaledVector(p0, (1 - u) * (1 - u)).addScaledVector(c, 2 * (1 - u) * u).addScaledVector(p1, u * u);
+      a.setXYZ(i * 2, p.x - across.x * w / 2, p.y - across.y * w / 2, p.z - across.z * w / 2); a.setXYZ(i * 2 + 1, p.x + across.x * w / 2, p.y + across.y * w / 2, p.z + across.z * w / 2); }
+    a.needsUpdate = true; sg.computeVertexNormals();
+  };
+  O.all = [O.handR.root, O.handL.root, O.strip, O.pkgRoot, O.legYaw, O.cut, O.mSolo, O.mSheet, O.grid, O.terrain, O.fibers, O.nodes, O.parts, O.dome, O.drops, O.forceps, O.demo];
 }
 export function setPad(k) {
   const a = O.pad.geometry.attributes.position.array;
