@@ -336,7 +336,7 @@ add(64.05, 73.95, t => {
   const rq = handQuat(PD(-1, 0, lerp(0.35, 0.05, toProd)), PD(0, 1, 0), 1);
   const pinch = seg(t, tearA - 0.35, tearA) * (1 - seg(t, tearB, tearB + 0.3)) + seg(t, pullA - 0.3, pullA);
   const rOut = E.inCubic(seg(t, pullB + 0.3, pullB + 1.3));
-  placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, blendPose('open', 'pinch', cl(pinch)));
+  placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, blendPose('open', 'tear', cl(pinch)));
   if (rIn <= 0) O.handR.root.visible = false;
   const camX = kf(t, [[64.05, 0.03], [pullA, 0.03], [pullB + 0.5, 0.075]]);
   aim([camX + 0.03, 0.01, 0.64], [camX, -0.02, 0], 30, 380);
