@@ -76,7 +76,8 @@ function mocapTracks() {
     for (const tr of clip.tracks) {
       if (!tr.name.endsWith('.quaternion')) continue;
       const bone = tr.name.slice(0, -'.quaternion'.length);
-      if (bone.startsWith('HandRig_')) { MC[clip.name].W[bone.slice(-1)] = tr.createInterpolant(new Float32Array(4)); continue; }
+      const ch = ['HandRig_', 'lowerarm01', 'lowerarm02', 'wrist'].findIndex(k => bone.startsWith(k));
+      if (ch >= 0) { const sd0 = bone.slice(-1); (MC[clip.name].W[sd0] ||= [])[ch] = tr.createInterpolant(new Float32Array(4)); continue; }
       if (bone.startsWith('HandRig') || bone.startsWith('lowerarm01')) continue;
       const sd = bone.endsWith('R') ? 'R' : 'L';
       MC[clip.name][sd][bone] = tr.createInterpolant(new Float32Array(4));
@@ -95,26 +96,34 @@ function sampleMC(s, clip, t, bone) {
 export function mocap(P, clip, t, w = 0.7, t0 = null, ww = 0, lock = 0) { if (typeof P === 'string') P = { a: P, b: P, k: 0 }; return { ...P, mc: { clip, t, w, t0: t0 ?? t, ww, lock } }; }
 // wrist: smoothed rotation of the captured hand relative to its pose at t0 (local delta, capped)
 const _w0 = new THREE.Quaternion(), _w1 = new THREE.Quaternion(), _w2 = new THREE.Quaternion(), _I = new THREE.Quaternion();
-function wristSample(it, d, t, out) {
-  const c = x => Math.max(0, Math.min(d, x));
+const _wc = new THREE.Quaternion();
+function chainAt(W, d, t, out) { // composite rig-space orientation of the wrist bone
+  const tc = Math.max(0, Math.min(d, t)); out.identity();
+  for (const it of W) if (it) out.multiply(_wc.fromArray(it.evaluate(tc)));
+  return out;
+}
+function wristSample(W, d, t, out) {
   out.set(0, 0, 0, 0);
-  [-0.3, -0.15, 0, 0.15, 0.3].forEach((o, i) => { _w2.fromArray(it.evaluate(c(t + o))); if (out.dot(_w2) < 0) _w2.set(-_w2.x, -_w2.y, -_w2.z, -_w2.w); const k = [1, 2, 3, 2, 1][i]; out.x += _w2.x * k; out.y += _w2.y * k; out.z += _w2.z * k; out.w += _w2.w * k; });
+  [-0.3, -0.15, 0, 0.15, 0.3].forEach((o, i) => { chainAt(W, d, t + o, _w2); if (out.dot(_w2) < 0) _w2.set(-_w2.x, -_w2.y, -_w2.z, -_w2.w); const k = [1, 2, 3, 2, 1][i]; out.x += _w2.x * k; out.y += _w2.y * k; out.z += _w2.z * k; out.w += _w2.w * k; });
   return out.normalize();
 }
+const _C = new THREE.Quaternion();
 function wristDelta(H, mc) {
-  mocapTracks(); const M = MC[mc.clip]; const it = M && M.W[H.s]; if (!it || !(mc.ww > 0)) return null;
-  wristSample(it, M.dur, mc.t0, _w0); wristSample(it, M.dur, mc.t, _w1);
-  const d = _w0.invert().multiply(_w1); // local delta
+  mocapTracks(); const M = MC[mc.clip]; const W = M && M.W[H.s]; if (!W || !(mc.ww > 0)) return null;
+  wristSample(W, M.dur, mc.t0, _w0); wristSample(W, M.dur, mc.t, _w1);
+  const d = _w0.invert().multiply(_w1); // delta in the hand's own frame
   const ang = 2 * Math.acos(Math.min(1, Math.abs(d.w))), cap = 0.45;
   const k = mc.ww * (ang > cap ? cap / ang : 1);
   d.copy(_I.identity().slerp(d, k));
-  return RQ.clone().multiply(d).multiply(RQ.clone().invert());
+  _C.copy(RQ).multiply(H.rig.quaternion);
+  ['lowerarm01', 'lowerarm02', 'wrist'].forEach(n => { const bn = H.bones[n + H.s]; if (bn) _C.multiply(bn.quaternion); });
+  return _C.clone().multiply(d).multiply(_C.clone().invert());
 }
 export function setPose(H, P) {
   if (typeof P === 'string') P = { a: P, b: P, k: 0 };
   const PA = POSES[H.s][POSE_MAP[P.a]], PB = POSES[H.s][POSE_MAP[P.b]];
   for (const n in PA) { const bn = H.bones[n]; if (!bn) continue; bn.quaternion.copy(PA[n]).slerp(PB[n], P.k); }
-  if (P.mc && P.mc.w > 0) { mocapTracks(); for (const n in PA) { if (n.startsWith('lowerarm01')) continue; const q = sampleMC(H.s, P.mc.clip, P.mc.t, n); const c = n.startsWith('finger1') || n.startsWith('finger2'); if (q) H.bones[n].quaternion.slerp(q, P.mc.w * (c ? 1 - (P.mc.lock || 0) : 1)); } }
+  if (P.mc && P.mc.w > 0) { mocapTracks(); for (const n in PA) { if (n.startsWith('lowerarm') || n.startsWith('wrist')) continue; const q = sampleMC(H.s, P.mc.clip, P.mc.t, n); const c = n.startsWith('finger1') || n.startsWith('finger2'); if (q) H.bones[n].quaternion.slerp(q, P.mc.w * (c ? 1 - (P.mc.lock || 0) : 1)); } }
   // 'press': extra thumb flexion
   const pw = (P.a === 'press' ? 1 - P.k : 0) + (P.b === 'press' ? P.k : 0);
   if (pw > 0) ['finger2-1', 'finger3-1', 'finger4-1'].forEach(n => H.bones[n + H.s].quaternion.multiply(_q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.16 * pw)));

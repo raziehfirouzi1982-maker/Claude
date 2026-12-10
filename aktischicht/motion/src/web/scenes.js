@@ -340,7 +340,7 @@ add(64.05, 73.95, t => {
   const rq = handQuat(PD(-1, 0, lerp(0.35, 0.05, toProd)), PD(0, 1, 0), 1);
   const pinch = seg(t, tearA - 0.35, tearA) * (1 - seg(t, slideA - 0.5, slideA - 0.2)) + seg(t, pullA - 0.3, pullA);
   const rOut = E.inCubic(seg(t, pullB + 0.3, pullB + 1.3));
-  placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, mocap(blendPose('open', 'tear', cl(pinch)), 'REF02', mcT6, 0.6, 0.5, 0.6, 0.85 * cl(pinch)));
+  placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, mocap(blendPose('open', 'tear', cl(pinch)), 'REF02', mcT6, 0.6, 0.5, 0.35, 0.85 * cl(pinch)));
   if (rIn <= 0) O.handR.root.visible = false;
   const camX = kf(t, [[64.05, 0.03], [tearA - 0.6, 0.03], [tearA + 0.4, 0.075], [tearB + 0.3, 0.075], [slideA + 0.2, 0.05], [pullA, 0.06], [pullB + 0.4, 0.15]], E.inOutCubic);
   const camY = kf(t, [[64.05, -0.02], [tearA - 0.6, -0.02], [tearA + 0.4, -0.005], [tearB - 0.2, -0.03], [slideA + 0.2, -0.02]], E.inOutCubic);
