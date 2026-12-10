@@ -107,6 +107,12 @@ export async function loadAll() {
   Object.assign(moldMat, { transmission: 0, transparent: true, opacity: 0.32, roughness: 0.05, metalness: 0, depthWrite: false, envMapIntensity: 1.6, clearcoat: 1 });
   moldMat.color.set('#f7f9fb');
   A.moldMat = moldMat;
+  A.pkg.traverse(o => {
+    if (!o.isMesh) return; const m = o.material;
+    if (m.name === 'Pouch_Inner_Laminate') { m.color.set('#c3c7cc'); m.metalness = 0.85; m.roughness = 0.32; m.envMapIntensity = 1.1; }
+    if (m.name === 'Lid_Alu_Outer_Satin') { m.color.set('#e2e5e9'); m.metalness = 0.55; m.roughness = 0.34; m.envMapIntensity = 1.2; }
+    if (m.name === 'Lid_Alu_Inner_Bright') { m.roughness = 0.18; m.envMapIntensity = 1.0; }
+  });
 
   // ---- leg ----
   A.legRaw = leg.scene;

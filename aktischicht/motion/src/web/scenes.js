@@ -5,7 +5,7 @@ import { E, seg, cl, lerp, kf, pulse, rnd, RED, BLACK, GREY, W, H } from './core
 import { S } from './timing.js';
 import { WT, WF, SS, SE, drawBlock, drawStep, fontStr, roundRect } from './text.js';
 import * as F from './fx.js';
-import { placeHand, blendPose } from './hand.js';
+import { placeHand, blendPose, gripQuat } from './hand.js';
 function handQuat(F_, T_, side) { const Y = F_.clone().normalize(); const T = T_.clone().addScaledVector(Y, -T_.dot(Y)).normalize(); const X = side > 0 ? T : T.clone().negate(); const Z = new THREE.Vector3().crossVectors(X, Y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); }
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -15,6 +15,7 @@ export const END = 208.6;
 
 // ---------------- helpers ----------------
 function hideAll() {
+  if (O.blob) O.blob.visible = false;
   O.all.forEach(o => (o.visible = false));
   resetMorphs(A.pkg);
   [O.mSolo, O.mSheet, O.mSample].forEach(m => m.morphTargetInfluences.fill(0));
@@ -65,8 +66,8 @@ function measure(ctx, t, t0, hold = 1e9) {
   F.poly(ctx, [a, b], E.outExpo(p1), { width: 4, glow: 8 }); F.poly(ctx, [c, d], E.outExpo(p2), { width: 4, glow: 8 });
   const cap = (P, Q, p) => { if (p <= 0) return; const dx = Q[0] - P[0], dy = Q[1] - P[1], l = Math.hypot(dx, dy), nx = -dy / l * 14, ny = dx / l * 14; F.poly(ctx, [[P[0] + nx, P[1] + ny], [P[0] - nx, P[1] - ny]], p, { width: 4 }); F.poly(ctx, [[Q[0] + nx, Q[1] + ny], [Q[0] - nx, Q[1] - ny]], p, { width: 4 }); };
   cap(a, b, seg(p1, 0.6, 1)); cap(c, d, seg(p2, 0.6, 1));
-  const lab = (P, Q, val, p, dx, dy) => { if (p <= 0) return; const v = (val * 100 * E.outCubic(p)).toFixed(1) + ' cm'; F.tag(ctx, (P[0] + Q[0]) / 2 + dx, (P[1] + Q[1]) / 2 + dy, v, p, { size: 24 }); };
-  lab(a, b, A.woundW, seg(t, t0 + 0.5, t0 + 1.3), 30, 58); lab(c, d, A.woundL, seg(t, t0 + 0.8, t0 + 1.6), 40, -10);
+  const lab = (P, Q, val, p, dx, dy) => { if (p <= 0) return; const v = (val * 100).toFixed(1) + ' cm'; F.tag(ctx, (P[0] + Q[0]) / 2 + dx, (P[1] + Q[1]) / 2 + dy, v, p, { size: 24 }); };
+  lab(a, b, A.woundW, seg(t, t0 + 0.5, t0 + 1.3), -55, 52); lab(c, d, A.woundL, seg(t, t0 + 0.8, t0 + 1.6), 44, 0);
   ctx.restore();
 }
 function cutRim(ctx, a = 1) { if (a <= 0) return; const pts = O.cutOutline.map(([x, z]) => proj(legPt(x, z, 0.0022))); F.poly(ctx, pts, 1, { closed: true, color: 'rgba(255,255,255,0.9)', width: 2.5, alpha: a * 0.85, glow: 6 }); }
@@ -208,16 +209,17 @@ add(21.55, 58.7, t => {
   // droplets
   const t5 = stepTxt(4) - 0.2; O.drops.visible = t > t5 && t < t5 + 2.6;
   if (O.drops.visible) {
+    O.legYaw.updateMatrixWorld(true); const wp0 = legPt(0, 0), dN = V(0, Math.sin(LEG.el), Math.cos(LEG.el)), dU = V(1, 0, 0), dV = new THREE.Vector3().crossVectors(dN, dU).normalize();
     for (let i = 0; i < 26; i++) {
       const t0 = t5 + rnd(i) * 1.3, p = seg(t, t0, t0 + 0.55), a = rnd(i + 1) * 6.28, r = rnd(i + 2) * 0.02;
       const s = p > 0 && p < 1 ? 0.0016 + rnd(i + 4) * 0.0014 : 0;
-      _m.compose(V(Math.cos(a) * r, Math.sin(a) * r, lerp(0.12, 0.002, E.inCubic(p))), _q, _s.set(s, s, s * (1 + (1 - p) * 0.8))); O.drops.setMatrixAt(i, _m);
+      _m.compose(wp0.clone().addScaledVector(dU, Math.cos(a) * r).addScaledVector(dV, Math.sin(a) * r).addScaledVector(dN, lerp(0.12, 0.002, E.inCubic(p))), _q, _s.set(s, s, s * (1 + (1 - p) * 0.8))); O.drops.setMatrixAt(i, _m);
     }
     O.drops.instanceMatrix.needsUpdate = true;
   }
   // camera choreography
-  const d = kf(t, [[21.55, 0.72], [23, 0.66], [stepTxt(2) - 0.2, 0.64], [stepTxt(2) + 0.8, 0.3], [stepTxt(3), 0.3], [stepTxt(3) + 0.8, 0.6], [stepTxt(4) - 0.3, 0.6], [stepTxt(4) + 0.6, 0.36], [stepTxt(8) - 0.4, 0.36], [stepTxt(8) + 0.6, 0.27], [54.4, 0.27], [55.6, 0.62], [58.7, 0.64]]);
-  const ty = kf(t, [[21.55, -0.035], [stepTxt(2) - 0.2, -0.035], [stepTxt(2) + 0.8, 0.0], [stepTxt(3), 0.0], [stepTxt(3) + 0.8, -0.02], [stepTxt(4) - 0.3, -0.02], [stepTxt(4) + 0.6, 0.0], [54.4, 0.0], [55.6, -0.035]]);
+  const d = kf(t, [[21.55, 0.72], [23, 0.66], [stepTxt(2) - 0.2, 0.64], [stepTxt(2) + 0.8, 0.34], [stepTxt(3), 0.34], [stepTxt(3) + 0.8, 0.6], [stepTxt(4) - 0.3, 0.6], [stepTxt(4) + 0.6, 0.38], [stepTxt(8) - 0.4, 0.38], [stepTxt(8) + 0.6, 0.31], [54.6, 0.31], [56.9, 0.62], [58.7, 0.64]]);
+  const ty = kf(t, [[21.55, -0.035], [stepTxt(2) - 0.2, -0.035], [stepTxt(2) + 0.8, 0.0], [stepTxt(3), 0.0], [stepTxt(3) + 0.8, -0.02], [stepTxt(4) - 0.3, -0.02], [stepTxt(4) + 0.6, 0.0], [54.6, 0.0], [56.9, -0.035]]);
   const shake = Math.sin(t * 50) * 0.0012 * Math.exp(-6 * Math.max(0, t - WT(24, 4))) * (t > WT(24, 4) ? 1 : 0);
   legCam(d, cl(1 - ty / -0.035), 300, [shake, 0, 0]);
   return {
@@ -229,8 +231,8 @@ add(21.55, 58.7, t => {
         F.brackets(ctx, wx, wy, rr * 1.25, p, lab);
       });
       // 2: confirm indication tag
-      { const t0 = stepTxt(1), p = seg(t, t0 - 0.05, t0 + 0.7) * (1 - seg(t, t0 + 2.0, t0 + 2.4));
-        if (p > 0) { F.leader(ctx, wx, wy, wx + 230, wy - 170, p); F.tag(ctx, wx + 262, wy - 170, 'Diabetic foot ulcer ✓', seg(p, 0.5, 1), { size: 24 }); } }
+      { const t0 = stepTxt(1), p = seg(t, t0 - 0.05, t0 + 0.7), fo = 1 - seg(t, t0 + 2.0, t0 + 2.4);
+        if (p > 0 && fo > 0) { ctx.save(); ctx.globalAlpha *= fo; F.leader(ctx, wx, wy, wx + 230, wy - 170, p); F.tag(ctx, wx + 262, wy - 170, 'Diabetic foot ulcer ✓', seg(p, 0.5, 1), { size: 24 }); ctx.restore(); } }
       // 3: magnifier ring
       { const t0 = stepTxt(2), p = seg(t, t0 + 0.3, t0 + 1.1) * (1 - seg(t, t0 + 2.0, t0 + 2.4));
         if (p > 0) { F.ring(ctx, wx, wy, rr * 1.5 * E.outBack(p, 1.4), 3, '#fff', p); for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2 + t * 0.6, r1 = rr * 1.5 * E.outBack(p, 1.4); ctx.save(); ctx.globalAlpha = p; ctx.strokeStyle = i % 6 ? '#fff' : RED; ctx.lineWidth = i % 6 ? 2 : 4; ctx.beginPath(); ctx.moveTo(wx + Math.cos(a) * (r1 + 8), wy + Math.sin(a) * (r1 + 8)); ctx.lineTo(wx + Math.cos(a) * (r1 + (i % 6 ? 18 : 28)), wy + Math.sin(a) * (r1 + (i % 6 ? 18 : 28))); ctx.stroke(); ctx.restore(); } } }
@@ -241,7 +243,7 @@ add(21.55, 58.7, t => {
       { const t0 = stepTxt(6), p = seg(t, t0 + 0.1, t0 + 1.2), q = seg(t, t0 + 2.2, t0 + 2.6);
         if (p > 0 && q < 1) contour(ctx, A.outline.map(([x, z]) => legPt(x * 1.08, z * 1.08)), E.inOutCubic(p), { width: 3, alpha: 1 - q, dash: [10, 8] }); }
       // 9: measure
-      measure(ctx, t, stepTxt(8) + 0.35, 58.2);
+      measure(ctx, t, stepTxt(8) + 0.35, 54.5);
       // ready ripple
       F.ripple(ctx, wx, wy, t, WT(24, 4), 220, 3);
       drawChecklist(ctx, t);
@@ -307,25 +309,26 @@ add(64.05, 73.95, t => {
   const ein = seg(t, 64.05, 65.4);
   const tearA = t1o + 0.15, tearB = t1o + 2.1;
   const slideA = SS(29) + 0.1, slideB = SS(29) + 1.2, pullA = SS(29) + 1.5, pullB = SS(29) + 3.8;
-  const exitA = SS(29) + 4.0, exitB = SS(29) + 5.3;
+  const exitA = SS(29) + 2.3, exitB = SS(29) + 3.9;
   const tilt = 0.22 * E.inOutCubic(seg(t, slideA - 0.5, slideA + 0.4)) * (1 - E.inOutCubic(seg(t, pullB - 0.3, pullB + 0.5)));
   O.pkgRoot.rotation.set(PI / 2 - 0.07, lerp(-0.9, -0.2, E.outBack(ein, 1.2)), 0, 'YXZ');
   O.pkgRoot.position.set(lerp(0.12, 0.035, E.outExpo(ein)), Math.sin(t * 1.3) * 0.0015, 0);
   O.pkgRoot.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -tilt));
   const ex = E.inCubic(seg(t, exitA, exitB));
-  A.OuterPouch.position.set(0, 0, 0.34 * ex); A.OuterPouch.visible = ex < 1;
+  A.OuterPouch.position.set(-0.05 * ex, 0, -0.36 * ex); A.OuterPouch.visible = ex < 1;
   const tp = 0.62 * E.inOutCubic(seg(t, tearA, tearB));
   seq3(A.OuterPouch_Front, ['Tear_Strip_50', 'Tear_Strip'], tp);
-  setMorph(A.OuterPouch_Front, 'Open_Flap', 0.6 * E.outCubic(seg(t, tearB - 0.2, tearB + 0.7)));
-  const sl = 0.075 * E.outCubic(seg(t, slideA, slideB)) + 0.19 * E.antic(seg(t, pullA, pullB));
+  setMorph(A.OuterPouch_Front, 'Open_Flap', (window.OFK ?? 1.0) * E.outCubic(seg(t, tearB - 0.2, tearB + 0.7)));
+  const sl = 0.075 * E.outCubic(seg(t, slideA, slideB)) + 0.13 * E.antic(seg(t, pullA, pullB));
   A.Product.position.set(-0.02 + sl, 0, 0);
   O.pkgRoot.updateMatrixWorld(true);
   // product hidden inside the pouch: clip everything left of the torn edge
   clipPlane.setFromNormalAndCoplanarPoint(PD(1, 0, 0).negate(), PL(0.094, 0, 0)); clipPlane.negate();
   if (t < pullB + 0.2) CLIPM.forEach(m => (m.clippingPlanes = [clipPlane]));
   // hands
-  const hp = E.outExpo(seg(t, 64.3, 65.4));
-  placeHand(O.handL, PL(-0.088 - (1 - hp) * 0.25, 0.0025, -0.066 + 0.34 * ex), handQuat(PD(1, 0, 0.35), PD(0, 1, 0), -1), 'grip');
+  const hp = E.outCubic(seg(t, 64.75, 65.75));
+  const fLd = PD(0.18, 0, 1);
+  placeHand(O.handL, PL(-0.07 - 0.05 * ex, 0.0025, -0.066 - 0.36 * ex).addScaledVector(fLd, -(1 - hp) * 0.3), handQuat(fLd, PD(0, 1, 0), -1), blendPose('open', 'grip', E.inOutCubic(seg(t, 65.45, 65.85))));
   const rIn = E.outExpo(seg(t, t1o - 1.0, t1o));
   const toProd = E.inOutCubic(seg(t, tearB + 0.2, pullA));
   const stripEnd = trStrip().add(PD(0, 0, -1).multiplyScalar(0.004));
@@ -334,12 +337,14 @@ add(64.05, 73.95, t => {
   if (t < tearA) rp = PL(0.094 + (1 - rIn) * 0.3, 0.003, -0.071);
   rp.lerp(prodEdge, toProd);
   const rq = handQuat(PD(-1, 0, lerp(0.35, 0.05, toProd)), PD(0, 1, 0), 1);
-  const pinch = seg(t, tearA - 0.35, tearA) * (1 - seg(t, tearB, tearB + 0.3)) + seg(t, pullA - 0.3, pullA);
+  const pinch = seg(t, tearA - 0.35, tearA) * (1 - seg(t, slideA - 0.5, slideA - 0.2)) + seg(t, pullA - 0.3, pullA);
   const rOut = E.inCubic(seg(t, pullB + 0.3, pullB + 1.3));
   placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, blendPose('open', 'tear', cl(pinch)));
   if (rIn <= 0) O.handR.root.visible = false;
-  const camX = kf(t, [[64.05, 0.03], [pullA, 0.03], [pullB + 0.5, 0.075]]);
-  aim([camX + 0.03, 0.01, 0.64], [camX, -0.02, 0], 30, 380);
+  const camX = kf(t, [[64.05, 0.03], [tearA - 0.6, 0.03], [tearA + 0.4, 0.075], [tearB + 0.3, 0.075], [slideA + 0.2, 0.05], [pullA, 0.06], [pullB + 0.4, 0.15]], E.inOutCubic);
+  const camY = kf(t, [[64.05, -0.02], [tearA - 0.6, -0.02], [tearA + 0.4, -0.005], [tearB - 0.2, -0.03], [slideA + 0.2, -0.02]], E.inOutCubic);
+  const camD = kf(t, [[64.05, 0.64], [tearA - 0.6, 0.64], [tearA + 0.4, 0.44], [tearB + 0.3, 0.44], [slideA + 0.3, 0.56], [pullB + 0.4, 0.58]], E.inOutCubic);
+  aim([camX + 0.03, camY + 0.03, camD], [camX, camY, 0], 30, 380);
   return {};
 }, 'Phase 1 · Extraction');
 
@@ -360,24 +365,35 @@ add(73.95, 85.75, t => {
   const LIDX = V(0.85, 0.45, -0.28).normalize();
   if (off > 0) { const par = A.Mold_Lid.parent, w0 = par.localToWorld(A.Mold_Lid.position.clone()); w0.addScaledVector(LIDX, 0.32 * E.inCubic(off)); A.Mold_Lid.position.copy(par.worldToLocal(w0)); A.Mold_Lid.rotation.z = -0.6 * E.inCubic(off); A.Mold_Lid.updateMatrixWorld(true); }
   const q = A.Product.getWorldQuaternion(new THREE.Quaternion()), D = (x, y, z) => V(x, y, z).applyQuaternion(q).normalize();
-  // left hand steadies the mold, right hand pinches the peel tab
+  // left hand steadies the mold at the back corner (thumb on top), right hand pinches the peel tab from the side
   const lIn = E.outExpo(seg(t, 74.0, 75.0)), hOut = E.inCubic(seg(t, SS(33) + 0.4, SS(33) + 1.5));
-  const fL = V(0.1, -0.12, 1).normalize();
-  placeHand(O.handL, A.Product.localToWorld(V(0, 0.002, 0)).add(V(-0.005, 0, -0.078)).addScaledVector(fL, -((1 - lIn) * 0.3 + hOut * 0.3)), handQuat(fL, D(0, 1, 0), -1), 'grip');
-  const rIn = E.outExpo(seg(t, tPeel - 0.9, tPeel + 0.1));
-  const fR = V(-1, -0.12, 0.3).normalize();
-  const tab = trTab().addScaledVector(D(0, 1, 0), 0.002).addScaledVector(D(1, 0, -1), 0.004 + 0.12 * E.inCubic(off) * 0 );
-  const rp = (off > 0 ? A.Mold_Lid.localToWorld(V(0.0585, 0.0001, -0.0585)).clone() : tab).addScaledVector(fR, -(1 - rIn) * 0.3);
-  if (off > 0) rp.copy(trTab());
-  const pinch = seg(t, tPeel - 0.2, tPeel + 0.25) * (1 - seg(t, SE(32) + 1.0, SE(32) + 1.3));
-  placeHand(O.handR, rp, handQuat(fR, D(0, 1, 0), 1), blendPose('open', 'pinch', cl(pinch)));
+  const C0 = A.Product.localToWorld(V(0, 0, 0));
+  const backC = A.Product.localToWorld(V(window.LBX ?? -0.064, 0.0015, window.LBZ ?? 0.064)); const oB = backC.clone().sub(C0).setY(0).normalize();
+  const fL = oB.clone().negate().add(V(0, -0.25, 0)).normalize();
+  O.handL.root.visible = false;
+  const rIn = E.outExpo(seg(t, tPeel - 1.1, tPeel - 0.05));
+  const tab = trTab();
+  const tab0 = A.Product.localToWorld(V(0.064, 0, 0.064)); const o = tab0.clone().sub(C0).setY(0).normalize();
+  const zm0 = E.inOutCubic(seg(t, SS(33), SS(33) + 1.6)); const cFwd = V(0.01 - (0.1 - zm0 * 0.02), 0, 0 - lerp(0.32, 0.26, zm0)).normalize();
+  const hng = new THREE.Vector3().crossVectors(V(0, 1, 0), cFwd).normalize(); // fingers point screen-left, arm to the right
+  hng.addScaledVector(cFwd, 0.35).add(V(0, -0.3, 0)).normalize(); // fingers run along the tab edge
+  const ang = 0.42 * PI * E.inOutSine(cl(pv * 1.1));
+  const N = V(0, -1, 0).multiplyScalar(Math.cos(ang)).addScaledVector(o, Math.sin(ang)); // thumb side of the tab
+  const pinchK = seg(t, tPeel - 0.25, tPeel + 0.15) * (1 - seg(t, SE(32) + 1.0, SE(32) + 1.3));
+  const P = blendPose('open', 'peel', cl(pinchK));
+  const qR = gripQuat(O.handR, P, hng, N);
+  const rp = tab.clone().addScaledVector(o, 0.0045 * (1 - pv)).addScaledVector(V(0, 1, 0), 0.003)
+    .addScaledVector(hng, -(1 - rIn) * 0.32).addScaledVector(V(0, 1, 0), (1 - rIn) * 0.06);
+  if (off > 0) rp.addScaledVector(LIDX, 0.0);
+  placeHand(O.handR, rp, qR, P);
   if (rIn <= 0 || off >= 1) O.handR.root.visible = false;
   const zoom = E.inOutCubic(seg(t, SS(33), SS(33) + 1.6));
   aim([0.1 - zoom * 0.02, lerp(0.27, 0.21, zoom), lerp(0.32, 0.26, zoom)], [0.01, lerp(0, 0.012, zoom), 0], 30, 360);
   return {
     post: ctx => {
-      const cp = seg(t, SS(33) + 1.0, SS(33) + 1.8) * (1 - seg(t, 85.2, 85.6));
-      if (cp > 0) { let m = null; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = proj(A.Product.localToWorld(V(0.048 * a, 0.002, 0.048 * b))); if (!m || k[1] > m[1]) m = k; } m = [m[0], m[1]]; F.dot(ctx, m[0], m[1], 8 * E.outBack(cl(cp * 3), 2)); F.ring(ctx, m[0], m[1], 15 * E.outBack(cl(cp * 3), 2), 2, RED, 0.6); F.poly(ctx, [[m[0], m[1]], [m[0] + 50, m[1] + 110], [m[0] + 80, m[1] + 110]], seg(cp, 0.15, 0.6), { width: 2.5 }); F.tag(ctx, m[0] + 80, m[1] + 110, 'May stick to the mold', seg(cp, 0.5, 1)); }
+      const cp = seg(t, SS(33) + 1.0, SS(33) + 1.8), cfo = 1 - seg(t, 85.0, 85.5);
+      ctx.save(); ctx.globalAlpha *= cfo;
+      if (cp > 0 && cfo > 0) { let m = null; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = proj(A.Product.localToWorld(V(0.048 * a, 0.002, 0.048 * b))); if (!m || k[1] > m[1]) m = k; } m = [m[0], m[1]]; F.dot(ctx, m[0], m[1], 8 * E.outBack(cl(cp * 3), 2)); F.ring(ctx, m[0], m[1], 15 * E.outBack(cl(cp * 3), 2), 2, RED, 0.6); F.poly(ctx, [[m[0], m[1]], [m[0] + 50, m[1] + 110], [m[0] + 80, m[1] + 110]], seg(cp, 0.15, 0.6), { width: 2.5 }); F.tag(ctx, m[0] + 80, m[1] + 110, 'May stick to the mold', seg(cp, 0.5, 1)); } ctx.restore();
     },
   };
 }, 'Phase 1 · Extraction');
@@ -391,11 +407,11 @@ add(85.75, 135.45, t => {
   A.Product.position.set(0, 0, 0);
   const tilt = E.outBack(seg(t, tTilt - 0.1, tTilt + 1.0), 1.5);
   const flip = E.antic(seg(t, tFlip, tFlip + 1.4)), back = E.antic(seg(t, tBack, tBack + 1.3));
-  const fl = flip * (1 - back);
-  const shiver = Math.sin(t * 46) * 0.012 * pulse(t, tCare, tCare + 1.8);
-  const tw = seg(t, tAir - 0.2, tCare - 0.1), twA = Math.sin(tw * PI * 4) * Math.sin(tw * PI);
+  const fl = 0;
+  const shiver = 0;
+  const tw = seg(t, tAir - 0.3, tCare + 0.9), twA = Math.sin(tw * PI * 3) * Math.sin(tw * PI) * 0.85;
   O.pkgRoot.rotation.set(lerp(0.0, 0.5, tilt) * (1 - fl) + fl * (PI - 0.3) + shiver, lerp(0.15, 0.785, tilt) * (1 - fl) + fl * 0.5 + Math.sin(t * 0.35) * 0.04 + twA * 0.38, lerp(0, -0.2, tilt) * (1 - fl) + twA * 0.22, 'YXZ');
-  O.pkgRoot.position.y = 0.012 + Math.sin(cl(seg(t, tFlip, tFlip + 1.4)) * PI) * 0.03 + Math.sin(cl(seg(t, tBack, tBack + 1.3)) * PI) * 0.03;
+  O.pkgRoot.position.y = 0.012;
   // press pulses
   let pr = 0; pressTimes.forEach(p0 => (pr = Math.max(pr, pulse(t, p0, p0 + 0.65))));
   setMorph(A.CastingMold, 'Press_Back', pr);
@@ -430,28 +446,53 @@ add(85.75, 135.45, t => {
     O.fArmA.rotation.z = open; O.fArmB.rotation.z = -open; O.fArmA.position.y = 0.0006; O.fArmB.position.y = -0.0006;
   }
   setMorph(A.CastingMold, 'Flex_Outward', Math.max(E.outBack(seg(t, tBend + 0.1, tBend + 1.2), 1.6), 0.35 * Math.abs(twA)));
-  // two hands hold the mold (video 03): enter, tilt, press, twist left/right, leave before flip
-  const hIn = E.outExpo(seg(t, tTilt - 1.0, tTilt + 0.2)), hOut = E.inCubic(seg(t, tFlip - 0.9, tFlip + 0.1));
+  // two hands hold the mold (video 03): pick up, tilt, press backside, twist left/right, leave to the right
+  const hIn = E.outCubic(seg(t, 91.4, 92.9)), hOut = E.inCubic(seg(t, tFlip - 1.3, tFlip + 0.1));
+  const hIn2 = E.outCubic(seg(t, tBend - 1.2, tBend - 0.1));
+  O.pkgRoot.updateMatrixWorld(true);
+  const qP = A.Product.getWorldQuaternion(new THREE.Quaternion());
+  const D = (x, y, z) => V(x, y, z).applyQuaternion(qP).normalize();
+  const EXIT = V(1, -0.25, 0.15).normalize();
   if (hIn > 0 && hOut < 1) {
-    O.pkgRoot.updateMatrixWorld(true);
-    const q = A.Product.getWorldQuaternion(new THREE.Quaternion());
-    const D = (x, y, z) => V(x, y, z).applyQuaternion(q).normalize();
-    const away = (1 - hIn) * 0.28 + hOut * 0.3;
-    const pr = Math.max(...pressTimes.map(p0 => pulse(t, p0, p0 + 0.65)));
-    const fL = D(0.25, -0.15, 1), fR = D(-0.7, -0.15, -0.7);
-    placeHand(O.handL, A.Product.localToWorld(V(-0.03, 0.001, -0.058)).addScaledVector(fL, -away), handQuat(fL, D(0, 1, 0), -1), 'grip');
-    placeHand(O.handR, A.Product.localToWorld(V(0.05, 0.001, 0.05)).addScaledVector(fR, -away), handQuat(fR, D(0, 1, 0), 1), blendPose('grip', 'press', pr));
+    let prs = 0; pressTimes.slice(0, 3).forEach(p0 => (prs = Math.max(prs, pulse(t, p0, p0 + 0.65))));
+    const fL = D(0.15, -0.35, 1), fR = D(-1, -0.35, -0.12);
+    const gL = A.Product.localToWorld(V(-0.012, 0.0012, -0.0655)), gR = A.Product.localToWorld(V(0.0655, 0.0012, 0.012)).addScaledVector(D(0, 1, 0), 0.0012 * prs);
+    const aw = (1 - hIn) * 0.3;
+    placeHand(O.handL, gL.addScaledVector(fL, -aw).addScaledVector(EXIT, hOut * 0.45), gripQuat(O.handL, 'grip', fL, D(0, 1, 0)), 'grip');
+    const PR = blendPose('grip', 'press', prs);
+    placeHand(O.handR, gR.addScaledVector(fR, -aw).addScaledVector(EXIT, hOut * 0.45), gripQuat(O.handR, PR, fR, D(0, 1, 0)), PR);
+  } else if (hIn2 > 0) {
+    // step 5: left hand steadies/bends the mold from the back edge, right hand works the forceps
+    const fL = D(0.1, -0.35, 1);
+    const gL = A.Product.localToWorld(V(-0.01, 0.0012, -0.0655));
+    placeHand(O.handL, gL.addScaledVector(fL, -(1 - hIn2) * 0.3), gripQuat(O.handL, 'grip', fL, D(0, 1, 0)), 'grip');
+    if (O.forceps.visible) {
+      O.forceps.updateMatrixWorld(true);
+      const fdir = V(-1, 0, 0).applyQuaternion(O.forceps.quaternion); // tip -> handle
+      const gp = O.forceps.localToWorld(V(-0.05, 0, 0));
+      const fy = V(0, 1, 0).applyQuaternion(O.forceps.quaternion);
+      const F = fdir.clone().negate().add(V(0, -0.2, 0)).normalize();
+      placeHand(O.handR, gp, gripQuat(O.handR, 'peel', F, fy), 'peel');
+    }
   }
   // camera
   const ph = (a, b) => E.inOutCubic(seg(t, a, b));
   const lookY = lerp(0.012, 0.02, ph(tRem, tRem + 2));
   const cx = kf(t, [[85.75, 0.0], [tFlip, 0.0], [tFlip + 1.2, -0.02], [tBack, -0.02], [tBack + 1.2, 0.02], [tRem, 0.02], [tRem + 2, 0.05]]);
-  const cd = kf(t, [[85.75, 0.27], [tTilt - 1, 0.3], [tTilt + 1, 0.36], [tAir, 0.36], [tCare + 1.5, 0.34], [tFlip, 0.24], [tFlip + 1.4, 0.24], [tBend, 0.24], [tBend + 1, 0.21], [tRem + 2, 0.24]]);
+  const cd = kf(t, [[85.75, 0.3], [90.6, 0.25], [91.2, 0.25], [93.0, 0.36], [tAir, 0.36], [tCare + 1.5, 0.34], [tFlip, 0.24], [tFlip + 1.4, 0.24], [tBend, 0.27], [tBend + 1, 0.27], [tRem + 2, 0.24]]);
   const el = lerp(0.62, 0.9, E.inOutCubic(seg(t, tFlip, tFlip + 1.4)) * (1 - E.inOutCubic(seg(t, tBack, tBack + 1.3))));
   aim([cx + 0.03 + 0.03 * seg(cd, 0.3, 0.36), lookY + cd * el, cd * Math.sqrt(Math.max(0.05, 1 - el * el * 0.6))], [cx * 0.5, lookY, 0], 30, 330);
   return {
     post: ctx => {
       O.pkgRoot.updateMatrixWorld(true);
+      // adhesion: matrix edge sealed to the mold (traced in red)
+      { const ta = WF(36, 'adheres'), ap = seg(t, ta - 0.2, ta + 1.6), ao = 1 - seg(t, 93.6, 94.4);
+        if (ap > 0 && ao > 0) { const h = 0.0477, r = 0.008, pts = [];
+          for (let k = 0; k < 4; k++) { const cxk = [h - r, -(h - r), -(h - r), h - r][k], czk = [h - r, h - r, -(h - r), -(h - r)][k];
+            for (let j = 0; j <= 6; j++) { const a = (k * 0.5 + j / 12) * PI; pts.push(proj(A.Product.localToWorld(V(cxk + Math.cos(a) * r, 0.0024, czk + Math.sin(a) * r)))); } }
+          ctx.save(); ctx.globalAlpha *= ao; F.poly(ctx, pts, E.inOutCubic(ap), { closed: true, width: 3, glow: 10 });
+          const lp = seg(t, ta + 1.0, ta + 1.8); if (lp > 0) { const m = pts.reduce((b, q) => (q[1] > b[1] ? q : b), pts[0]); const tx = Math.min(m[0] - 40, 1920 - 340); F.leader(ctx, m[0], m[1], m[0] - 40, m[1] + 110, lp); F.tag(ctx, tx, m[1] + 110, 'Adheres to the mold', seg(lp, 0.5, 1)); }
+          ctx.restore(); } }
       // press rings at mold backside
       pressTimes.forEach(p0 => { const c = proj(A.Product.localToWorld(V(0, -0.006, 0))); F.ripple(ctx, c[0], c[1], t, p0, 110, 3); });
       // air arrows toward matrix edges
@@ -461,6 +502,12 @@ add(85.75, 135.45, t => {
         const flow = (t * 0.8 + i * 0.25) % 1;
         F.arrow(ctx, o[0], o[1], e[0], e[1], 50 * s, seg(ap, i * 0.12, 0.6 + i * 0.12), (1 - aq) * (0.75 + 0.25 * Math.sin(flow * PI * 2)));
       });
+      // bend mold sides outward: arrows on two opposite sides
+      { const bp = seg(t, tBend - 0.1, tBend + 0.9), bo = 1 - seg(t, tLift - 0.2, tLift + 0.3);
+        if (bp > 0 && bo > 0) { ctx.save(); ctx.globalAlpha *= bo;
+          [[1, 0], [0, 1]].forEach(([ax, az], k) => { const a0 = proj(A.Product.localToWorld(V(ax * 0.05, 0.003, az * 0.05))), a1 = proj(A.Product.localToWorld(V(ax * 0.085, 0.012, az * 0.085)));
+            F.arrow(ctx, a0[0], a0[1], a1[0], a1[1], 30, seg(bp, k * 0.15, 0.7 + k * 0.15), 1, RED); });
+          ctx.restore(); } }
       // detachment pins
       O.air.children.forEach((d, i) => {
         const t0 = tSpots + i * 0.38 + 0.3, p = seg(t, t0, t0 + 0.5) * (1 - seg(t, tBack - 0.4, tBack));
@@ -488,7 +535,7 @@ function drawPuzzle(ctx, t) {
   const t0 = SS(54), out = SS(55) - 0.35;
   const words = S[54].w.map(w => w[0].replace('.', ''));
   // tiles: [x, y, w, h, from-dx, from-dy]
-  const T = [[560, 300, 330, 150, -500, -120], [902, 300, 360, 150, 0, -380], [1274, 300, 90, 150, 520, -60], [560, 462, 520, 150, -480, 260], [1092, 462, 272, 150, 520, 220]];
+  const T = [[560, 300, 290, 150, -500, -120], [862, 300, 340, 150, 0, -380], [1214, 300, 150, 150, 520, -60], [560, 462, 520, 150, -480, 260], [1092, 462, 272, 150, 520, 220]];
   const gp = 8 * E.outCubic(seg(t, SS(55), SS(55) + 1));
   T.forEach((r, i) => {
     const tw = S[54].w[i][1] - 0.05, p = seg(t, tw, tw + 0.75), q = seg(t, out + i * 0.03, out + 0.4 + i * 0.03);
@@ -524,7 +571,7 @@ add(159.7, 175.05, t => {
   const qSheet = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -LEG.el).multiply(q1);
   const wob = new THREE.Quaternion().setFromAxisAngle(dir, Math.sin(t * 0.7) * 0.025);
   qSheet.premultiply(wob);
-  const sin = seg(t, tCutS - 0.7, tCutS + 0.6), fall = seg(t, tCutS + 3.6, tCutS + 4.6);
+  const sin = seg(t, tCutS - 0.7, tCutS + 0.6), fall = seg(t, tCutS + 3.6, tCutS + 4.2);
   const sheetC = p1.clone().addScaledVector(dir, 0.11);
   // full square sheet (local +Y normal -> dir)
   O.mSheet.visible = sin > 0 && fall < 1;
@@ -556,7 +603,7 @@ add(159.7, 175.05, t => {
         if (e && cutp > 0 && cutp < 1) { F.dot(ctx, e[0], e[1], 8, '#fff', 1, 22); F.dot(ctx, e[0], e[1], 16, RED, 0.35, 30); }
       }
       cutRim(ctx, seg(t, tCover + 1.5, tCover + 2.1));
-      const [wx, wy] = wPos(); F.ripple(ctx, wx, wy, t, tCover + 1.65, 200, 3);
+      { const rp = pulse(t, tCover + 1.6, tCover + 2.6); if (rp > 0) contour(ctx, O.cutOutline.map(([x, z]) => legPt(x, z, 0.0024)), 1, { width: 3 + 3 * rp, glow: 16 * rp, alpha: rp }); }
     },
   };
 }, 'Phase 2 · Application');
@@ -603,7 +650,7 @@ add(tEsp - 0.1, 202.0, t => {
   legSole(LEG.yaw + Math.sin(t * 0.25) * 0.04, LEG.tip + Math.sin(mv * PI * 4) * 0.13 * Math.sin(mv * PI));
   woundTint(1); showCut(cutMatrixOnLeg()); padOn(1);
   const g = seg(t, SS(68) - 0.3, SS(68) + 0.6);
-  legCam(lerp(0.56, 0.64, E.inOutCubic(g)), 0.3, lerp(300, 700, E.inOutCubic(g)));
+  legCam(lerp(0.56, 0.64, E.inOutCubic(g)), 0.3, lerp(300, 540, E.inOutCubic(g)));
   return {
     veil: 0.0,
     post: ctx => {
@@ -615,9 +662,13 @@ add(tEsp - 0.1, 202.0, t => {
 
 // 14. OUTRO
 add(202.0, END + 1, t => {
-  hideAll(); O.pkgRoot.visible = true; legSole(-0.12, 0.06); woundTint(1); O.legYaw.position.set(0.11, 0.02, -0.12); showCut(cutMatrixOnLeg()); padOn(1);
+  hideAll(); O.pkgRoot.visible = true; legSole(-0.12, 0.06); woundTint(1); O.legYaw.position.set(0.135, 0.02, -0.12); showCut(cutMatrixOnLeg()); padOn(1);
+  if (!O.blob) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    O.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); O.blob.rotation.x = -PI / 2; scene.add(O.blob); }
+  O.legYaw.updateMatrixWorld(true);
+  { const lo = new THREE.Box3().setFromObject(A.legSkin); const hp = legPt(0, -0.12); O.blob.visible = true; O.blob.position.set(hp.x, -0.0995, hp.z + 0.02); O.blob.scale.set(0.13, 0.2, 1); O.blob.material.opacity = cl(1 - (lo.min.y + 0.1) / 0.06); }
   const ein = E.outExpo(seg(t, 202.0, 203.4));
-  O.pkgRoot.rotation.set(PI / 2 - 0.2, lerp(0.9, 0.35, ein) + Math.min(t - 202, 5) * 0.01, 0, 'YXZ'); O.pkgRoot.position.set(-0.075, lerp(-0.1, 0, ein), 0.02);
+  O.pkgRoot.rotation.set(PI / 2 - 0.2, lerp(0.9, 0.35, ein) + Math.min(t - 202, 5) * 0.01, 0, 'YXZ'); O.pkgRoot.position.set(-0.088, lerp(-0.1, 0, ein), 0.02);
   shadowCatcher.visible = true; shadowCatcher.position.y = -0.1;
   const pb = E.outCubic(seg(t, 202.0, 207.0));
   aim([0.0, lerp(0.02, 0.06, pb), lerp(0.55, 0.78, pb)], [0, 0.01, 0], 30, 0);
@@ -685,26 +736,26 @@ T({ after: TB[TB.length - 1], s: 33, x: L, y: 640, size: 32, w: 500, c: GREY, ma
 // 8 step 3
 T({ s: 35, x: L, y: 400, size: 66, w: 700, maxW: 760, out: 94.4, strip: true });
 T({ after: TB[TB.length - 1], s: 36, x: L, y: 580, size: 32, w: 500, c: GREY, maxW: 620, lh: 1.35, out: 94.45 });
-T({ s: 37, a: 0, b: 4, x: L, y: 350, size: 28, w: 700, c: RED, up: true, strip: true, out: 107.9 });
+T({ s: 37, a: 0, b: 4, x: L, y: 350, size: 28, w: 700, c: RED, up: true, strip: true, out: 107.7 });
 const sub = [[4, 7], [7, 11], [11, 18]];
-sub.forEach(([a, b], i) => T({ s: 37, a, b, x: 215, y: 440 + i * 95, size: 40, w: 600, maxW: 620, strip: true, out: 107.95 + i * 0.04, lh: 1.15, hl: (j, t) => { const n = sub[i + 1] ? S[37].w[sub[i + 1][0]][1] : tCare; return t >= n ? '#8a8f95' : null; } }));
-T({ s: 38, x: 215, y: 790, size: 40, w: 700, c: RED, out: 108.0 });
-T({ s: 39, x: 215, y: 840, size: 32, w: 600, out: 108.05 });
+sub.forEach(([a, b], i) => T({ s: 37, a, b, x: 215, y: 440 + i * 95, size: 40, w: 600, maxW: 620, strip: true, out: 107.72 + i * 0.02, lh: 1.15, hl: (j, t) => { const n = sub[i + 1] ? S[37].w[sub[i + 1][0]][1] : tCare; return t >= n ? '#8a8f95' : null; } }));
+T({ s: 38, x: 215, y: 790, size: 40, w: 700, c: RED, out: 107.74 });
+T({ s: 39, x: 215, y: 840, size: 32, w: 600, out: 107.76 });
 // 8 step 4
-T({ s: 41, x: L, y: 400, size: 66, w: 700, maxW: 760, out: 122.9, strip: true });
-T({ after: TB[TB.length - 1], s: 42, x: L, y: 580, size: 32, w: 500, c: GREY, maxW: 620, out: 122.95 });
-T({ after: TB[TB.length - 1], s: 43, x: L, y: 640, size: 32, w: 500, c: GREY, maxW: 620, lh: 1.35, out: 123.0 });
-T({ after: TB[TB.length - 1], s: 44, x: L, y: 740, size: 32, w: 500, c: GREY, maxW: 620, lh: 1.35, out: 123.05 });
+T({ s: 41, x: L, y: 400, size: 66, w: 700, maxW: 760, out: 122.58, strip: true });
+T({ after: TB[TB.length - 1], s: 42, x: L, y: 580, size: 32, w: 500, c: GREY, maxW: 620, out: 122.6 });
+T({ after: TB[TB.length - 1], s: 43, x: L, y: 640, size: 32, w: 500, c: GREY, maxW: 620, lh: 1.35, out: 122.62 });
+T({ after: TB[TB.length - 1], s: 44, x: L, y: 740, size: 32, w: 500, c: GREY, maxW: 620, lh: 1.35, out: 122.64 });
 // 8 step 5
 T({ s: 46, x: L, y: 400, size: 66, w: 700, maxW: 760, out: 135.1, strip: true });
 T({ after: TB[TB.length - 1], s: 47, x: L, y: 500, size: 32, w: 500, c: GREY, maxW: 620, out: 135.15 });
 T({ after: TB[TB.length - 1], s: 48, x: L, y: 560, size: 32, w: 500, c: GREY, maxW: 620, lh: 1.35, out: 135.2, red: [2, 3] });
 T({ after: TB[TB.length - 1], s: 49, x: L, y: 660, size: 32, w: 500, c: GREY, maxW: 620, out: 135.25 });
 // 9 text-only
-T({ s: 50, a: 0, b: 7, x: 960, y: 330, size: 44, w: 500, c: GREY, align: 'center', out: 143.95 });
-T({ s: 50, a: 7, b: 10, x: 960, y: 480, size: 120, w: 800, align: 'center', up: true, strip: true, out: 144.0, red: [0] });
-T({ s: 51, x: 960, y: 620, size: 66, w: 700, align: 'center', up: true, strip: true, out: 144.05 });
-T({ s: 52, x: 960, y: 720, size: 44, w: 500, c: GREY, align: 'center', strip: true, out: 144.1 });
+T({ s: 50, a: 0, b: 7, x: 960, y: 330, size: 44, w: 500, c: GREY, align: 'center', out: 143.78 });
+T({ s: 50, a: 7, b: 10, x: 960, y: 480, size: 120, w: 800, align: 'center', up: true, strip: true, out: 143.8, red: [0] });
+T({ s: 51, x: 960, y: 620, size: 66, w: 700, align: 'center', up: true, strip: true, out: 143.82 });
+T({ s: 52, x: 960, y: 720, size: 44, w: 500, c: GREY, align: 'center', strip: true, out: 143.84 });
 T({ s: 53, a: 0, b: 4, x: 960, y: 450, size: 76, w: 700, align: 'center', maxW: 1500, out: SS(54) - 0.4 });
 T({ s: 53, a: 4, b: 10, x: 960, y: 570, size: 56, w: 600, align: 'center', maxW: 1500, out: SS(54) - 0.35, red: [1, 2, 4, 5], c: GREY });
 T({ s: 55, a: 0, b: 6, x: 960, y: 770, size: 50, w: 700, align: 'center', maxW: 1500, out: 156.8, red: [0, 1] });

@@ -73,7 +73,7 @@ export function setPose(H, P) {
   for (const n in PA) { const bn = H.bones[n]; if (!bn) continue; bn.quaternion.copy(PA[n]).slerp(PB[n], P.k); }
   // 'press': extra thumb flexion
   const pw = (P.a === 'press' ? 1 - P.k : 0) + (P.b === 'press' ? P.k : 0);
-  if (pw > 0) ['finger1-2', 'finger1-3'].forEach(n => H.bones[n + H.s].quaternion.multiply(_q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.28 * pw)));
+  if (pw > 0) ['finger2-1', 'finger3-1', 'finger4-1'].forEach(n => H.bones[n + H.s].quaternion.multiply(_q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.16 * pw)));
   H.tearW = (P.a === 'tear' ? 1 - P.k : 0) + (P.b === 'tear' ? P.k : 0);
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -86,4 +86,18 @@ export function placeHand(H, target, q, P) {
   if (H.tearW) mid.lerp(_b.add(_c).multiplyScalar(0.5), H.tearW); // key pinch: thumb pad on index side
   H.root.position.copy(target).sub(mid);
   H.root.visible = true;
+}
+
+// orientation that points the fingers along F and the index->thumb pinch axis along N (world), for pose P
+const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+export function gripQuat(H, P, F_, N_) {
+  setPose(H, P);
+  H.root.quaternion.identity(); H.root.position.set(0, 0, 0); H.root.updateMatrixWorld(true);
+  const it = H.indexTip.getWorldPosition(new THREE.Vector3()), tt = H.thumbTip.getWorldPosition(new THREE.Vector3());
+  if (H.tearW) tt.lerp(H.indexMid.getWorldPosition(new THREE.Vector3()), 0); // thumb still defines the axis
+  const fl = new THREE.Vector3(0, 1, 0), al = tt.sub(it); al.addScaledVector(fl, -al.dot(fl)).normalize();
+  const F = F_.clone().normalize(), N = N_.clone(); N.addScaledVector(F, -N.dot(F)).normalize();
+  _m1.makeBasis(fl, al, new THREE.Vector3().crossVectors(fl, al));
+  _m2.makeBasis(F, N, new THREE.Vector3().crossVectors(F, N));
+  return new THREE.Quaternion().setFromRotationMatrix(_m2.multiply(_m1.transpose()));
 }

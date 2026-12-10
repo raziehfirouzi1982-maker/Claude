@@ -64,7 +64,7 @@ export function drawBlock(ctx, B, t) {
       const p = seg(t, ta, ta + (B.dur ?? 0.65));
       if (p <= 0) return;
       const e = E.outExpo(p);
-      const q = seg(t, out + n * 0.03, out + n * 0.03 + 0.38);
+      const q = seg(t, out + n * 0.015, out + n * 0.015 + 0.32);
       n++;
       const dy = (1 - e) * size * 0.95 - E.inCubic(q) * size * 0.9;
       const a = cl(p * 2.2) * (1 - q);

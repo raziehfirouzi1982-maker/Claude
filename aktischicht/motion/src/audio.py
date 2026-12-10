@@ -56,7 +56,7 @@ put(pop(500), SS(8), 0.4); put(whoosh(0.5), SS(12), 0.3)
 for i in range(12): put(tick(5200 + i * 50, 0.03), SS(14) - 0.2 + i * 0.11, 0.18, rng.uniform(-0.5, 0.5))
 for t in [58.8, 157.2, 175.1]: put(thump(58), t + 0.4, 0.75); put(tick(1800), t + 0.5, 0.4)
 for (n, t) in [(1, SS(27)), (2, SS(30)), (3, SS(34)), (4, SS(40)), (5, SS(45)), (6, SS(58))]: put(pop(620), t, 0.45)
-t1o = WT(28, 0); put(crinkle(1.9), t1o + 0.2, 1.0, 0.3); put(whoosh(0.8), SS(29) + 4.0, 0.25, 0.4); put(crinkle(2.8), SS(29) + 0.3, 0.7, 0.4)
+t1o = WT(28, 0); put(crinkle(1.9), t1o + 0.2, 1.0, 0.3); put(whoosh(0.8), SS(29) + 2.4, 0.25, -0.3); put(crinkle(2.8), SS(29) + 0.3, 0.7, 0.4)
 put(crinkle(5.0), WT(31, 0) + 0.2, 1.0, -0.2); put(whoosh(0.9), SE(32) + 0.2, 0.3, 0.5)
 pt = [WT(37, 7) + 0.25, WT(37, 7) + 1.05, WT(37, 7) + 1.85, SS(44) + 0.3, SS(44) + 1.3, SS(44) + 2.3, SS(44) + 3.3]
 for t in pt: put(thump(90, 0.3), t + 0.25, 0.35); put(tick(900, 0.06), t + 0.25, 0.2)

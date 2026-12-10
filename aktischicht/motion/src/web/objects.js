@@ -20,11 +20,21 @@ export function buildObjects() {
   O.applied.position.y = -0.0005; O.legInner.add(O.applied);
 
   // cut shape (wound outline + margin), XY plane, normal +Z; (x,y) <-> leg local (x,z) about anchor
-  const sh = new THREE.Shape();
-  A.outline.forEach(([x, z], i) => { const r = Math.hypot(x, z), k = (r + 0.0035) / r; i ? sh.lineTo(x * k, z * k) : sh.moveTo(x * k, z * k); });
-  sh.closePath();
-  const cg = new THREE.ExtrudeGeometry(sh, { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0004, bevelSegments: 2, curveSegments: 4 });
-  cg.translate(0, 0, -0.0006);
+  // finely tessellated disc following the outline (so it can bend to the sole without facets)
+  const cg = (() => {
+    const OL = A.outline.map(([x, z]) => { const r = Math.hypot(x, z), k = (r + 0.0035) / r; return [x * k, z * k]; });
+    const NR = 14, NS = OL.length, T = 0.0007, pos = [], idx = [];
+    const ring = (f, zz) => { const b = pos.length / 3; for (let k = 0; k < NS; k++) { const e = f < 1 ? f : 1; pos.push(OL[k][0] * e, OL[k][1] * e, zz); } return b; };
+    const cap = (zz, flip) => { const c = pos.length / 3; pos.push(0, 0, zz); let prev = null;
+      for (let r = 1; r <= NR; r++) { const f = r / NR, zr = zz * (r === NR ? 0.55 : 1), b = ring(f, zr);
+        for (let k = 0; k < NS; k++) { const k2 = (k + 1) % NS;
+          if (!prev) { flip ? idx.push(c, b + k2, b + k) : idx.push(c, b + k, b + k2); }
+          else { const a0 = prev + k, a1 = prev + k2, b0 = b + k, b1 = b + k2; flip ? idx.push(a0, b1, b0, a0, a1, b1) : idx.push(a0, b0, b1, a0, b1, a1); } }
+        prev = b; } return prev; };
+    const topRim = cap(T, false), botRim = cap(-T, true);
+    for (let k = 0; k < NS; k++) { const k2 = (k + 1) % NS; idx.push(topRim + k, botRim + k, botRim + k2, topRim + k, botRim + k2, topRim + k2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+  })();
   { const cp = cg.attributes.position, h0 = soleY(A.anchor.x, A.anchor.z);
     for (let i = 0; i < cp.count; i++) { const dh = soleY(A.anchor.x + cp.getX(i), A.anchor.z + cp.getY(i)) - h0; cp.setZ(i, cp.getZ(i) - dh); }
     cg.computeVertexNormals(); }
@@ -36,6 +46,7 @@ export function buildObjects() {
   const mk = () => { const m = A.NanoEx_Matrix.clone(); m.morphTargetInfluences = new Array(A.NanoEx_Matrix.morphTargetInfluences.length).fill(0); m.castShadow = true; return m; };
   O.mSolo = mk(); scene.add(O.mSolo);
   O.mSheet = mk(); scene.add(O.mSheet); // the sheet that gets cut (scene 11)
+  O.mSheet.material = A.matrixMat.clone(); Object.assign(O.mSheet.material, { transmission: 0.97, roughness: 0.1, thickness: 0.0012, attenuationDistance: 0.25 }); O.mSheet.material.color.set('#fbf8f1');
   O.mSample = mk(); scene.add(O.mSample);
 
   // grid card behind solo matrix (shows transparency)
@@ -100,14 +111,14 @@ export function buildObjects() {
   scene.add(O.dome);
 
   // droplets
-  O.drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshPhysicalMaterial({ color: '#eaf2f6', roughness: 0.04, transparent: true, opacity: 0.6, clearcoat: 1, envMapIntensity: 1.4 }), 26);
+  O.drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshPhysicalMaterial({ color: '#f4fbff', roughness: 0.02, transmission: 1, thickness: 0.002, ior: 1.33, clearcoat: 1, envMapIntensity: 1.6 }), 26);
   scene.add(O.drops);
 
   // air pockets (between matrix and mold)
   O.air = new THREE.Group();
-  const airMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 0.25, roughness: 0.15, iridescence: 0.9, iridescenceIOR: 1.5, transparent: true, opacity: 0.6, emissive: '#cfd6de', emissiveIntensity: 0.35, side: THREE.DoubleSide, envMapIntensity: 1.3 });
+  const airMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 0.1, roughness: 0.08, iridescence: 0.35, iridescenceIOR: 1.3, transparent: true, opacity: 0.5, emissive: '#e6edf5', emissiveIntensity: 0.3, side: THREE.DoubleSide, envMapIntensity: 1.5, depthWrite: false });
   const spots = [[0.032, 0.03], [-0.03, 0.033], [0.034, -0.026], [-0.033, -0.03], [0.004, 0.036], [0.036, 0.004], [-0.036, 0.002], [-0.006, -0.036]];
-  spots.forEach(([x, z], i) => { const d = new THREE.Mesh(new THREE.CircleGeometry(1, 40), airMat); d.rotation.x = -Math.PI / 2; d.position.set(x, -0.00262, z); d.userData = { i }; O.air.add(d); });
+  spots.forEach(([x, z], i) => { const d = new THREE.Mesh(new THREE.CircleGeometry(1, 40), airMat); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.0026, z); d.userData = { i }; O.air.add(d); });
   O.airSpots = spots;
   A.Product.add(O.air);
 
@@ -123,8 +134,8 @@ export function buildObjects() {
   scene.add(O.forceps);
 
   // secondary dressing pad, conforming to sole
-  const PW = 0.072, PL = 0.068, rr = 0.012, PSX = -0.009;
-  const bg2 = new THREE.BoxGeometry(PW, 0.0032, PL, 70, 1, 56);
+  const PW = 0.066, PL = 0.062, rr = 0.013, PSX = -0.009, PSZ = -0.007;
+  const bg2 = new THREE.BoxGeometry(PW, 0.0026, PL, 70, 1, 56);
   const bp = bg2.attributes.position;
   O.padFlat = new Float32Array(bp.array.length); O.padConf = new Float32Array(bp.array.length);
   for (let i = 0; i < bp.count; i++) {
@@ -133,9 +144,9 @@ export function buildObjects() {
     if (ex > 0 && ez > 0) { const l = Math.hypot(ex, ez); if (l > rr) { x = Math.sign(x) * (PW / 2 - rr + ex * rr / l); z = Math.sign(z) * (PL / 2 - rr + ez * rr / l); } }
     const edge = Math.min(PW / 2 - Math.abs(x), PL / 2 - Math.abs(z));
     const yy = y * Math.min(1, edge / 0.006 + 0.25); // tapered edges
-    x += PSX; // centre the pad a little toward the sole middle so it doesn't overhang the medial edge
+    z += PSZ; x += PSX; // centre the pad a little toward the sole middle so it doesn't overhang the medial edge
     O.padFlat.set([x, yy + soleY(A.anchor.x, A.anchor.z) - 0.0042, z], i * 3);
-    const h0 = soleY(A.anchor.x, A.anchor.z); let hh = soleY(x + A.anchor.x, z + A.anchor.z); hh = Math.max(h0 - 0.004, Math.min(h0 + 0.012, hh));
+    const h0 = soleY(A.anchor.x, A.anchor.z); let hh = soleY(x + A.anchor.x, z + A.anchor.z); hh = Math.max(h0 - 0.008, Math.min(h0 + 0.02, hh));
     O.padConf.set([x, yy + hh - 0.0042, z], i * 3);
   }
   bp.array.set(O.padFlat); bg2.computeVertexNormals();

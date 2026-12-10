@@ -9,6 +9,7 @@ const FPS = 30, OUT = '/tmp/frames';
   p.on('pageerror', e => console.log('E:', e.message));
   await p.goto('file://' + path.resolve(__dirname, 'web/index.html'));
   await p.waitForFunction('window.ready', null, { timeout: 300000 });
+  if (process.env.WARM) await p.evaluate(t => window.frame(t, 0.5), Number(process.env.WARM) / FPS);
   const t0 = Date.now(); let n = 0;
   for (let f = a; f < b; f += step) {
     const fn = `${OUT}/f${String(f).padStart(5, '0')}.jpg`;
