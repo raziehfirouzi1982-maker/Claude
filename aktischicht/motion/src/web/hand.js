@@ -67,10 +67,54 @@ export function makeHand(side = 1) {
 
 export function blendPose(a, b, k) { return { a, b, k: Math.max(0, Math.min(1, k)) }; }
 const _q = new THREE.Quaternion();
+// motion capture of the user's reference videos (REF02: pouch / lid peel / hold, REF03: holding mold, peeling)
+const MC = {};
+function mocapTracks() {
+  if (MC.ready) return; MC.ready = true;
+  for (const clip of (A.mocapGLTF ? A.mocapGLTF.animations : [])) {
+    MC[clip.name] = { R: {}, L: {}, W: {}, dur: clip.duration };
+    for (const tr of clip.tracks) {
+      if (!tr.name.endsWith('.quaternion')) continue;
+      const bone = tr.name.slice(0, -'.quaternion'.length);
+      if (bone.startsWith('HandRig_')) { MC[clip.name].W[bone.slice(-1)] = tr.createInterpolant(new Float32Array(4)); continue; }
+      if (bone.startsWith('HandRig') || bone.startsWith('lowerarm01')) continue;
+      const sd = bone.endsWith('R') ? 'R' : 'L';
+      MC[clip.name][sd][bone] = tr.createInterpolant(new Float32Array(4));
+    }
+  }
+}
+const _mq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion();
+function sampleMC(s, clip, t, bone) {
+  const it = MC[clip] && MC[clip][s][bone]; if (!it) return null;
+  const d = MC[clip].dur, c = x => Math.max(0, Math.min(d, x));
+  _mq.fromArray(it.evaluate(c(t)));
+  _mq2.fromArray(it.evaluate(c(t - 0.12))); _mq.slerp(_mq2, 1 / 3);
+  _mq2.fromArray(it.evaluate(c(t + 0.12))); _mq.slerp(_mq2, 1 / 4);
+  return _mq;
+}
+export function mocap(P, clip, t, w = 0.7, t0 = null, ww = 0, lock = 0) { if (typeof P === 'string') P = { a: P, b: P, k: 0 }; return { ...P, mc: { clip, t, w, t0: t0 ?? t, ww, lock } }; }
+// wrist: smoothed rotation of the captured hand relative to its pose at t0 (local delta, capped)
+const _w0 = new THREE.Quaternion(), _w1 = new THREE.Quaternion(), _w2 = new THREE.Quaternion(), _I = new THREE.Quaternion();
+function wristSample(it, d, t, out) {
+  const c = x => Math.max(0, Math.min(d, x));
+  out.set(0, 0, 0, 0);
+  [-0.3, -0.15, 0, 0.15, 0.3].forEach((o, i) => { _w2.fromArray(it.evaluate(c(t + o))); if (out.dot(_w2) < 0) _w2.set(-_w2.x, -_w2.y, -_w2.z, -_w2.w); const k = [1, 2, 3, 2, 1][i]; out.x += _w2.x * k; out.y += _w2.y * k; out.z += _w2.z * k; out.w += _w2.w * k; });
+  return out.normalize();
+}
+function wristDelta(H, mc) {
+  mocapTracks(); const M = MC[mc.clip]; const it = M && M.W[H.s]; if (!it || !(mc.ww > 0)) return null;
+  wristSample(it, M.dur, mc.t0, _w0); wristSample(it, M.dur, mc.t, _w1);
+  const d = _w0.invert().multiply(_w1); // local delta
+  const ang = 2 * Math.acos(Math.min(1, Math.abs(d.w))), cap = 0.45;
+  const k = mc.ww * (ang > cap ? cap / ang : 1);
+  d.copy(_I.identity().slerp(d, k));
+  return RQ.clone().multiply(d).multiply(RQ.clone().invert());
+}
 export function setPose(H, P) {
   if (typeof P === 'string') P = { a: P, b: P, k: 0 };
   const PA = POSES[H.s][POSE_MAP[P.a]], PB = POSES[H.s][POSE_MAP[P.b]];
   for (const n in PA) { const bn = H.bones[n]; if (!bn) continue; bn.quaternion.copy(PA[n]).slerp(PB[n], P.k); }
+  if (P.mc && P.mc.w > 0) { mocapTracks(); for (const n in PA) { if (n.startsWith('lowerarm01')) continue; const q = sampleMC(H.s, P.mc.clip, P.mc.t, n); const c = n.startsWith('finger1') || n.startsWith('finger2'); if (q) H.bones[n].quaternion.slerp(q, P.mc.w * (c ? 1 - (P.mc.lock || 0) : 1)); } }
   // 'press': extra thumb flexion
   const pw = (P.a === 'press' ? 1 - P.k : 0) + (P.b === 'press' ? P.k : 0);
   if (pw > 0) ['finger2-1', 'finger3-1', 'finger4-1'].forEach(n => H.bones[n + H.s].quaternion.multiply(_q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.16 * pw)));
@@ -80,7 +124,9 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 // place hand so its grip point lands on world target with world quaternion q
 export function placeHand(H, target, q, P) {
   setPose(H, P);
-  H.root.quaternion.copy(q); H.root.position.set(0, 0, 0); H.root.updateMatrixWorld(true);
+  H.root.quaternion.copy(q);
+  if (P && P.mc) { const wd = wristDelta(H, P.mc); if (wd) H.root.quaternion.multiply(wd); }
+  H.root.position.set(0, 0, 0); H.root.updateMatrixWorld(true);
   H.indexTip.getWorldPosition(_a); H.thumbTip.getWorldPosition(_b); H.indexMid.getWorldPosition(_c);
   const mid = _a.add(_b).multiplyScalar(0.5);
   if (H.tearW) mid.lerp(_b.add(_c).multiplyScalar(0.5), H.tearW); // key pinch: thumb pad on index side

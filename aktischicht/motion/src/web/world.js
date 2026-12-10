@@ -80,13 +80,14 @@ export function resetMorphs(obj) { obj.traverse(m => { if (m.morphTargetInfluenc
 const loader = new GLTFLoader();
 export const A = {};
 export async function loadAll() {
-  const [pk, leg, guide, hand] = await Promise.all([
+  const [pk, leg, guide, hand, mocap] = await Promise.all([
     loader.loadAsync('assets/nanoex_packaging_full.glb'),
     loader.loadAsync('assets/leg_foot_ulcer.glb'),
     loader.loadAsync('assets/wound_cover_guide.glb'),
     loader.loadAsync('assets/hand_rigged.glb'),
+    loader.loadAsync('assets/mocap.glb'),
   ]);
-  A.handGLTF = hand;
+  A.handGLTF = hand; A.mocapGLTF = mocap;
   // ---- packaging ----
   A.pkg = pk.scene;
   A.pkg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });

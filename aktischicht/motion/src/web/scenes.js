@@ -5,7 +5,7 @@ import { E, seg, cl, lerp, kf, pulse, rnd, RED, BLACK, GREY, W, H } from './core
 import { S } from './timing.js';
 import { WT, WF, SS, SE, drawBlock, drawStep, fontStr, roundRect } from './text.js';
 import * as F from './fx.js';
-import { placeHand, blendPose, gripQuat } from './hand.js';
+import { placeHand, blendPose, gripQuat, mocap } from './hand.js';
 function handQuat(F_, T_, side) { const Y = F_.clone().normalize(); const T = T_.clone().addScaledVector(Y, -T_.dot(Y)).normalize(); const X = side > 0 ? T : T.clone().negate(); const Z = new THREE.Vector3().crossVectors(X, Y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); }
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -327,8 +327,9 @@ add(64.05, 73.95, t => {
   if (t < pullB + 0.2) CLIPM.forEach(m => (m.clippingPlanes = [clipPlane]));
   // hands
   const hp = E.outCubic(seg(t, 64.75, 65.75));
+  const mcT6 = lerp(0.5, 3.6, seg(t, tearA - 0.35, pullB));
   const fLd = PD(0.18, 0, 1);
-  placeHand(O.handL, PL(-0.07 - 0.05 * ex, 0.0025, -0.066 - 0.36 * ex).addScaledVector(fLd, -(1 - hp) * 0.3), handQuat(fLd, PD(0, 1, 0), -1), blendPose('open', 'grip', E.inOutCubic(seg(t, 65.45, 65.85))));
+  placeHand(O.handL, PL(-0.07 - 0.05 * ex, 0.0025, -0.066 - 0.36 * ex).addScaledVector(fLd, -(1 - hp) * 0.3), handQuat(fLd, PD(0, 1, 0), -1), mocap(blendPose('open', 'grip', E.inOutCubic(seg(t, 65.45, 65.85))), 'REF02', mcT6, 0.6, 0.5, 0.5));
   const rIn = E.outExpo(seg(t, t1o - 1.0, t1o));
   const toProd = E.inOutCubic(seg(t, tearB + 0.2, pullA));
   const stripEnd = trStrip().add(PD(0, 0, -1).multiplyScalar(0.004));
@@ -339,7 +340,7 @@ add(64.05, 73.95, t => {
   const rq = handQuat(PD(-1, 0, lerp(0.35, 0.05, toProd)), PD(0, 1, 0), 1);
   const pinch = seg(t, tearA - 0.35, tearA) * (1 - seg(t, slideA - 0.5, slideA - 0.2)) + seg(t, pullA - 0.3, pullA);
   const rOut = E.inCubic(seg(t, pullB + 0.3, pullB + 1.3));
-  placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, blendPose('open', 'tear', cl(pinch)));
+  placeHand(O.handR, rp.add(PD(1, 0.3, 0).multiplyScalar(rOut * 0.35)), rq, mocap(blendPose('open', 'tear', cl(pinch)), 'REF02', mcT6, 0.6, 0.5, 0.6, 0.85 * cl(pinch)));
   if (rIn <= 0) O.handR.root.visible = false;
   const camX = kf(t, [[64.05, 0.03], [tearA - 0.6, 0.03], [tearA + 0.4, 0.075], [tearB + 0.3, 0.075], [slideA + 0.2, 0.05], [pullA, 0.06], [pullB + 0.4, 0.15]], E.inOutCubic);
   const camY = kf(t, [[64.05, -0.02], [tearA - 0.6, -0.02], [tearA + 0.4, -0.005], [tearB - 0.2, -0.03], [slideA + 0.2, -0.02]], E.inOutCubic);
@@ -385,7 +386,7 @@ add(73.95, 85.75, t => {
   const rp = tab.clone().addScaledVector(o, 0.0045 * (1 - pv)).addScaledVector(V(0, 1, 0), 0.003)
     .addScaledVector(hng, -(1 - rIn) * 0.32).addScaledVector(V(0, 1, 0), (1 - rIn) * 0.06);
   if (off > 0) rp.addScaledVector(LIDX, 0.0);
-  placeHand(O.handR, rp, qR, P);
+  placeHand(O.handR, rp, qR, mocap(P, 'REF02', lerp(7, 14, seg(t, tPeel - 0.25, SE(32) + 1.0)), 0.6, 7, 0.6, 0.75 * cl(pinchK)));
   if (rIn <= 0 || off >= 1) O.handR.root.visible = false;
   const zoom = E.inOutCubic(seg(t, SS(33), SS(33) + 1.6));
   aim([0.1 - zoom * 0.02, lerp(0.27, 0.21, zoom), lerp(0.32, 0.26, zoom)], [0.01, lerp(0, 0.012, zoom), 0], 30, 360);
@@ -453,26 +454,28 @@ add(85.75, 135.45, t => {
   const qP = A.Product.getWorldQuaternion(new THREE.Quaternion());
   const D = (x, y, z) => V(x, y, z).applyQuaternion(qP).normalize();
   const EXIT = V(1, -0.25, 0.15).normalize();
+  const mcT8 = lerp(0.5, 10, seg(t, 91.4, tFlip + 0.1));
   if (hIn > 0 && hOut < 1) {
     let prs = 0; pressTimes.slice(0, 3).forEach(p0 => (prs = Math.max(prs, pulse(t, p0, p0 + 0.65))));
     const fL = D(0.15, -0.35, 1), fR = D(-1, -0.35, -0.12);
     const gL = A.Product.localToWorld(V(-0.012, 0.0012, -0.0655)), gR = A.Product.localToWorld(V(0.0655, 0.0012, 0.012)).addScaledVector(D(0, 1, 0), 0.0012 * prs);
     const aw = (1 - hIn) * 0.3;
-    placeHand(O.handL, gL.addScaledVector(fL, -aw).addScaledVector(EXIT, hOut * 0.45), gripQuat(O.handL, 'grip', fL, D(0, 1, 0)), 'grip');
+    placeHand(O.handL, gL.addScaledVector(fL, -aw).addScaledVector(EXIT, hOut * 0.45), gripQuat(O.handL, 'grip', fL, D(0, 1, 0)), mocap('grip', 'REF03', mcT8, 0.45, 0.5, 0.5, 0.5));
     const PR = blendPose('grip', 'press', prs);
-    placeHand(O.handR, gR.addScaledVector(fR, -aw).addScaledVector(EXIT, hOut * 0.45), gripQuat(O.handR, PR, fR, D(0, 1, 0)), PR);
+    placeHand(O.handR, gR.addScaledVector(fR, -aw).addScaledVector(EXIT, hOut * 0.45), gripQuat(O.handR, PR, fR, D(0, 1, 0)), mocap(PR, 'REF03', mcT8, 0.45, 0.5, 0.5, 0.5));
   } else if (hIn2 > 0) {
     // step 5: left hand steadies/bends the mold from the back edge, right hand works the forceps
     const fL = D(0.1, -0.35, 1);
+    const mcT5 = lerp(10, 16.5, seg(t, tBend - 1.2, tRem + 1));
     const gL = A.Product.localToWorld(V(-0.01, 0.0012, -0.0655));
-    placeHand(O.handL, gL.addScaledVector(fL, -(1 - hIn2) * 0.3), gripQuat(O.handL, 'grip', fL, D(0, 1, 0)), 'grip');
+    placeHand(O.handL, gL.addScaledVector(fL, -(1 - hIn2) * 0.3), gripQuat(O.handL, 'grip', fL, D(0, 1, 0)), mocap('grip', 'REF03', mcT5, 0.45, 10, 0.5, 0.5));
     if (O.forceps.visible) {
       O.forceps.updateMatrixWorld(true);
       const fdir = V(-1, 0, 0).applyQuaternion(O.forceps.quaternion); // tip -> handle
       const gp = O.forceps.localToWorld(V(-0.05, 0, 0));
       const fy = V(0, 1, 0).applyQuaternion(O.forceps.quaternion);
       const F = fdir.clone().negate().add(V(0, -0.2, 0)).normalize();
-      placeHand(O.handR, gp, gripQuat(O.handR, 'peel', F, fy), 'peel');
+      placeHand(O.handR, gp, gripQuat(O.handR, 'peel', F, fy), mocap('peel', 'REF03', mcT5, 0.5, 10, 0.5, 0.7));
     }
   }
   // camera
