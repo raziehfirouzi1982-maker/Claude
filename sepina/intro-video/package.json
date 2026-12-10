@@ -1,0 +1,19 @@
+{
+  "name": "sepina-intro-video",
+  "version": "1.0.0",
+  "description": "Sepina Group halftone collage intro (Remotion)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Scene00Intro out/intro_preview.mp4 --crf 20 --concurrency=1 --browser-executable=/usr/bin/google-chrome",
+    "still": "remotion still src/index.ts Scene00Intro --browser-executable=/usr/bin/google-chrome"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.549",
+    "typescript": "^7.0.2"
+  }
+}
