@@ -1,7 +1,7 @@
 # Final assembly: skin material from texture files, bake tangent normal map, mirror to left hand,
 # save .blend (Cycles, procedural-quality) and export GLB (Three.js) with pose clips.
 import bpy, bmesh, json, math, os, sys, numpy as np
-from mathutils import Vector, Matrix, Quaternion
+from mathutils import Vector, Matrix, Quaternion, Euler
 sys.path.insert(0, '/home/claude/work/hand')
 from scene import nail_material
 OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT + '/textures', exist_ok=True)
@@ -88,6 +88,115 @@ for side, arm in (('R', armR), ('L', armL)):
         tr = arm.animation_data.nla_tracks.new(); tr.name = name; tr.strips.new(name, 1, act); tr.mute = True
     arm.animation_data.action = None
     for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
+# ---------- animated clips (eased bezier keys, staggered fingers) ----------
+FPS = 30; sc.render.fps = FPS
+def Q(v): return Quaternion(v)
+def eul(x=0, y=0, z=0): return Euler((math.radians(x), math.radians(y), math.radians(z)), 'XYZ').to_quaternion()
+BONES = [b.name for b in armR.data.bones]
+def full(pose): return {b: Q(P[pose].get(b, [1, 0, 0, 0])) for b in BONES}
+def finger_of(b): return int(b[6]) if b.startswith('finger') else 0
+CLIPS = {}
+def clip_from_track(name, events):
+    # events: list of (t, bone, quat) ; returns dict bone -> [(t, q)]
+    tr = {}
+    for t, b, q in events: tr.setdefault(b, []).append((t, q))
+    for b in tr: tr[b].sort(key=lambda x: x[0])
+    CLIPS[name] = tr
+def pose_events(t, pose_q, stagger=None, bones=None):
+    ev = []
+    for b, q in pose_q.items():
+        if bones and b not in bones: continue
+        dt = stagger(b) if stagger else 0.0
+        ev.append((t + dt, b, q))
+    return ev
+OPEN, FIST_, RELAX, PT, PEEL_, HOLD_ = full('OPEN'), full('FIST'), full('RELAX'), full('PINCH_TEAR'), full('PEEL'), full('HOLD')
+close_st = lambda b: {5: 0.0, 4: 0.05, 3: 0.10, 2: 0.15, 1: 0.24}.get(finger_of(b), 0.0)
+open_st = lambda b: {1: 0.0, 2: 0.04, 3: 0.08, 4: 0.12, 5: 0.16}.get(finger_of(b), 0.0)
+# GRASP: open -> fist -> open
+ev = pose_events(0, OPEN) + pose_events(0.55, FIST_, close_st) + pose_events(1.35, FIST_) + pose_events(1.9, OPEN, open_st) + pose_events(2.6, OPEN)
+clip_from_track('GRASP', ev)
+# FINGER_WAVE: each finger curls in turn from RELAX
+ev = pose_events(0, RELAX) + pose_events(3.0, RELAX)
+for i, f in enumerate([2, 3, 4, 5, 1]):
+    fb = [b for b in BONES if finger_of(b) == f]
+    t0 = 0.25 + i * 0.32
+    ev += pose_events(t0, RELAX, bones=fb) + pose_events(t0 + 0.3, FIST_, bones=fb) + pose_events(t0 + 0.68, RELAX, bones=fb)
+clip_from_track('FINGER_WAVE', ev)
+# TEAR_ACTION: approach open -> key pinch -> wrist flexes down (tearing) -> hold
+wr = lambda z, y=0: eul(0, y, z)
+ev = pose_events(0, OPEN) + pose_events(0.55, PT, close_st) + [(0.7, 'wrist.R', wr(-8)), (0.0, 'wrist.R', wr(0)), (1.55, 'wrist.R', wr(32, 6)), (2.2, 'wrist.R', wr(30, 6))] + pose_events(2.2, PT)
+clip_from_track('TEAR_ACTION', [e for e in ev if not (e[1] == 'wrist.R' and e[2] == PT['wrist.R'] and e[0] == 2.2)])
+# PEEL_ACTION: tip pinch the tab -> wrist extends up while forearm rolls (peel back)
+tw = lambda y: eul(0, y, 0)
+ev = pose_events(0, OPEN) + pose_events(0.6, PEEL_, close_st) + [(0.0, 'wrist.R', wr(0)), (0.75, 'wrist.R', wr(6)), (1.8, 'wrist.R', wr(-30)), (2.4, 'wrist.R', wr(-28)),
+      (0.0, 'lowerarm02.R', tw(0)), (0.8, 'lowerarm02.R', tw(0)), (1.8, 'lowerarm02.R', tw(-18)), (2.4, 'lowerarm02.R', tw(-18))]
+ev += [e for e in pose_events(2.4, PEEL_) if e[1] not in ('wrist.R', 'lowerarm02.R')]
+clip_from_track('PEEL_ACTION', ev)
+# TWIST: hold product and turn left / right (forearm pronation-supination)
+ev = [e for e in pose_events(0, HOLD_) + pose_events(3.2, HOLD_) if e[1] != 'lowerarm02.R']
+ev += [(0, 'lowerarm02.R', tw(0)), (0.8, 'lowerarm02.R', tw(28)), (2.4, 'lowerarm02.R', tw(-28)), (3.2, 'lowerarm02.R', tw(0))]
+clip_from_track('TWIST', ev)
+def write_clip(arm, side, name, tr):
+    act = bpy.data.actions.new(name); act.use_fake_user = True
+    arm.animation_data.action = act
+    for b, keys in tr.items():
+        bn = b if side == 'R' else b.replace('.R', '.L')
+        pb = arm.pose.bones[bn]; prev = None
+        for t, q in keys:
+            q = Quaternion(q)
+            if side == 'L': q = Quaternion(mirror_q(list(q)))
+            if prev is not None and prev.dot(q) < 0: q = -q
+            pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=1 + round(t * FPS)); prev = q
+    tr_ = arm.animation_data.nla_tracks.new(); tr_.name = name; tr_.strips.new(name, 1, act); tr_.mute = True
+    arm.animation_data.action = None
+for side, arm in (('R', armR), ('L', armL)):
+    for name, tr in CLIPS.items(): write_clip(arm, side, name, tr)
+    for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
+json.dump({k: {b: [[t, list(q)] for t, q in v] for b, v in tr.items()} for k, tr in CLIPS.items()}, open(OUT + '/hand_clips_R.json', 'w'))
+print('clips', list(CLIPS))
+
+# ---------- animator controls (blend only, non-deform, not exported) ----------
+wgt = bpy.data.meshes.new('WGT_ring'); import bmesh as _bm
+bmw = _bm.new(); _bm.ops.create_circle(bmw, cap_ends=False, radius=1.0, segments=24); bmw.to_mesh(wgt); bmw.free()
+wo = bpy.data.objects.new('WGT_ring', wgt)
+wc = bpy.data.collections.new('Widgets'); sc.collection.children.link(wc); wc.objects.link(wo); wc.hide_render = True; wc.hide_viewport = True
+FACT = {1: (0.55, 1.0, 1.0), 2: (0.85, 1.0, 0.6), 3: (0.85, 1.0, 0.6), 4: (0.85, 1.0, 0.6), 5: (0.85, 1.0, 0.6)}
+def tcon(pb, ctrl_name, arm, src_axis, dst_axis, k, name):
+    c = pb.constraints.new('TRANSFORM'); c.name = name; c.target = arm; c.subtarget = ctrl_name
+    c.map_from = 'ROTATION'; c.map_to = 'ROTATION'; c.use_motion_extrapolate = True
+    c.target_space = 'LOCAL'; c.owner_space = 'LOCAL'; c.mix_mode_rot = 'ADD'
+    for a in 'xyz':
+        setattr(c, f'from_min_{a}_rot', 0.0); setattr(c, f'from_max_{a}_rot', 0.0)
+        setattr(c, f'to_min_{a}_rot', 0.0); setattr(c, f'to_max_{a}_rot', 0.0)
+    setattr(c, f'from_min_{src_axis}_rot', math.radians(-90)); setattr(c, f'from_max_{src_axis}_rot', math.radians(90))
+    setattr(c, f'map_to_{dst_axis}_from', src_axis.upper())
+    setattr(c, f'to_min_{dst_axis}_rot', math.radians(-90 * k)); setattr(c, f'to_max_{dst_axis}_rot', math.radians(90 * k))
+for side, arm in (('R', armR), ('L', armL)):
+    bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT'); eb = arm.data.edit_bones
+    up = Vector((0, 0, 1))
+    for f in range(1, 6):
+        b1 = eb[f'finger{f}-1.{side}']; d = (b1.tail - b1.head).normalized()
+        c = eb.new(f'CTRL_finger{f}.{side}'); c.head = b1.head + up * 0.022; c.tail = c.head + d * 0.02; c.roll = b1.roll
+        c.align_roll(b1.z_axis); c.parent = eb[f'wrist.{side}']; c.use_deform = False
+    w = eb[f'wrist.{side}']
+    c = eb.new(f'CTRL_fist.{side}'); c.head = w.head + Vector((0, 0.06, 0.05)); c.tail = c.head + Vector((0, 0.03, 0)); c.align_roll(eb[f'finger3-1.{side}'].z_axis); c.parent = w; c.use_deform = False
+    bpy.ops.object.mode_set(mode='OBJECT')
+    PBc = arm.pose.bones
+    for f in range(1, 6):
+        ctrl = f'CTRL_finger{f}.{side}'; PBc[ctrl].custom_shape = wo; PBc[ctrl].custom_shape_scale_xyz = (0.008, 0.008, 0.008)
+        for j in (1, 2, 3):
+            pb = PBc[f'finger{f}-{j}.{side}']
+            tcon(pb, ctrl, arm, 'x', 'x', FACT[f][j - 1], 'curl')
+            if f > 1: tcon(pb, f'CTRL_fist.{side}', arm, 'x', 'x', FACT[f][j - 1], 'fist')
+        tcon(PBc[f'finger{f}-1.{side}'], ctrl, arm, 'z', 'z', 1.0, 'spread')
+    PBc[f'CTRL_fist.{side}'].custom_shape = wo; PBc[f'CTRL_fist.{side}'].custom_shape_scale_xyz = (0.02, 0.02, 0.02)
+    coll = arm.data.collections.new('Controls')
+    for pb in PBc:
+        if pb.name.startswith('CTRL_'):
+            coll.assign(pb.bone); pb.rotation_mode = 'XYZ'; pb.lock_location = (True, True, True)
+    arm.show_in_front = True
+print('controls added')
 # place hands side by side for the file (L at -X)
 armL.location.x = -0.12; armR.location.x = 0.12
 json.dump(POSES, open(OUT + '/hand_poses.json', 'w'))
@@ -133,6 +242,6 @@ for o_ in (skin, skinL):
 bpy.ops.object.select_all(action='DESELECT')
 for o_ in (skin, skinL, nails, nailsL, armR, armL): o_.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT + '/hand_rigged.glb', export_format='GLB', use_selection=True,
-                          export_skins=True, export_animations=True, export_animation_mode='NLA_TRACKS',
+                          export_skins=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_def_bones=True,
                           export_image_format='AUTO', export_yup=True, export_apply=False)
 print('exported')

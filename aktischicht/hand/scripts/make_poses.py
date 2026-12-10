@@ -105,6 +105,33 @@ mid = (a2 + a3) / 2; zb = (zb2 + zb3).normalized()
 target = mid + zb * (0.0068 + 0.0062 + 0.0075)   # finger pad + product 6mm + thumb pad
 ik_thumb(target)
 POSES['HOLD'] = grab()
+# 6) FIST: full grip, thumb wrapped over index+middle middle phalanges
+reset()
+fk({'finger2-1': (72, 0, 0), 'finger2-2': (95, 0, 0), 'finger2-3': (50, 0, 0),
+    'finger3-1': (76, 0, 0), 'finger3-2': (98, 0, 0), 'finger3-3': (52, 0, 0),
+    'finger4-1': (80, 0, 0), 'finger4-2': (100, 0, 0), 'finger4-3': (52, 0, 0),
+    'finger5-1': (84, 0, 0), 'finger5-2': (100, 0, 0), 'finger5-3': (50, 0, 0)})
+spread_fix(3)
+a2 = head('finger2-2.R').lerp(tip('finger2-2.R'), 0.55); a3 = head('finger3-2.R').lerp(tip('finger3-2.R'), 0.4)
+m2 = arm.matrix_world @ PB['finger2-2.R'].matrix; zb = Vector(m2.col[2][:3]).normalized()
+ik_thumb((a2 * 0.6 + a3 * 0.4) - zb * 0.016)
+POSES['FIST'] = grab()
+# axis probes (sign conventions for wrist flex and forearm twist), written for export.py
+reset(); bpy.context.view_layer.update()
+t0 = tip('finger3-3.R').copy()
+probe = {}
+for ax_i, ax in enumerate('XYZ'):
+    for sg in (1, -1):
+        e = [0, 0, 0]; e[ax_i] = math.radians(20 * sg)
+        PB['wrist.R'].rotation_quaternion = Euler(e, 'XYZ').to_quaternion(); bpy.context.view_layer.update()
+        probe[f'wrist_{ax}{sg}'] = list(tip('finger3-3.R') - t0)
+PB['wrist.R'].rotation_quaternion = (1, 0, 0, 0)
+for ax_i, ax in enumerate('XYZ'):
+    e = [0, 0, 0]; e[ax_i] = math.radians(20)
+    PB['lowerarm02.R'].rotation_quaternion = Euler(e, 'XYZ').to_quaternion(); bpy.context.view_layer.update()
+    probe[f'twist_{ax}'] = list(tip('finger1-3.R') - t0)
+PB['lowerarm02.R'].rotation_quaternion = (1, 0, 0, 0)
+json.dump(probe, open('/home/claude/work/hand/axis_probe.json', 'w'), indent=0)
 reset()
 json.dump(POSES, open('/home/claude/work/hand/poses_R.json', 'w'), indent=0)
 # store as actions (one action per pose, single key at frame 1)

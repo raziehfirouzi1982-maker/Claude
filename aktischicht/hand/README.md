@@ -27,5 +27,16 @@ Wrist joint at origin. Blender: fingers +Y, back of hand +Z. **glTF/Three.js: fi
 
 Three.js tip: swap the skin material for `MeshPhysicalMaterial` with the same maps, `specularIntensity≈0.6`, a soft key + rim light; keep the forearm cap out of frame.
 
+## Moving the fingers (added 2026-12-10)
+**Blender (`hand_rigged.blend`)**: bone collection *Controls* on each rig (ring widgets, drawn in front):
+- `CTRL_finger1..5.R/L` — rotate X = curl that whole finger (3 joints, natural ratios), rotate Z = spread it
+- `CTRL_fist.R/L` — rotate X = close all four fingers together
+- `wrist.R/L` — rotate Z = flex/extend, X = side bend; `lowerarm02.R/L` — rotate Y = forearm twist; move the rig object to move the whole hand
+- Controls add on top of any pose or clip (Transformation constraints, ADD mode). They are not exported to the GLB.
+
+**Animated clips** (in the GLB and as NLA tracks; eased keys, fingers staggered): `GRASP` (open → fist → open, 2.6 s), `FINGER_WAVE` (each finger in turn, 3 s), `TEAR_ACTION` (reach, key pinch, wrist pulls down, 2.2 s), `PEEL_ACTION` (tip pinch, wrist lifts and forearm rolls, 2.4 s), `TWIST` (hold product, turn left/right, 3.2 s, loops). New static pose: `FIST`. `hand_clips_R.json` holds the clip keys (right hand; left = mirror `[w,x,-y,-z]`).
+
+**Three.js**: bone names lose the dot (`finger2-1R`). Finger curl = rotate the bone about its local +X *after* the clip's value (`bone.quaternion.multiply(q)`); left hand: negate Y and Z angles. A static clip is not rewritten by AnimationMixer every frame, so restore the base quaternion before `mixer.update` (see `viewer/index.html`).
+
 ## Rebuild
 `pip install bpy scipy`, clone mpfb2 to `/home/claude/mpfb2`, then `scripts/pipeline.sh` (RES=4096 for final), `make_poses.py`, `textures.py 4096 tex`, `export.py -- <out>`, `final_render.py -- POSE VIEW out.png spp width`.
