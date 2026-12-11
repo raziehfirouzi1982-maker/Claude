@@ -8,3 +8,5 @@
 - Re-tracked with zoomed crops (scripts/v2/track2.py), left/right identity by arm entry side.
 - The rig's forward kinematics is fitted per frame to the 2D landmarks (scripts/v2/fit.py, refit.py: joint limits, temporal prior, depth lock for partly hidden hands), so the projected hand matches the video. Forearm aims at the arm's entry point in the frame (elbow.json).
 - `hand_mocap_compare_v2.mp4`: reference | 3D | overlay. Render table at y = −0.56 m.
+
+## v3 (natural): forearm-rooted fit with wrist ROM, DIP/PIP coupling, grasp prior (research/scripts/fit3.py, retarget3.py). mocap.glb = v3. Compare: hand_mocap_compare_v3.mp4.
