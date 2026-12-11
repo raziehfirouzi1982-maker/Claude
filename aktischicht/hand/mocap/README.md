@@ -10,3 +10,5 @@
 - `hand_mocap_compare_v2.mp4`: reference | 3D | overlay. Render table at y = −0.56 m.
 
 ## v3 (natural): forearm-rooted fit with wrist ROM, DIP/PIP coupling, grasp prior (research/scripts/fit3.py, retarget3.py). mocap.glb = v3. Compare: hand_mocap_compare_v3.mp4.
+
+## v4 (WiLoR): WiLoR 3D joints (CPU, no MANO) replace MediaPipe world landmarks in fit3 (research/wilor/). mocap.glb = v4. Compare: hand_mocap_compare_v4.mp4. WiLoR weights are CC-BY-NC-ND (non-commercial).
