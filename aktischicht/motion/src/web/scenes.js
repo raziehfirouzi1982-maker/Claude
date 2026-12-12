@@ -329,7 +329,7 @@ add(64.05, 73.95, t => {
   const hp = E.outCubic(seg(t, 64.75, 65.75));
   const mcT6 = lerp(0.5, 3.6, seg(t, tearA - 0.35, pullB));
   const fLd = PD(0.18, 0, 1);
-  placeHand(O.handL, PL(-0.07 - 0.05 * ex, 0.0025, -0.066 - 0.36 * ex).addScaledVector(fLd, -(1 - hp) * 0.3), handQuat(fLd, PD(0, 1, 0), -1), mocap(blendPose('open', 'grip', E.inOutCubic(seg(t, 65.45, 65.85))), 'REF02', mcT6, 0.6, 0.5, 0.5));
+  placeHand(O.handL, PL(-0.07 - 0.05 * ex, 0.0025, -0.066 - 0.36 * ex).addScaledVector(fLd, -(1 - hp) * 0.3), handQuat(fLd, PD(0, 1, 0), -1), mocap(blendPose('open', 'grip', E.inOutCubic(seg(t, 65.45, 65.85))), 'REF02', mcT6, 0.6, 0.5, 0.5, 0.65));
   const rIn = E.outExpo(seg(t, t1o - 1.0, t1o));
   const toProd = E.inOutCubic(seg(t, tearB + 0.2, pullA));
   const stripEnd = trStrip().add(PD(0, 0, -1).multiplyScalar(0.004));
