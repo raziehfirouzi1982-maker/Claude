@@ -17,7 +17,6 @@
 - `fonts/peyda/` پیدا (Eco: Regular، Bold؛ نسخهٔ اعداد فارسی، بدون لاتین و وب‌فونت)
 - `fonts/morabba/` مربع (Eco: UltraLight، Regular، Bold، Heavy؛ اعداد فارسی و وب‌فونت)
 - `fonts/vazirmatn/` وزیرمتن (همهٔ وزن‌ها: ttf، وب‌فونت و variable؛ مجوز OFL)
-
 - `elements/sepina_github_assets_lite.zip` پک المان‌ها و آبجکت‌های گرافیکی
 - `projects/` هر پروژه یا موشن در پوشه‌ی خودش (اینتروی PR #2 بعد از ادغام به `projects/intro-video/` منتقل می‌شود)
 
