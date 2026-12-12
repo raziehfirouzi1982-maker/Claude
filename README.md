@@ -24,10 +24,9 @@
 | `aktischicht/` | آکتی‌شیشت (NanoEx) |
 | `janfada/` | جان فدا |
 | `maha/` | مها؛ مدرسه هویت‌ساز ایرانی |
-| `mastic-garm/` | ماستیک گرم اجرا |
 | `nareen-tib/` | نانو نارین طب (Exidal، NanoEx، اسکیل انیمیشن پزشکی) |
 | `nosakhe-mehr/` | نسخه مهر |
-| `ojan/` | نانو صنعت اوژن |
+| `ojan/` | نانو صنعت اوژن (پروژه‌ها: `projects/mastic-garm/` ماستیک گرم اجرا) |
 | `rasama/` | رساما (رهوار سامانه آرمان) |
 | `revayat-ensan/` | روایت انسان |
 | `sepina/` | گروه سپینا |
