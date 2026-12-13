@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 from common import V, FPS
 from chunks import CHUNKS
 from render import grade, logo, spark, arc, hx, eOut, eIn, eIO, backOut, W, H, S, TR, FD
-ENDS={'c1':3.75,'c2':5.95,'c3':8.62,'c4':12.1,'c5':15.1,'c6':16.95,'c7':19.05,'c8':21.65,'c9':24.1,'c10':26.4,'c11':27.7,'c12':34.35,'c13':34.45}
+ENDS={'c1':3.75,'c2':5.95,'c3':8.62,'c4':12.1,'c5':15.1,'c6':16.95,'c7':19.05,'c8':21.2,'c9':24.1,'c10':26.4,'c11':27.7,'c12':34.35,'c13':34.45}
 # Quranic words with full i'rab (display only)
 DISP={'c3':['وَلَا','تَقْرَبَا','هَٰذِهِ','الشَّجَرَةَ'],'c7':['هَلْ','أَدُلُّكَ','عَلَىٰ','شَجَرَةِ'],'c8':['الْخُلْدِ','وَمُلْكٍ','لَا','يَبْلَىٰ']}
 STY={'god':('B','#FDF4EE','#F2D1A8'),'verse':('B','#F2D1A8','#D09D70'),'iblis':('B','#FBAFA0','#B31B40'),
