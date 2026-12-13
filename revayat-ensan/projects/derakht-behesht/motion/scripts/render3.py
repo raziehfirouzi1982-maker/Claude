@@ -6,12 +6,16 @@ from render2 import sprite, quad, put, F3
 import render2
 render2.STY['gold']=('B','#F6CF86','#B57A35')
 LW=json.load(open('/root/repo/revayat-ensan/projects/derakht-behesht/transcript/words.json'))
+# word onsets from CTC forced alignment (wav2vec2 fa) — whisper starts drifted up to 1.1 s early
+FA=json.load(open('/root/work/fa_words.json'))
+for li,wi,w,a,b in FA:
+    LW[li]['words'][wi]['start']=a-0.03; LW[li]['words'][wi]['end']=min(b,a+1.6)
 DISP={3:['وَلَا','تَقْرَبَا','هَٰذِهِ','الشَّجَرَةَ'],
       6:['هَلْ','أَدُلُّكَ','عَلَىٰ','شَجَرَةِ','الْخُلْدِ','وَمُلْكٍ','لَا','يَبْلَىٰ']}
 def clip01(x): return max(0.,min(1.,x))
 def ss(a,b,x):
     u=np.clip((x-a)/(b-a),0,1); return u*u*(3-2*u)
-TC=12.28           # the crack
+TC=12.92           # the crack lands on «اما»
 SEAM0=540
 YY=np.arange(H,dtype=np.float32)[:,None]; XX=np.arange(W,dtype=np.float32)[None,:]
 def seam_x(t):
@@ -89,8 +93,15 @@ CRIM=np.array(hx('#EF6869')[::-1],np.float32)/255
 rng=np.random.default_rng(7)
 MOTES=[(rng.uniform(40,500),rng.uniform(0,1),rng.uniform(0.02,0.05),rng.uniform(0,6.3),rng.uniform(1.5,3.2)) for _ in range(26)]
 EMBERS=[(rng.uniform(580,1040),rng.uniform(0,1),rng.uniform(0.05,0.11),rng.uniform(0,6.3),rng.uniform(1.6,3.6)) for _ in range(30)]
+from scipy.ndimage import gaussian_filter1d
+_C=np.load('/root/work/camdx.npy'); _px=np.cumsum(_C[0]); _py=np.cumsum(_C[1])
+CORX=(gaussian_filter1d(_px,16,mode='nearest')-_px)/1.5; CORY=(gaussian_filter1d(_py,16,mode='nearest')-_py)/1.5
+ZOOM=1.035
+def stab(f,n):
+    h,w=f.shape[:2]; M=np.float32([[ZOOM,0,(1-ZOOM)*w/2+CORX[n]],[0,ZOOM,(1-ZOOM)*h/2+CORY[n]]])
+    return cv2.warpAffine(f,M,(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT)
 def frame(f,n):
-    t=n/FPS; img=grade(f,t)
+    t=n/FPS; img=grade(stab(f,n),t)
     # ---- two worlds
     warm=np.clip(img*np.array([0.86,1.01,1.14],np.float32)*1.08+0.02,0,1)
     g=img.mean(2,keepdims=True)
@@ -122,37 +133,37 @@ def frame(f,n):
         if TC<=t<TC+0.75:                                     # crack head spark
             k=int(np.clip(fy,0,H-1)); spark(add,np.array([float(sx[k,0]),fy]),1.8*(1-eIn(clip01((t-TC)/0.75))),GOLD,r=20)
         if TC<=t<TC+0.5:                                      # shock flash
-            add+=0.20*math.exp(-((t-TC-0.06)/0.12)**2)
+            add+=0.09*math.exp(-((t-TC-0.06)/0.16)**2)
     # ---- particles: golden motes drift down on the left, crimson embers rise on the right
     if 3.6<t<29.6:
         fade=clip01((t-3.6)/1.2)*(1-clip01((t-28.6)/1.0))
         for (x,p,v,ph,r) in MOTES:
             y=220+((p+v*t)%1)*1250; xx=x+14*math.sin(t*0.7+ph)
-            spark(add,np.array([xx,y]),0.10*fade*(0.6+0.4*math.sin(t*2+ph)),GOLD,r=r)
+            q=(p+v*t)%1; spark(add,np.array([xx,y]),0.10*fade*(0.6+0.4*math.sin(t*2+ph))*math.sin(math.pi*q),GOLD,r=r)
         if t>TC:
             ef=fade*clip01((t-TC-0.2)/0.8)
             for (x,p,v,ph,r) in EMBERS:
                 y=1470-((p+v*t)%1)*1250; xx=x+20*math.sin(t*1.3+ph)
                 if xx>945 and y>1050: continue
-                spark(add,np.array([xx,y]),0.14*ef*(0.5+0.5*math.sin(t*9+ph)),CRIM,r=r)
+                q=(p+v*t)%1; spark(add,np.array([xx,y]),0.14*ef*(0.5+0.5*math.sin(t*9+ph))*math.sin(math.pi*q),CRIM,r=r)
     # ---- text
     E=lambda b,extra=0.35: b.t1+extra
-    draw_block(over,add,B1,t,(540,900),1.0,1.0,3.55,math.radians(-6+12*eIO((t-0.6)/3.0)))
-    draw_block(over,add,B2,t,(540,900),1.0,1.0,5.88,0.0)
+    draw_block(over,add,B1,t,(540,900),1.0,1.0,3.7,math.radians(-6+12*eIO((t-0.6)/3.0)))
+    draw_block(over,add,B2,t,(540,900),1.0,1.0,5.98,0.0)
     # verse: centre, then lifts to an "echo" at the top; at the crack it slides into God's half
-    up=eIO(clip01((t-8.66)/0.75)); sl=eIO(clip01((t-(TC+0.05))/0.8))
+    up=eIO(clip01((t-8.66)/0.8)); sl=eIO(clip01((t-(TC+0.05))/0.8))
     vx=540+(272-540)*sl; vy=900+(400-900)*up; vsc=1-0.30*up-0.12*sl; vop=1-0.38*up
     draw_block(over,add,B3,t,(vx,vy),vsc,vop,28.55,math.radians(8)*sl)
     s4=eIO(clip01((t-(TC-0.3))/0.9))     # God's warning slides into God's half and stays, facing Iblis
     draw_block(over,add,B4,t,(540+(272-540)*s4,1035+(985-1035)*s4),1-0.14*s4,1-0.1*s4,28.4,math.radians(8)*s4)
     # Iblis half
-    draw_block(over,add,B5,t,(762,1000),1.0,1.0,16.78,math.radians(-9))
-    up6=eIO(clip01((t-21.6)/0.75))
+    draw_block(over,add,B5,t,(762,1000),1.0,1.0,16.85,math.radians(-9))
+    up6=eIO(clip01((t-21.9)/0.75))
     draw_block(over,add,B6,t,(762,1000+(410-1000)*up6),1-0.3*up6,1-0.38*up6,28.55,math.radians(-9))
     draw_block(over,add,B7,t,(762,1040),1.0,1.0,28.25,math.radians(-9))
     # ending, unified world
-    draw_block(over,add,B8a,t,(540,790),1.0,1.0,34.05,0.0)
-    draw_block(over,add,B8b,t,(540,925),1.0,1.0,34.18,0.0)
+    draw_block(over,add,B8a,t,(540,790),1.0,1.0,34.16,0.0)
+    draw_block(over,add,B8b,t,(540,925),1.0,1.0,34.26,0.0)
     img=img+add*0.8
     img=over[...,:3]+img*(1-over[...,3:])
     img=logo(img,t)
