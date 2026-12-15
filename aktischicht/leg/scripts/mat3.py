@@ -112,7 +112,9 @@ wt=attr(nt,'wound_t'); rim=attr(nt,'rim')
 ery=mul(mrange(nt,wt.outputs['Fac'],1.25,1.0,0,1),mrange(nt,nHb.outputs['Fac'],0.3,0.7,0.55,1.0))
 c=mix(nt,mul(ery,0.8),c,(0.55,0.07,0.06,1))
 mac=mul(mrange(nt,rim.outputs['Fac'],0.0,0.6),mrange(nt,nFine.outputs['Fac'],0.35,0.65,0.7,1.0))
-maccol=mix(nt,mrange(nt,nHb.outputs['Fac'],0.35,0.7),(0.74,0.64,0.62,1),(0.66,0.52,0.56,1))
+fl=attr(nt,'flap')
+mac=math_(nt,'MAXIMUM',mac,mrange(nt,fl.outputs['Fac'],0.1,0.5))
+maccol=mix(nt,mrange(nt,nHb.outputs['Fac'],0.35,0.7),(0.76,0.66,0.60,1),(0.70,0.57,0.56,1))
 c=mix(nt,mul(mac,0.9),c,maccol)
 h=add(h,mul(mac,mul(nFine.outputs['Fac'],1.4)))
 cav=add(sub(1.0,mul(poreH,furH)),mul(add(crease,kH),0.8))
@@ -157,7 +159,13 @@ e=cr.elements.new(0.72); e.color=(0.48,0.018,0.022,1)
 gv=math_(nt,'ADD',math_(nt,'MULTIPLY',g.outputs['Fac'],0.7),math_(nt,'MULTIPLY',nA.outputs['Fac'],0.45))
 # deeper = darker
 gv=math_(nt,'SUBTRACT',gv,mrange(nt,dp.outputs['Fac'],0.0025,0.0075,0,0.55))
+nV=noise(nt,vec,140,3,0.5)
+gv=math_(nt,'ADD',gv,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',nV.outputs['Fac'],0.5),0.35))
 L(nt,gv,ramp.inputs[0]); c=ramp.outputs[0]
+bl=attr(nt,'blood')
+c=mix(nt,math_(nt,'MULTIPLY',bl.outputs['Fac'],0.75),c,(0.13,0.004,0.006,1))
+pinkish=mrange(nt,nV.outputs['Fac'],0.62,0.75,0,0.35)
+c=mix(nt,pinkish,c,(0.72,0.22,0.20,1))
 # slough / fibrin: creamy yellow-white chunks with brownish edges
 slf=mrange(nt,sl.outputs['Fac'],0.15,0.55)
 scol=mix(nt,mrange(nt,nB.outputs['Fac'],0.35,0.7),(0.62,0.50,0.26,1),(0.80,0.72,0.50,1))
@@ -175,9 +183,9 @@ P.inputs['Subsurface Weight'].default_value=0.4
 P.inputs['Subsurface Radius'].default_value=(1.0,0.2,0.12)
 P.inputs['Subsurface Scale'].default_value=0.002
 L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',1.0,slf),0.55),P.inputs['Coat Weight'])
-P.inputs['Coat Roughness'].default_value=0.05
+P.inputs['Coat Roughness'].default_value=0.14
 P.inputs['Specular IOR Level'].default_value=0.6
-bump=node(nt,'ShaderNodeBump'); bump.inputs['Strength'].default_value=0.45; bump.inputs['Distance'].default_value=0.0003
+bump=node(nt,'ShaderNodeBump'); bump.inputs['Strength'].default_value=0.7; bump.inputs['Distance'].default_value=0.0004
 L(nt,math_(nt,'ADD',nA.outputs['Fac'],math_(nt,'MULTIPLY',nC.outputs['Fac'],0.6)),bump.inputs['Height']); L(nt,bump.outputs['Normal'],P.inputs['Normal'])
 
 # ================= cover guide

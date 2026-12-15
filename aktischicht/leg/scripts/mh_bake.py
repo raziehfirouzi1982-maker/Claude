@@ -70,7 +70,7 @@ wbe=wb.copy(); wbe.data=wb.data.copy(); sc.collection.objects.link(wbe)
 wb.name="Wound_Bed_proc"; wbe.name="Wound_Bed"; wbe.data.materials.clear(); wbe.data.materials.append(gw)
 for o in (lpe,wbe):
     for a in list(o.data.attributes):
-        if a.name in ('wound_t','gran','rim','rest_x','rest_y','rest_z','nail_v','nail_r','nail','vein','tendon','slough','depth'): o.data.attributes.remove(o.data.attributes[a.name])
+        if a.name in ('wound_t','gran','rim','rest_x','rest_y','rest_z','nail_v','nail_r','nail','vein','tendon','slough','depth','flap','blood'): o.data.attributes.remove(o.data.attributes[a.name])
 anchor=bpy.data.objects["Wound_Anchor"]
 sel([lpe,wbe,anchor],lpe)
 bpy.ops.export_scene.gltf(filepath=f"{OUT}/leg_foot_ulcer.glb",use_selection=True,export_format='GLB',export_image_format='JPEG',export_jpeg_quality=90,export_apply=True,export_attributes=False)
