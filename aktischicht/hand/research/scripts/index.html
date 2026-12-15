@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><body style="margin:0;background:#eee">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const W=848,H=478;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.toneMapping=THREE.AgXToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(0xe9e9e7);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;s.environmentIntensity=0.55;
+const vfov=2*Math.atan(Math.tan(32.5*Math.PI/180)*H/W)*180/Math.PI;
+const cam=new THREE.PerspectiveCamera(vfov,W/H,0.01,5);cam.position.set(0,0,0);cam.up.set(0,0,-1);cam.lookAt(0,-1,0);
+const VIEW=new URLSearchParams(location.search).get('view');
+if(VIEW==='side'){cam.fov=40;cam.up.set(0,1,0);cam.position.set(0.30,-0.22,0.42);cam.lookAt(0.02,-0.40,-0.02);cam.updateProjectionMatrix();}
+const TABLE=parseFloat(new URLSearchParams(location.search).get('table')||'0.5');
+const tab=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:0.6}));tab.rotation.x=-Math.PI/2;tab.position.y=-TABLE;tab.receiveShadow=true;s.add(tab);
+const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-0.3,0.8,0.4);key.target.position.set(0,-TABLE,0);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-0.5,right:0.5,top:0.5,bottom:-0.5,near:0.1,far:3});key.shadow.radius=6;key.shadow.bias=-0.0005;s.add(key);s.add(key.target);
+const ld=new GLTFLoader();
+const [g,m]=await Promise.all([ld.loadAsync('hand_rigged.glb'),ld.loadAsync('mocap.glb')]);
+let skin=null,nail=null;g.scene.traverse(o=>{if(o.isMesh){if(o.material.name.startsWith('Skin'))skin=o.material;else nail=o.material}});
+const SK=new THREE.MeshPhysicalMaterial({map:skin.map,normalMap:skin.normalMap,roughnessMap:skin.roughnessMap,roughness:1,specularIntensity:0.55,sheen:0.15,sheenColor:new THREE.Color(0xffd6c4)});
+s.add(m.scene);
+m.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.name.startsWith('Nails')?nail:SK}});
+const mixer=new THREE.AnimationMixer(m.scene);
+window.render=(clip,t)=>{const c=m.animations.find(a=>a.name===clip);const a=mixer.clipAction(c);mixer.stopAllAction();a.play();a.time=t;a.paused=true;mixer.update(0);r.render(s,cam);return true};
+window.READY=true;
+</script></body></html>

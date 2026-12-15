@@ -1,0 +1,3 @@
+# clip outdir table frames...
+clip=$1; out=$2; tab=$3; shift 3; mkdir -p $out
+for fr in "$@"; do node rend.js $clip $fr $((fr+1)) $((9100+RANDOM%800)) $out $tab & done; wait
