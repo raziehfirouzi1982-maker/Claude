@@ -1,0 +1,279 @@
+1
+00:00:00,000 --> 00:00:02,240
+NanoEx Dressing Matrix.
+
+2
+00:00:02,880 --> 00:00:11,230
+Sterile ECM mimetic matrix to support regeneration, tissue repair, and wound healing.
+
+3
+00:00:11,950 --> 00:00:17,240
+Transparent, biodegradable, flexible, and conformable.
+
+4
+00:00:17,800 --> 00:00:21,070
+Adapts closely to wound bed geometry.
+
+5
+00:00:22,010 --> 00:00:22,930
+Pre-Application.
+
+6
+00:00:23,550 --> 00:00:23,970
+1.
+
+7
+00:00:24,600 --> 00:00:26,610
+Document before preparation.
+
+8
+00:00:27,310 --> 00:00:27,670
+2.
+
+9
+00:00:28,240 --> 00:00:29,790
+Confirm indication.
+
+10
+00:00:30,550 --> 00:00:30,930
+3.
+
+11
+00:00:31,520 --> 00:00:33,260
+Check wound care needs.
+
+12
+00:00:33,790 --> 00:00:34,270
+4.
+
+13
+00:00:34,810 --> 00:00:37,150
+Prepare aseptic conditions.
+
+14
+00:00:37,770 --> 00:00:38,310
+5.
+
+15
+00:00:38,770 --> 00:00:39,780
+Cleanse the wound.
+
+16
+00:00:40,400 --> 00:00:40,900
+6.
+
+17
+00:00:41,490 --> 00:00:43,170
+Debridement if required.
+
+18
+00:00:43,840 --> 00:00:44,290
+7.
+
+19
+00:00:44,850 --> 00:00:46,400
+Prepare wound bed.
+
+20
+00:00:47,230 --> 00:00:47,670
+8.
+
+21
+00:00:48,090 --> 00:00:50,580
+Document the wound post-preparation.
+
+22
+00:00:51,250 --> 00:00:51,730
+9.
+
+23
+00:00:52,340 --> 00:00:53,910
+Measure wound dimensions.
+
+24
+00:00:54,590 --> 00:00:55,290
+Everything done?
+
+25
+00:00:55,800 --> 00:00:58,150
+Now you are ready for the application.
+
+26
+00:00:59,020 --> 00:00:59,760
+Phase 1:
+
+27
+00:01:00,330 --> 00:01:03,650
+Extraction of NanoEx from Primary Packaging.
+
+28
+00:01:04,400 --> 00:01:04,970
+Number 1:
+
+29
+00:01:05,740 --> 00:01:07,270
+Open outer packaging.
+
+30
+00:01:08,060 --> 00:01:13,440
+Remove the primarily packed NanoEx product from its sealed secondary packaging.
+
+31
+00:01:14,290 --> 00:01:14,930
+Number 2:
+
+32
+00:01:15,530 --> 00:01:18,300
+Peel to open the sealed aluminum foil.
+
+33
+00:01:18,970 --> 00:01:20,910
+Peel open aluminum foil.
+
+34
+00:01:21,640 --> 00:01:25,370
+NanoEx may stick to transparent rigid casting mold.
+
+35
+00:01:26,010 --> 00:01:26,670
+Number 3:
+
+36
+00:01:27,380 --> 00:01:29,480
+Loosening the matrix from the mold.
+
+37
+00:01:30,150 --> 00:01:34,000
+NanoEx adheres to the transparent rigid casting mold.
+
+38
+00:01:34,690 --> 00:01:44,730
+How to loosen matrix: tilt package diagonally, press mold backside lightly, let air enter between matrix and mold.
+
+39
+00:01:45,470 --> 00:01:46,360
+Handle with care.
+
+40
+00:01:46,790 --> 00:01:47,660
+Very fragile.
+
+41
+00:01:48,380 --> 00:01:49,060
+Number 4:
+
+42
+00:01:49,690 --> 00:01:51,620
+Identify detachment points.
+
+43
+00:01:52,280 --> 00:01:53,640
+Check detachment points.
+
+44
+00:01:54,200 --> 00:01:57,300
+Observe where air separates matrix from mold.
+
+45
+00:01:57,920 --> 00:02:02,540
+Continue gently pressing the mold until NanoEx is ready for removal.
+
+46
+00:02:03,240 --> 00:02:03,900
+Number 5:
+
+47
+00:02:04,520 --> 00:02:05,920
+Extract the matrix.
+
+48
+00:02:06,610 --> 00:02:08,470
+Bend mold sides outward.
+
+49
+00:02:08,850 --> 00:02:12,760
+Lift with sterile forceps or spatula from loosened edge.
+
+50
+00:02:13,360 --> 00:02:15,110
+Carefully remove from the mold.
+
+51
+00:02:15,700 --> 00:02:19,910
+If the NanoEx matrix tears or breaks, no quality issue.
+
+52
+00:02:20,460 --> 00:02:21,910
+Effectiveness unchanged.
+
+53
+00:02:22,500 --> 00:02:23,760
+Use pieces normally.
+
+54
+00:02:24,380 --> 00:02:29,110
+Broken pieces even advantageous for exudate drainage and vacuum therapy.
+
+55
+00:02:29,810 --> 00:02:31,940
+Apply pieces in puzzle-like manner.
+
+56
+00:02:32,440 --> 00:02:36,810
+Small gaps between fragments are acceptable and do not affect performance.
+
+57
+00:02:37,420 --> 00:02:38,050
+Phase 2:
+
+58
+00:02:38,490 --> 00:02:39,250
+Application.
+
+59
+00:02:39,970 --> 00:02:40,670
+Number 6:
+
+60
+00:02:41,180 --> 00:02:41,970
+Cut to size.
+
+61
+00:02:42,540 --> 00:02:46,430
+You have already measured the wound and extracted NanoEx from the mold.
+
+62
+00:02:47,090 --> 00:02:51,320
+Now, cut the NanoEx sheet to the size and shape of the wound bed.
+
+63
+00:02:51,890 --> 00:02:54,620
+The matrix should cover the entire wound bed.
+
+64
+00:02:55,260 --> 00:02:56,260
+Phase 3:
+
+65
+00:02:56,740 --> 00:02:59,290
+Choosing the Right Secondary Dressing.
+
+66
+00:03:00,310 --> 00:03:02,510
+Why the secondary dressing matters:
+
+67
+00:03:03,070 --> 00:03:07,430
+Ensures fixation, protection, exudate management.
+
+68
+00:03:07,900 --> 00:03:14,310
+Prevents curling, detachment, especially in movement areas and as NanoEx dries.
+
+69
+00:03:14,880 --> 00:03:21,450
+Based on wound characteristics: exudation, anatomical location, mechanical stress.
+
+70
+00:03:22,090 --> 00:03:25,580
+Critical for optimal performance of the NanoEx dressing.
