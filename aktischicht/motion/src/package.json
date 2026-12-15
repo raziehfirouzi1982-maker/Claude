@@ -1,0 +1,11 @@
+{
+  "name": "nanoex-motion",
+  "private": true,
+  "description": "NanoEx 3D motion: Three.js scene rendered frame-by-frame in headless Chromium (Playwright)",
+  "dependencies": {
+    "three": "0.170.0",
+    "@fontsource/poppins": "^5.0.0",
+    "esbuild": "^0.24.0"
+  },
+  "comment": "Playwright + Chromium are used from the system install (require(\"playwright\")); do not pin a different version or the browser binary is not found."
+}

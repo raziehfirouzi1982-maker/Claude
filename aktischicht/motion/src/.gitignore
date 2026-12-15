@@ -1,0 +1,4 @@
+node_modules/
+web/assets/
+web/fonts/
+web/bundle.js

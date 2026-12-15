@@ -1,8 +1,8 @@
-import json, numpy as np, subprocess
+import json, numpy as np, subprocess, os
 SR = 48000; DUR = 208.6
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
-s = open('/root/nx/web/timing.js').read(); S = json.loads(s[s.index('['):s.rindex(']') + 1])
+s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web', 'timing.js')).read(); S = json.loads(s[s.index('['):s.rindex(']') + 1])
 SS = lambda i: S[i]['s']
 SE = lambda i: S[i]['e']
 def WT(i, k): return S[i]['w'][k][1]
