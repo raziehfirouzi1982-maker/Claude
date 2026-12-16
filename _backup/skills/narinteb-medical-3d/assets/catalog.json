@@ -1,0 +1,699 @@
+{
+  "name": "narinteb-medical-3d catalog",
+  "version": "1.0",
+  "models_dir": "models",
+  "brand": {
+    "name_fa": "نارین طب",
+    "name_en": "Narin Teb",
+    "navy": "#0a4a7c",
+    "amber": "#f2a94e",
+    "logo": "brand/narinteb-logo.png"
+  },
+  "note": "aliases are matched after Persian normalisation (ی/ک, ZWNJ, spaces, case). skin_route tells the engine which procedural skin surface to use for skin-type problems.",
+  "entries": [
+    {
+      "key": "body_full",
+      "fa": "بدن کامل",
+      "en": "Full body",
+      "kind": "body",
+      "file": "models/body_full.glb",
+      "aliases": [
+        "بدن",
+        "بدن کامل",
+        "تمام بدن",
+        "کل بدن",
+        "بدن انسان",
+        "عضلات بدن",
+        "full body",
+        "body",
+        "human body",
+        "whole body",
+        "anatomy",
+        "musculoskeletal",
+        "اسکلت",
+        "اسکلت بدن",
+        "اسکلت انسان",
+        "skeleton",
+        "human skeleton"
+      ],
+      "layers": [
+        "bone",
+        "muscle",
+        "soft",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "plain"
+      },
+      "triangles": 157416,
+      "meshes": 825,
+      "size_kb": 2898,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "بدن کامل انسان با استخوان‌ها و عضلات (لایه‌های قابل خاموش/روشن)",
+      "description_en": "Full human body with bones and muscles (toggleable layers)"
+    },
+    {
+      "key": "head",
+      "fa": "سر و صورت",
+      "en": "Head & face",
+      "kind": "part",
+      "file": "models/head.glb",
+      "aliases": [
+        "سر",
+        "صورت",
+        "چهره",
+        "جمجمه",
+        "گردن",
+        "فک",
+        "head",
+        "face",
+        "skull",
+        "neck",
+        "jaw"
+      ],
+      "layers": [
+        "bone",
+        "muscle",
+        "soft",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "plain"
+      },
+      "triangles": 41669,
+      "meshes": 215,
+      "size_kb": 698,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "سر، جمجمه و عضلات صورت",
+      "description_en": "Head, skull and facial muscles"
+    },
+    {
+      "key": "spine",
+      "fa": "ستون فقرات",
+      "en": "Spine",
+      "kind": "part",
+      "file": "models/spine.glb",
+      "aliases": [
+        "ستون فقرات",
+        "مهره",
+        "کمر",
+        "کمردرد",
+        "مهره‌ها",
+        "spine",
+        "vertebra",
+        "vertebrae",
+        "back",
+        "lumbar",
+        "vertebral column"
+      ],
+      "layers": [
+        "bone"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "plain"
+      },
+      "triangles": 7151,
+      "meshes": 26,
+      "size_kb": 127,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "مهره‌های گردنی، پشتی و کمری، خاجی و دنبالچه",
+      "description_en": "Cervical, thoracic and lumbar vertebrae, sacrum and coccyx"
+    },
+    {
+      "key": "ribcage",
+      "fa": "قفسه سینه",
+      "en": "Rib cage",
+      "kind": "part",
+      "file": "models/ribcage.glb",
+      "aliases": [
+        "قفسه سینه",
+        "دنده",
+        "دنده‌ها",
+        "سینه",
+        "جناغ",
+        "ribs",
+        "rib cage",
+        "ribcage",
+        "chest",
+        "thorax",
+        "sternum"
+      ],
+      "layers": [
+        "bone",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "plain"
+      },
+      "triangles": 17629,
+      "meshes": 59,
+      "size_kb": 290,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "دنده‌ها، جناغ و غضروف‌های دنده‌ای",
+      "description_en": "Ribs, sternum and costal cartilages"
+    },
+    {
+      "key": "pelvis",
+      "fa": "لگن",
+      "en": "Pelvis",
+      "kind": "part",
+      "file": "models/pelvis.glb",
+      "aliases": [
+        "لگن",
+        "باسن",
+        "کفل",
+        "استخوان لگن",
+        "pelvis",
+        "hip",
+        "hips",
+        "glutes",
+        "pelvic"
+      ],
+      "layers": [
+        "bone",
+        "muscle",
+        "soft",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "plain"
+      },
+      "triangles": 5932,
+      "meshes": 22,
+      "size_kb": 96,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "استخوان‌های لگن، خاجی و عضلات اطراف",
+      "description_en": "Hip bones, sacrum and surrounding muscles"
+    },
+    {
+      "key": "arm",
+      "fa": "بازو و شانه",
+      "en": "Arm & shoulder",
+      "kind": "limb",
+      "file": "models/arm.glb",
+      "aliases": [
+        "بازو",
+        "شانه",
+        "آرنج",
+        "ساعد",
+        "دست و بازو",
+        "arm",
+        "shoulder",
+        "forearm",
+        "elbow",
+        "upper limb",
+        "biceps"
+      ],
+      "layers": [
+        "bone",
+        "muscle",
+        "soft",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "plain"
+      },
+      "triangles": 17210,
+      "meshes": 95,
+      "size_kb": 324,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "کتف، ترقوه، بازو، ساعد و عضلات (استخوان + عضله)",
+      "description_en": "Scapula, clavicle, arm and forearm with muscles"
+    },
+    {
+      "key": "hand",
+      "fa": "دست",
+      "en": "Hand",
+      "kind": "limb",
+      "file": "models/hand.glb",
+      "aliases": [
+        "دست",
+        "کف دست",
+        "پشت دست",
+        "انگشت",
+        "انگشتان",
+        "مچ دست",
+        "دست‌ها",
+        "hand",
+        "hands",
+        "palm",
+        "finger",
+        "fingers",
+        "wrist"
+      ],
+      "layers": [
+        "bone",
+        "muscle",
+        "soft",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "palm"
+      },
+      "triangles": 8792,
+      "meshes": 52,
+      "size_kb": 174,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "استخوان‌ها و عضلات دست",
+      "description_en": "Bones and muscles of the hand"
+    },
+    {
+      "key": "leg",
+      "fa": "پا (ران و ساق)",
+      "en": "Leg (thigh & shin)",
+      "kind": "limb",
+      "file": "models/leg.glb",
+      "aliases": [
+        "پا",
+        "پاها",
+        "ساق",
+        "ساق پا",
+        "ران",
+        "زانو",
+        "leg",
+        "legs",
+        "lower limb",
+        "thigh",
+        "shin",
+        "calf",
+        "knee"
+      ],
+      "layers": [
+        "bone",
+        "muscle",
+        "soft",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "limb_skin",
+        "kind": "plain"
+      },
+      "triangles": 12025,
+      "meshes": 91,
+      "size_kb": 251,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "استخوان‌ها و عضلات ران و ساق پا",
+      "description_en": "Bones and muscles of thigh and lower leg"
+    },
+    {
+      "key": "foot",
+      "fa": "مچ و کف پا",
+      "en": "Foot & ankle",
+      "kind": "limb",
+      "file": "models/foot.glb",
+      "aliases": [
+        "مچ پا",
+        "انگشتان پا",
+        "استخوان پا",
+        "پنجه پا",
+        "foot",
+        "feet",
+        "ankle",
+        "toes",
+        "toe",
+        "metatarsal",
+        "heel bone"
+      ],
+      "layers": [
+        "bone",
+        "muscle",
+        "soft",
+        "cartilage"
+      ],
+      "skin_route": {
+        "builder": "sole"
+      },
+      "triangles": 2952,
+      "meshes": 42,
+      "size_kb": 87,
+      "source": {
+        "name": "hpfrei/body-anatomy-3d-viewer",
+        "url": "https://github.com/hpfrei/body-anatomy-3d-viewer",
+        "license": "CC BY-SA 4.0"
+      },
+      "description_fa": "استخوان‌ها و عضلات مچ و کف پا",
+      "description_en": "Bones and muscles of the foot and ankle"
+    },
+    {
+      "key": "heart",
+      "fa": "قلب",
+      "en": "Heart",
+      "kind": "organ",
+      "file": "models/heart.glb",
+      "aliases": [
+        "قلب",
+        "قلبی",
+        "عروق کرونر",
+        "کرونر",
+        "قلب انسان",
+        "heart",
+        "cardiac",
+        "coronary",
+        "cardio"
+      ],
+      "layers": [],
+      "skin_route": null,
+      "triangles": 22562,
+      "meshes": 1,
+      "size_kb": 654,
+      "source": {
+        "name": "yihalem123/Human-Organ3D",
+        "url": "https://github.com/yihalem123/Human-Organ3D",
+        "license": "MIT (repo); model-level licences not stated"
+      },
+      "description_fa": "قلب با رگ‌های اصلی و بافت واقع‌گرایانه",
+      "description_en": "Heart with major vessels and realistic textures"
+    },
+    {
+      "key": "lung",
+      "fa": "ریه",
+      "en": "Lungs",
+      "kind": "organ",
+      "file": "models/lung.glb",
+      "aliases": [
+        "ریه",
+        "ریه‌ها",
+        "ریوی",
+        "تنفس",
+        "نای",
+        "lung",
+        "lungs",
+        "pulmonary",
+        "respiratory",
+        "trachea"
+      ],
+      "layers": [],
+      "skin_route": null,
+      "triangles": 31986,
+      "meshes": 2,
+      "size_kb": 996,
+      "source": {
+        "name": "yihalem123/Human-Organ3D",
+        "url": "https://github.com/yihalem123/Human-Organ3D",
+        "license": "MIT (repo); model-level licences not stated"
+      },
+      "description_fa": "ریه‌ها و نای",
+      "description_en": "Lungs and trachea"
+    },
+    {
+      "key": "liver",
+      "fa": "کبد",
+      "en": "Liver",
+      "kind": "organ",
+      "file": "models/liver.glb",
+      "aliases": [
+        "کبد",
+        "کبدی",
+        "صفرا",
+        "کیسه صفرا",
+        "liver",
+        "hepatic",
+        "gallbladder"
+      ],
+      "layers": [],
+      "skin_route": null,
+      "triangles": 35632,
+      "meshes": 5,
+      "size_kb": 778,
+      "source": {
+        "name": "yihalem123/Human-Organ3D",
+        "url": "https://github.com/yihalem123/Human-Organ3D",
+        "license": "MIT (repo); model-level licences not stated"
+      },
+      "description_fa": "کبد با رگ‌های اصلی",
+      "description_en": "Liver with main vessels"
+    },
+    {
+      "key": "kidney",
+      "fa": "کلیه",
+      "en": "Kidney",
+      "kind": "organ",
+      "file": "models/kidney.glb",
+      "aliases": [
+        "کلیه",
+        "کلیه‌ها",
+        "کلیوی",
+        "سنگ کلیه",
+        "kidney",
+        "kidneys",
+        "renal",
+        "nephro"
+      ],
+      "layers": [],
+      "skin_route": null,
+      "triangles": 29915,
+      "meshes": 12,
+      "size_kb": 545,
+      "source": {
+        "name": "yihalem123/Human-Organ3D",
+        "url": "https://github.com/yihalem123/Human-Organ3D",
+        "license": "MIT (repo); model-level licences not stated"
+      },
+      "description_fa": "کلیه با رگ‌های ورودی/خروجی (مقطع و سطح)",
+      "description_en": "Kidney with renal vessels"
+    },
+    {
+      "key": "stomach",
+      "fa": "معده و دستگاه گوارش",
+      "en": "Stomach & digestive tract",
+      "kind": "organ",
+      "file": "models/stomach.glb",
+      "aliases": [
+        "معده",
+        "روده",
+        "دستگاه گوارش",
+        "گوارش",
+        "مری",
+        "روده بزرگ",
+        "روده کوچک",
+        "stomach",
+        "intestine",
+        "intestines",
+        "gut",
+        "digestive",
+        "gi tract",
+        "colon",
+        "esophagus",
+        "bowel"
+      ],
+      "layers": [],
+      "skin_route": null,
+      "triangles": 23240,
+      "meshes": 1,
+      "size_kb": 958,
+      "source": {
+        "name": "yihalem123/Human-Organ3D",
+        "url": "https://github.com/yihalem123/Human-Organ3D",
+        "license": "MIT (repo); model-level licences not stated"
+      },
+      "description_fa": "مری، معده و روده‌ها",
+      "description_en": "Esophagus, stomach and intestines"
+    },
+    {
+      "key": "tumor",
+      "fa": "تومور / سلول سرطانی",
+      "en": "Tumor / cancer cell",
+      "kind": "organ",
+      "file": "models/tumor.glb",
+      "aliases": [
+        "تومور",
+        "سرطان",
+        "توده",
+        "سلول سرطانی",
+        "بدخیم",
+        "tumor",
+        "tumour",
+        "cancer",
+        "carcinoma",
+        "mass",
+        "cancer cell",
+        "neoplasm"
+      ],
+      "layers": [],
+      "skin_route": null,
+      "triangles": 42444,
+      "meshes": 10,
+      "size_kb": 1162,
+      "source": {
+        "name": "yihalem123/Human-Organ3D",
+        "url": "https://github.com/yihalem123/Human-Organ3D",
+        "license": "MIT (repo); model-level licences not stated"
+      },
+      "description_fa": "تومور در حال تقسیم همراه با عروق تغذیه‌کننده",
+      "description_en": "Dividing tumor with feeding vessels"
+    }
+  ],
+  "procedural": [
+    {
+      "key": "sole",
+      "fa": "کف پا (نمای نزدیک)",
+      "en": "Foot sole (close-up)",
+      "kind": "procedural",
+      "builder": "sole",
+      "intro_model": "foot",
+      "aliases": [
+        "کف پا",
+        "زیر پا",
+        "پاشنه",
+        "پاشنه پا",
+        "نمای نزدیک کف پا",
+        "پای دیابتی",
+        "sole",
+        "plantar",
+        "heel",
+        "foot sole",
+        "diabetic foot"
+      ],
+      "description_fa": "مدل ارگانیک پرجزئیات کف پا با پینه‌ی پاشنه، شیارهای پوستی و انگشتان",
+      "description_en": "Detailed organic foot-sole model with heel callus, skin ridges and toes"
+    },
+    {
+      "key": "skin_layers",
+      "fa": "لایه‌های پوست (مقطع)",
+      "en": "Skin layers (cross-section)",
+      "kind": "procedural",
+      "builder": "skin_layers",
+      "aliases": [
+        "لایه های پوست",
+        "لایه‌های پوست",
+        "مقطع پوست",
+        "اپیدرم",
+        "درم",
+        "هیپودرم",
+        "پوست",
+        "skin layers",
+        "skin",
+        "epidermis",
+        "dermis",
+        "hypodermis",
+        "cross section",
+        "skin cross-section"
+      ],
+      "description_fa": "بلوک برش‌خورده‌ی پوست: اپیدرم، درم، چربی زیرپوستی و عضله؛ عمق زخم در برش دیده می‌شود",
+      "description_en": "Cut-away skin block: epidermis, dermis, subcutaneous fat and muscle; wound depth visible in section"
+    },
+    {
+      "key": "limb_skin",
+      "fa": "پوست اندام",
+      "en": "Limb skin",
+      "kind": "procedural",
+      "builder": "limb_skin",
+      "aliases": [
+        "پوست ساق",
+        "پوست دست",
+        "پوست بازو",
+        "پوست ران",
+        "limb skin",
+        "shin skin",
+        "forearm skin"
+      ],
+      "description_fa": "تکه‌ی خمیده‌ی پوست (ساق/ساعد/پشت دست) با بافت واقعی",
+      "description_en": "Curved skin patch (shin / forearm / back of hand) with realistic texture"
+    },
+    {
+      "key": "brain",
+      "fa": "مغز",
+      "en": "Brain",
+      "kind": "procedural",
+      "builder": "blob",
+      "style": "brain",
+      "aliases": [
+        "مغز",
+        "مغزی",
+        "سکته مغزی",
+        "brain",
+        "cerebral",
+        "stroke",
+        "cerebrum"
+      ],
+      "description_fa": "مغز پرجزئیات رویه‌ای با شیارها و چین‌خوردگی‌ها",
+      "description_en": "Procedural brain with gyri and sulci"
+    },
+    {
+      "key": "spleen",
+      "fa": "طحال",
+      "en": "Spleen",
+      "kind": "procedural",
+      "builder": "blob",
+      "style": "smooth",
+      "aliases": [
+        "طحال",
+        "spleen"
+      ],
+      "description_fa": "اندام نرم و خمیده‌ی رویه‌ای",
+      "description_en": "Procedural smooth organ"
+    },
+    {
+      "key": "pancreas",
+      "fa": "لوزالمعده (پانکراس)",
+      "en": "Pancreas",
+      "kind": "procedural",
+      "builder": "blob",
+      "style": "elongated",
+      "aliases": [
+        "پانکراس",
+        "لوزالمعده",
+        "لوزالمعده (پانکراس)",
+        "pancreas"
+      ],
+      "description_fa": "اندام کشیده‌ی لوبولار رویه‌ای",
+      "description_en": "Procedural elongated lobulated organ"
+    },
+    {
+      "key": "intestine",
+      "fa": "روده (نمای نزدیک)",
+      "en": "Intestine (close-up)",
+      "kind": "procedural",
+      "builder": "blob",
+      "style": "tube",
+      "aliases": [
+        "روده نزدیک",
+        "کولون",
+        "روده‌ی کوچک",
+        "small intestine",
+        "colon close-up"
+      ],
+      "description_fa": "روده‌ی لوله‌ای پیچ‌خورده رویه‌ای",
+      "description_en": "Procedural coiled tubular intestine"
+    }
+  ]
+}
