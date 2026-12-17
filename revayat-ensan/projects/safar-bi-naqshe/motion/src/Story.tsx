@@ -264,6 +264,8 @@ const Star: React.FC<{size: number; color: string; rot?: number; sw?: number; st
   </svg>
 );
 
+const backOut = (x: number) => { const c = 1.70158; const y = x - 1; return 1 + (c + 1) * y * y * y + c * y * y; };
+
 const FinalLine: React.FC<{t: number; line: Line}> = ({t, line}) => {
   const a = line.s - 0.5;
   if (t < a) return null;
@@ -271,8 +273,11 @@ const FinalLine: React.FC<{t: number; line: Line}> = ({t, line}) => {
   const sp = prog(t, a, 3);
   return (
     <div style={{textAlign: 'center', direction: 'rtl', width: '100%'}}>
-      <div style={{display: 'flex', justifyContent: 'center', marginBottom: 26, opacity: p, transform: `scale(${0.6 + 0.4 * p})`}}>
-        <Star size={70} color={TEAL} rot={-90 + 90 * outExpo(sp) + (t - a) * 4} sw={3.5} />
+      <div style={{display: 'flex', justifyContent: 'center', marginBottom: 22, opacity: Math.min(1, p * 1.6), transform: `translateY(${(1 - p) * 18}px) scale(${0.8 + 0.2 * backOut(prog(t, a, 1.1))}) rotate(${(1 - outExpo(sp)) * -8 + Math.sin((t - a) * 1.1) * 1.2}deg)`, transformOrigin: '50% 100%'}}>
+        <Img
+          src={staticFile('tree_logo.png')}
+          style={{height: 128, width: 'auto', clipPath: `inset(${(1 - outExpo(prog(t, a, 1.6))) * 100}% 0 0 0)`, filter: `drop-shadow(0 2px 2px rgba(90,60,30,${0.18 * p}))`}}
+        />
       </div>
       <div style={{fontFamily: 'Kahroba', fontWeight: 800, fontSize: 52, lineHeight: '82px', color: BROWN}}>
         <Words t={t} words={line.words} color={BROWN} rows />
