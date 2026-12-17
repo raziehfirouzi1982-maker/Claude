@@ -14,10 +14,9 @@
 - `identity/sepina-color-guide.pdf` دستورالعمل رنگ (عنوان داخل فایل: «تحویل رنگ راهیار»، ۱۴۰۳)
   - پالت این فایل (راهیار، در اولویت دوم) — اصلی: آبی تیره `#121481`، آبی روشن `#8FA3BC`
   - فرعی: قرمز زرشکی `#800020`، کرم `#FFECBA`
-- `fonts/peyda/` پیدا (Eco: Regular، Bold؛ نسخهٔ اعداد فارسی، بدون لاتین و وب‌فونت)
-- `fonts/morabba/` مربع (Eco: UltraLight، Regular، Bold، Heavy؛ اعداد فارسی و وب‌فونت)
+- پیدا (Eco: Regular، Bold؛ نسخهٔ اعداد فارسی، بدون لاتین و وب‌فونت) و مربع (Eco: UltraLight، Regular، Bold، Heavy؛ اعداد فارسی و وب‌فونت): فونت پولی‌اند و به ریپوی خصوصی `raziehfirouzi1982-maker/claude-private-fonts` در همان مسیر `sepina/fonts/peyda/` و `sepina/fonts/morabba/` منتقل شدند.
 - `fonts/vazirmatn/` وزیرمتن (همهٔ وزن‌ها: ttf، وب‌فونت و variable؛ مجوز OFL)
 - `elements/sepina_github_assets_lite.zip` پک المان‌ها و آبجکت‌های گرافیکی
 - `projects/` هر پروژه یا موشن در پوشه‌ی خودش (اینتروی PR #2 بعد از ادغام به `projects/intro-video/` منتقل می‌شود)
 
-پیدا و مربع فونت تجاری‌اند؛ شرایط استفاده در `docs/` هر فونت است.
+پیدا و مربع فونت تجاری‌اند؛ شرایط استفاده در `docs/` هر فونت در ریپوی خصوصی است. در این ریپوی عمومی کامیت نشوند.
