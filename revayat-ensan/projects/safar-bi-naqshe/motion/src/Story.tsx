@@ -67,7 +67,7 @@ const firstDialogue = (p: Page) => {
       K(L + 0.9, {fx: 190, fy: -10, s: 1.15, rz: -0.5, rx: 8});
     } else if (i === 6) {
       // arrival: linger on the barren valley first
-      K(L + 0.2, {fx: -150, fy: 10, s: 1.12, rz: 0.7, rx: 9});
+      K(L + 0.2, {fx: 10, fy: 10, s: 1.02, rz: 0.7, rx: 9});
       K(L + 2.6, {fx: 120, fy: 0, s: 1.1, rz: -0.4, rx: 8});
     } else {
       K(L + 1.0, {fx: odd ? 230 : 200, fy: odd ? -12 : 8, s: 1.16, rz: odd ? 0.6 : -0.6, rx: 8});
@@ -455,12 +455,14 @@ const FrontCover: React.FC<{t: number}> = ({t}) => {
         </div>
       </div>
       {/* title */}
-      <div style={{position: 'absolute', left: 50, width: 390, top: 140, textAlign: 'center', direction: 'rtl'}}>
+      <div style={{position: 'absolute', left: 50, width: 390, top: 96, textAlign: 'center', direction: 'rtl'}}>
         <Star size={58} color="#f0deb4" sw={3} style={{opacity: 0.9}} />
-        <div style={{fontFamily: 'Kahroba', fontWeight: 900, fontSize: 70, lineHeight: '96px', color: '#f3e4c0', marginTop: 18, textShadow: '0 2px 0 rgba(0,0,0,0.35), 0 -1px 0 rgba(255,255,255,0.15)'}}>
+        <div style={{fontFamily: 'Kahroba', fontWeight: 900, fontSize: 62, lineHeight: '82px', color: '#f3e4c0', marginTop: 10, textShadow: '0 2px 0 rgba(0,0,0,0.35), 0 -1px 0 rgba(255,255,255,0.15)'}}>
           سفری
           <br />
-          بی‌نقشه
+          برای همیشه
+          <br />
+          <span style={{fontSize: 74}}>تاریخ</span>
         </div>
         <div style={{margin: '18px auto 0', width: 150, height: 2, background: 'rgba(240,222,180,0.6)'}} />
         <Img src={staticFile('logo_cream.png')} style={{width: 150, marginTop: 30, opacity: 0.92}} />
