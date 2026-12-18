@@ -1,0 +1,7 @@
+# Client-confidential content (aktischicht): encrypted with git-crypt. Key is NOT in this repo.
+aktischicht/** filter=git-crypt diff=git-crypt
+aktischicht/**/.gitkeep !filter !diff
+_backup/private/** filter=git-crypt diff=git-crypt
+_backup/memory/channels/aktischicht.md filter=git-crypt diff=git-crypt
+_backup/projects/aktischicht.md filter=git-crypt diff=git-crypt
+.gitattributes !filter !diff
