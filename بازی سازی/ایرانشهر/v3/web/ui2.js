@@ -130,15 +130,15 @@ let tree='sci';
 U.acts.rt=p=>{ tree=p[1]; };
 U.acts.rstop=p=>E.stopRes(p[1]);
 U.sheets.res=function(){ const s=S(); const n=E.rSlots(); let h='<div class="card"><div class="row"><b>جایگاه‌های پژوهش</b><span>'+fa(s.rs.length)+' از '+fa(n)+' (حداکثر ۵)</span></div>';
-  for(let k=0;k<n;k++){ const r=s.rs[k]; if(!r){ h+='<div class="rslot empty">جایگاه خالی؛ از درخت‌ها انتخاب کن</div>'; continue; } const T0=E.TECH[r.id]; const pr=(s.rprog[r.id]||0)/T0.c*100;
+  for(let k=0;k<n;k++){ const r=s.rs[k]; if(!r){ h+='<div class="rslot empty">جایگاه خالی؛ از درخت‌ها انتخاب کن</div>'; continue; } const T0=E.TECH[r.id]; const pr=(s.rprog[r.id]||0)/E.tcost(r.id)*100;
     h+='<div class="rslot"><div class="row"><b><img class="ic" src="'+D.techIcon(T0)+'" alt=""> '+T0.n+'</b><span>'+fa(E.resDays(r.id))+' روز</span></div>'+bar(pr,'#3fb7a3')+btn('rstop:'+r.id,'توقف','sm ghost')+'</div>'; }
   h+='<p class="mut">سرعت: '+fa(s.stat.rpd*1.6,2)+' در روز برای هر جایگاه. دانشگاه، پژوهش‌های علمی و جاسوسی فناوری سریع‌ترش می‌کنند. ذخیرهٔ امتیاز: '+fa(s.rp)+'.</p></div>';
   h+='<div class="seg scroll">'+D.TREES.map(t=>'<button class="'+(tree===t.id?'on':'')+'" data-act="rt:'+t.id+'" style="'+(tree===t.id?'background:'+t.c+';border-color:'+t.c:'')+'"><img class="ic" src="'+t.ic+'" alt="">'+t.n+'</button>').join('')+'</div>';
   const list=D.TECH.filter(t=>t.t===tree).sort((a,b)=>(a.r||0)-(b.r||0)); let lastR=-1;
   list.forEach(t=>{ if((t.r||0)!==lastR){ lastR=t.r||0; h+='<div class="tier">ردهٔ '+fa(lastR+1)+'</div>'; }
     const done=s.techs[t.id], act=s.rs.some(r=>r.id===t.id), err=done||act?null:E.canStart(t.id);
-    const days=Math.ceil(t.c/Math.max(0.05,s.stat.rpd*1.6));
-    h+='<div class="card tech '+(done?'done':act?'act':err?'lock':'')+'"><img class="tic" src="'+D.techIcon(t)+'" alt=""><div class="row"><b>'+t.n+'</b><span>'+(done?'✓ انجام شد':act?'در جریان':'≈'+fa(days)+' روز')+'</span></div><div class="mut">'+t.d+'</div>'+
+    const days=Math.ceil(E.tcost(t.id)/Math.max(0.05,s.stat.rpd*1.6)); const dsc=Math.round((1-E.techDisc(t.id))*100);
+    h+='<div class="card tech '+(done?'done':act?'act':err?'lock':'')+'"><img class="tic" src="'+D.techIcon(t)+'" alt=""><div class="row"><b>'+t.n+'</b><span>'+(done?'✓ انجام شد':act?'در جریان':'≈'+fa(days)+' روز'+(dsc>0?' <em class="dsc">'+fa(dsc)+'٪ آسان‌تر</em>':''))+'</span></div><div class="mut">'+t.d+'</div>'+
       (done||act?'':btn('res:'+t.id, err||'شروع پژوهش', err?'ghost':'', !!err))+'</div>'; });
   return ['پژوهش و فناوری', h]; };
 
@@ -176,13 +176,17 @@ U.sheets.eco=function(){ const s=S(), st=s.stat; let h='<div class="card"><div c
   const y=E.jdate()[0]; const ref=D.BUDGET_REF[y];
   h+='<div class="card"><div class="row"><b>بودجه و پول</b><span>سال '+fa(y)+'</span></div>'+row('هزینهٔ سالانهٔ دولت', E.bigT(E.toT(st.spend*365)))+row('درآمد سالانه', E.bigT(E.toT(st.inc*365)))+(ref?row('بودجهٔ کل رسمی (تقریبی)', E.bigT(ref)):'')+
     row('نقدینگی', E.bigT(s.liq))+row('رشد نقدینگی ۱۲ ماه', fa(E.liqG()*100)+'٪')+row('تورم', fa(s.infl*100)+'٪')+row('دلار', fa(s.rate)+' تومان')+row('پول چاپ‌شده تاکنون', E.bigT(s.printed||0))+
-    '<div class="mut">چاپ پول خزانه را پر می‌کند ولی نقدینگی را بالا می‌برد و چند ماه بعد تورم و دلار را بالا می‌کشد.</div><div class="btns">'+btn('print:0.02','چاپ ۲٪ بودجه','sm')+btn('print:0.06','چاپ ۶٪ بودجه','sm danger')+'</div></div>';
+    '<div class="mut">چاپ پول خزانه را پر می‌کند ولی نقدینگی را بالا می‌برد و چند ماه بعد تورم و دلار را بالا می‌کشد.</div><div class="btns">'+btn('print:0.02','چاپ ۲٪ بودجه','sm')+btn('print:0.06','چاپ ۶٪ بودجه','sm danger')+'</div></div>'+
+    '<div class="card"><div class="row"><b>مهار تورم و نقدینگی</b><span>'+(E.monMul()<1?'سیاست انقباضی فعال':'')+'</span></div>'+
+    Object.keys(D.MON_ACTS).map(k=>{ const A=D.MON_ACTS[k], on=s.monT&&s.monT[k]>s.day; return '<div class="mut">'+A.d+(on?' <b>در جریان: '+fa(s.monT[k]-s.day)+' روز</b>':'')+'</div>'+btn('mon:'+k,A.n+' ('+fa(A.pp)+' قدرت)','sm',!!on); }).join('')+
+    ((s.bonds||[]).length?'<div class="mut">اوراق در انتظار بازپرداخت: '+E.bigT(E.toT(s.bonds.reduce((a,b)=>a+b.m,0)))+'</div>':'')+'</div>';
   return ['اقتصاد', h+U.base.eco()[1]]; };
 
 /* ───────── رصد و اطلاعات ───────── */
 let intSeg='org', agF='dom';
 U.acts.intseg=p=>{ intSeg=p[1]; };
 U.acts.iup=()=>E.intelUp();
+U.acts.mon=p=>{ const e=E.monAct(p[1]); if(!e) U.toast(D.MON_ACTS[p[1]].n+' اجرا شد'); return e; };
 U.acts.agf=p=>{ agF=p[1]; };
 U.acts.hire=p=>E.hire(p[1], p[2]||null);
 U.acts.fire=p=>E.fireAg(+p[1]);

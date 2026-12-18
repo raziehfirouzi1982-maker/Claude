@@ -146,6 +146,26 @@ E.oilAction = function(k){ const A=D.OIL_ACTS[k]; if(S.oilAct) return 'اقدا�
 /* ───────── پول، نقدینگی، چاپ پول ───────── */
 E.printMoney = function(pct){ if(S.pp<10) return 'قدرت سیاسی کافی نیست (۱۰)'; const m=S.baseSpend*365*pct; S.pp-=10;
   S.cash+=m; const t=toT(m); S.liq+=t; S.printed+=t; log('چاپ پول: '+E.bigT(t)+' به خزانه آمد؛ نقدینگی و تورم بالا می‌رود','eco'); E.recalc(); return null; };
+/* ابزارهای مهار تورم و نقدینگی */
+D.MON_ACTS = {
+  rate:  {n:'افزایش نرخ بهرهٔ بانکی', d:'۶ ماه رشد نقدینگی نصف می‌شود؛ تولید و رضایت کمی پایین می‌آید.', pp:15, days:180},
+  bond:  {n:'فروش اوراق بدهی', d:'۳٪ نقدینگی جمع می‌شود و پولش به خزانه می‌آید؛ ۱۲ ماه بعد با سود ۳۰٪ بازپرداخت می‌شود.', pp:10},
+  cut:   {n:'انضباط بودجه (کاهش هزینه‌ها)', d:'هزینهٔ دولت ۵٪ کم و انتظار تورمی پایین می‌آید؛ رضایت ۱ واحد کم می‌شود.', pp:10},
+  fx:    {n:'عرضهٔ ارز و طلا از ذخایر', d:'دلار ۶٪ ارزان و نقدینگی ۱.۵٪ جمع می‌شود؛ معادل ۳٪ بودجه از خزانه خرج می‌شود.', pp:10},
+  reqr:  {n:'افزایش نرخ ذخیرهٔ قانونی بانک‌ها', d:'۳ ماه رشد نقدینگی یک‌سوم کم می‌شود؛ وام کمتر و رشد تولید کندتر.', pp:8, days:90}
+};
+E.monAct = function(k){ const A=D.MON_ACTS[k]; if(!A) return 'نامعتبر'; if(S.pp<A.pp) return 'قدرت سیاسی کافی نیست ('+fa(A.pp)+')';
+  S.monT=S.monT||{}; if(A.days && S.monT[k]>S.day) return 'این سیاست هنوز در جریان است ('+fa(S.monT[k]-S.day)+' روز)';
+  const yb=S.baseSpend*365;
+  if(k==='fx' && S.cash<yb*0.03) return 'خزانه برای عرضهٔ ارز کافی نیست';
+  S.pp-=A.pp;
+  if(A.days) S.monT[k]=S.day+A.days;
+  if(k==='rate'){ S.satAdj-=0.8; }
+  if(k==='bond'){ const t=S.liq*0.03; S.liq-=t; const m=yb*0.02; S.cash+=m; (S.bonds=S.bonds||[]).push({due:S.day+365, m:m*1.3}); }
+  if(k==='cut'){ S.baseSpend*=0.95; S.satAdj-=1; S.infl=Math.max(0.01,S.infl-0.01); }
+  if(k==='fx'){ S.cash-=yb*0.03; S.rate*=0.94; S.liq*=0.985; }
+  log('سیاست پولی: '+A.n,'eco'); E.recalc(); return null; };
+E.monMul = ()=>{ const T=S.monT||{}; let m=1; if(T.rate>S.day) m*=0.5; if(T.reqr>S.day) m*=0.67; return m; };
 E.liqG = ()=>{ const h=S.liqH||[S.liq]; return S.liq/h[0]-1; };
 
 /* ───────── بهانهٔ جنگ ───────── */
@@ -177,7 +197,11 @@ E.canStart = function(id){ const T=E.TECH[id]; if(!T) return 'نامعتبر'; i
   return null; };
 E.startRes = function(id){ const e=E.canStart(id); if(e) return e; S.rs.push({id}); return null; };
 E.stopRes = function(id){ S.rs=S.rs.filter(r=>r.id!==id); return null; };
-E.resDays = id=>{ const T=E.TECH[id]; const left=T.c-(S.rprog[id]||0); return Math.ceil(left/Math.max(0.05,resRate())); };
+/* هرچه سال بازی از زمان پیدایش یک فناوری بگذرد، دسترسی به آن آسان‌تر و ارزان‌تر می‌شود */
+E.techYear = T=> T.y || (1345 + (T.r||0)*6);
+E.techDisc = id=>{ const T=E.TECH[id]; const yrs=E.jdate()[0]-E.techYear(T); return Math.max(0.45, Math.min(1, 1-0.025*Math.max(0,yrs))); };
+E.tcost = id=>Math.round(E.TECH[id].c*E.techDisc(id));
+E.resDays = id=>{ const T=E.TECH[id]; const left=E.tcost(id)-(S.rprog[id]||0); return Math.ceil(left/Math.max(0.05,resRate())); };
 function resRate(){ return (S.stat.rpd||0.3)*1.6; }
 function finishTech(id){ const T=E.TECH[id]; S.techs[id]=1; delete S.rprog[id]; S.rs=S.rs.filter(r=>r.id!==id);
   if(T.fx) _.relSpec(groupFx(T.fx)); if(T.us) S.usT=clamp(S.usT+T.us,0,100); if(T.sanc) S.sanc=clamp(S.sanc+T.sanc,0,3);
@@ -365,7 +389,7 @@ E.fxExt = function(k,a){
 E.hooks.day.push(()=>{ S=E.S();
   // پژوهش
   S.rp=Math.max(0,S.rp-(S.stat.rpd||0));
-  const rate=resRate(); S.rs.slice().forEach(r=>{ const bonus=Math.min(S.rp, rate*0.6); S.rp-=bonus; S.rprog[r.id]=(S.rprog[r.id]||0)+rate+bonus; if(S.rprog[r.id]>=E.TECH[r.id].c) finishTech(r.id); });
+  const rate=resRate(); S.rs.slice().forEach(r=>{ const bonus=Math.min(S.rp, rate*0.6); S.rp-=bonus; S.rprog[r.id]=(S.rprog[r.id]||0)+rate+bonus; if(S.rprog[r.id]>=E.tcost(r.id)) finishTech(r.id); });
   // سیاست
   if(S.pol.cur){ S.pol.cur.p++; if(S.pol.cur.p>=E.POL[S.pol.cur.id].d) finishPol(S.pol.cur.id); }
   // تولید ادوات
@@ -385,7 +409,8 @@ E.hooks.day.push(()=>{ S=E.S();
 });
 E.hooks.month.push(()=>{ S=E.S();
   // نقدینگی
-  const base=D.ERAS[S.era].eco.infl; S.liq*=1+(base*0.9+0.08)/12;
+  const base=D.ERAS[S.era].eco.infl; S.liq*=1+(base*0.9+0.08)/12*E.monMul();
+  (S.bonds||[]).forEach(b=>{ if(b.due<=S.day && !b.paid){ b.paid=1; S.cash-=b.m; log('بازپرداخت اوراق: '+E.bigT(toT(b.m)),'eco'); } }); if(S.bonds) S.bonds=S.bonds.filter(b=>!b.paid);
   if(S.stat.net<0 && S.cash<0) S.liq+=toT(-S.stat.net*30)*0.6;
   S.liqH=(S.liqH||[]).concat([S.liq]); if(S.liqH.length>13) S.liqH.shift();
   const extra=clamp((E.liqG()-(base+0.08))*0.5,-0.12,0.5); S.infl=clamp(S.infl+extra,0.01,0.95); S.rate*=1+Math.max(0,extra)/12*0.85;

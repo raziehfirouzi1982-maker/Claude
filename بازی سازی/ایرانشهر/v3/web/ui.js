@@ -92,8 +92,8 @@ function drawLabels(){
 
 /* ───── یگان‌ها روی نقشه ───── */
 let tokens=[];
-function stacks(){ const m={}; S.U.forEach(u=>{ if(u.k!=='div' && mode!==3 && mode!==4) return; if(u.sz!=null) return; const key=u.r+'|'+u.o+'|'+u.k; (m[key]=m[key]||{r:u.r,o:u.o,k:u.k,u:[]}).u.push(u); }); return Object.values(m); }
-function drawUnits(){ tokens=[]; if(mode!==3 && mode!==4) return;
+function stacks(){ const m={}; S.U.forEach(u=>{ if(u.k!=='div' && mode!==3 && mode!==4) return; if(u.sz!=null) return; if(UI.isMoving && UI.isMoving(u)) return; const key=u.r+'|'+u.o+'|'+u.k; (m[key]=m[key]||{r:u.r,o:u.o,k:u.k,u:[]}).u.push(u); }); return Object.values(m); }
+function drawUnits(){ tokens=[]; if(mode===2) return;
   const st=stacks(); const per={};
   for(const s of st){ const vis = s.o==='IRN' || s.o==='REB' || s.o==='ISIS' || ((E.enemy(s.o) || (cam.z>3 && s.k==='div')) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue;
     const r=REG[s.r]; const n=(per[s.r]=(per[s.r]||0)+1)-1; let [sx,sy]=toS(r.lx,r.ly); sx += (n%3-1)*26; sy += 16+Math.floor(n/3)*22;
@@ -126,10 +126,10 @@ function drawUnits(){ tokens=[]; if(mode!==3 && mode!==4) return;
       if(!s.enemy) tokens.push({x0,y0,w,h,s,key:s.key}); }); }
   // مسیر لشکرهای من
   ctx.setLineDash([5,4]); ctx.lineWidth=1.6;
-  S.U.forEach(u=>{ if(u.o!=='IRN'||!u.path.length) return; ctx.strokeStyle= u.atk>=0?'#ff6b5a':'#ffe08a'; ctx.beginPath(); let [x,y]=toS(REG[u.r].lx,REG[u.r].ly); ctx.moveTo(x,y); u.path.forEach(j=>{ const [a,b]=toS(REG[j].lx,REG[j].ly); ctx.lineTo(a,b); }); ctx.stroke(); });
+  if(!UI.drawPaths) S.U.forEach(u=>{ if(u.o!=='IRN'||!u.path.length) return; ctx.strokeStyle= u.atk>=0?'#ff6b5a':'#ffe08a'; ctx.beginPath(); let [x,y]=toS(REG[u.r].lx,REG[u.r].ly); ctx.moveTo(x,y); u.path.forEach(j=>{ const [a,b]=toS(REG[j].lx,REG[j].ly); ctx.lineTo(a,b); }); ctx.stroke(); });
   ctx.setLineDash([]);
   // نبرد
-  S.R.forEach((x,i)=>{ if(x._bat>0){ const [sx,sy]=toS(REG[i].lx,REG[i].ly); ctx.font='16px sans-serif'; ctx.fillText('💥',sx+20,sy-8); } });
+  if(!UI.drawPaths) S.R.forEach((x,i)=>{ if(x._bat>0){ const [sx,sy]=toS(REG[i].lx,REG[i].ly); ctx.font='16px sans-serif'; ctx.fillText('💥',sx+20,sy-8); } });
 }
 function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 
@@ -194,6 +194,7 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); const m=toW(e.offsetX,e.off
 function regionAt(sx,sy){ const [wx,wy]=toW(sx,sy); for(let i=0;i<NR;i++){ const b=REG[i].bb; if(wx<b[0]||wx>b[2]||wy<b[1]||wy>b[3]) continue; if(ctx.isPointInPath(RP[i],wx,wy)) return i; } return -1; }
 function tap(sx,sy){
   // ابتدا ژتون یگان
+  for(const t of (UI.mvTokens||[])){ if(sx>=t.x0-6&&sx<=t.x0+t.w+6&&sy>=t.y0-6&&sy<=t.y0+t.h+6){ selectStack(t.s); return; } }
   for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
   ctx.setTransform(1,0,0,1,0,0);
   const i=regionAt(sx,sy);
@@ -219,7 +220,7 @@ function orderSel(i){
 function clearSel(){ sel=null; $('#selbar').hidden=true; dirty=true; }
 function showSelBar(){ const n=sel.units.length; const nm = sel.k==='div'?'لشکر':sel.k==='sq'?'اسکادران':'ناوگروه';
   $('#selbar').hidden=false;
-  $('#selbar .t').textContent = fa(n)+' '+nm+' در '+(sel.r!=null?REG[sel.r].n:D.SEA.n[sel.sz])+' انتخاب شد. '+(sel.k==='div'?'مقصد را روی نقشه لمس کن.':sel.k==='nv'?'دریا را لمس کن تا برود، یا بندر خودی را برای پهلو گرفتن.':'پایگاه تازه را لمس کن یا مأموریت بده.');
+  $('#selbar .t').textContent = fa(n)+' '+nm+' در '+(sel.r!=null?REG[sel.r].n:D.SEA.n[sel.sz])+' انتخاب شد. '+(sel.k==='div'?'قدرت '+fa(sel.units.reduce((a,u)=>a+u.str,0)/n)+'٪ · روحیه '+fa(sel.units.reduce((a,u)=>a+u.org,0)/n)+'٪. مقصد را لمس کن؛ منطقهٔ قرمز یعنی حمله.':sel.k==='nv'?'دریا را لمس کن تا برود، یا بندر خودی را برای پهلو گرفتن.':'پایگاه تازه را لمس کن یا مأموریت بده.');
   $('#selbar .half').hidden = !(sel.k==='div' && n>1);
   $('#selbar .mis').hidden = sel.k==='div';
 }
@@ -502,7 +503,7 @@ const ERA_INFO=[['e57','داستانی ۱۳۵۷','از ۳ اسفند ۱۳۵۷: �
   ['free','حالت آزاد ۱۴۰۵','از ۲۴ فروردین ۱۴۰۵، پس از جنگ و آتش‌بس و مذاکرهٔ اسلام‌آباد: رهبری تازه، محاصرهٔ دریایی، تفاهم‌نامه و بعد رویدادهای تصادفی']];
 function showStart(){ pause(true); const sv=loadSaved();
   $('#start .eras').innerHTML = (sv?'<button class="era cont" data-era="load"><b>ادامهٔ بازی ذخیره‌شده</b><span>'+(ERA_INFO.find(e=>e[0]===sv.era)||['','',''])[1]+' · روز '+fa(sv.day)+'</span></button>':'') +
-    ERA_INFO.map(e=>'<button class="era" data-era="'+e[0]+'"><b>'+e[1]+'</b><span>'+e[2]+'</span></button>').join('');
+    ERA_INFO.map(e=>'<button class="era pic" data-era="'+e[0]+'" style="background-image:linear-gradient(90deg,#070d1400 0%,#070d14cc 45%,#070d14f5 100%),url(ic/m_'+e[0]+'.webp)"><b>'+e[1]+'</b><span>'+e[2]+'</span></button>').join('');
   $('#start').hidden=false; }
 $('#start').addEventListener('click',e=>{ const b=e.target.closest('[data-era]'); if(!b) return; const era=b.dataset.era;
   if(era==='load'){ const sv=loadSaved(); if(sv){ boot(sv); return; } }
@@ -517,7 +518,7 @@ resize();
 /* بارگذاری مجدد داغ و آزمون */
 if(/[?&]debug=1/.test(location.search)) window.__game={E, boot, setMode, act, focusIran, centerOn, tap, regionAt, selectStack, openRegion, openSheet:(k)=>openSheet(k,UI.sheets['tab_'+k]||{gov:shGov,eco:shEco,mil:shMil,dip:shDip,res:shRes,log:shLog}[k]), closeSheet,
   run(days){ for(let d=0;d<days;d++){ if(E.pendingEvent){ E.chooseEvent(0); } E.tick(); } mapChanged(); topbar(); dirty=true; }, draw:()=>{ dirty=true; draw(); }, get S(){ return S; }, cam, pause, showEvent };
-Object.assign(UI,{openSheet, renderSheet, closeSheet, btn, bar, row, T, toast, ctx, cam, toS, toW, getS:()=>S, setDirty:()=>{dirty=true}, mapChanged, topbar, getMode:()=>mode, setMode, centerOn, satColor, ST_COL, ST_NAME, roundRect, startTarget, endTarget, showEvent, pause, sheetKey:()=>sheetKey, act, openRegion, tagColor, IRC, REG, effText, base:{gov:shGov0, eco:shEco0, mil:shMil0, dip:shDip0, res:shRes0, country:shCountry0, region:shRegion0}, isPaused:()=>paused});
+Object.assign(UI,{vw:()=>[VW,VH,DPR], RP:()=>RP, sel:()=>sel, dayFrac:()=>paused?0:Math.min(1,(performance.now()-(loop.t||0))/SPD[speed]), isPaused2:()=>paused, showSelBar:()=>showSelBar(), openSheet, renderSheet, closeSheet, btn, bar, row, T, toast, ctx, cam, toS, toW, getS:()=>S, setDirty:()=>{dirty=true}, mapChanged, topbar, getMode:()=>mode, setMode, centerOn, satColor, ST_COL, ST_NAME, roundRect, startTarget, endTarget, showEvent, pause, sheetKey:()=>sheetKey, act, openRegion, tagColor, IRC, REG, effText, base:{gov:shGov0, eco:shEco0, mil:shMil0, dip:shDip0, res:shRes0, country:shCountry0, region:shRegion0}, isPaused:()=>paused});
 window.claude?.hot?.snapshot?.(()=>S? {S:E.save(), mode, cam:{...cam}} : null);
 function start(data){ if(data && data.S){ boot(data.S); Object.assign(cam,data.cam||{}); setMode(data.mode||1); clampCam(); } else showStart(); requestAnimationFrame(loop); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
