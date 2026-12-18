@@ -1,6 +1,6 @@
 # نانو نارین طب
 
-برند مراقبت از زخم: اسپری Exidal، پچ NanoEx، پودر NanoExpo.
+برند مراقبت از زخم: اسپری Exidal، پچ کلاژن، پودر NanoExpo.
 
 - `logo/nanonarinteb-logo.png` لوگوی اصلی
 - `fonts/vazirmatn/` وزیرمتن، `fonts/poppins/` پاپینز برای متن لاتین
