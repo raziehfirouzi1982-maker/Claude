@@ -271,8 +271,8 @@ function shGov0(){ const era=S.era; let h='';
   for(const s of D.SLOTS){ let name=S.cab[s.id]; let label=s.n;
     if(s.id==='head') label=D.HEADNAME[era]; if(s.id==='oil' && D.OILNAME[era]) label=D.OILNAME[era]; else if(s.id==='oil') label='وزیر نفت'; if(s.id==='army') label=D.ARMYNAME[era];
     const tr=name? D.TRAITS[S.cabTr[name]] : null;
-    h+='<div class="off"><div><small>'+label+'</small><b>'+(name||'— خالی —')+'</b>'+(tr?'<em>'+tr.n+': '+tr.d+'</em>':'')+'</div>'+(s.fixed?'':btn('cab:'+s.id,'تغییر','sm'))+'</div>';
-    if(s.id==='head' && S.cab.pres){ const t2=D.TRAITS[S.cabTr[S.cab.pres]]; h+='<div class="off"><div><small>رئیس‌جمهور</small><b>'+S.cab.pres+'</b>'+(t2?'<em>'+t2.n+'</em>':'')+'</div></div>'; }
+    h+='<div class="off">'+(name&&UI.face?UI.face(name,40):'')+'<div style="flex:1"><small>'+label+'</small><b>'+(name||'— خالی —')+'</b>'+(tr?'<em>'+tr.n+': '+tr.d+'</em>':'')+'</div>'+(s.fixed?'':btn('cab:'+s.id,'تغییر','sm'))+'</div>';
+    if(s.id==='head' && S.cab.pres){ const t2=D.TRAITS[S.cabTr[S.cab.pres]]; h+='<div class="off">'+(UI.face?UI.face(S.cab.pres,40):'')+'<div style="flex:1"><small>رئیس‌جمهور</small><b>'+S.cab.pres+'</b>'+(t2?'<em>'+t2.n+'</em>':'')+'</div></div>'; }
   }
   h+='</div><h3>قوانین</h3>';
   for(const l in D.LAWS){ const L=D.LAWS[l]; h+='<div class="card"><b>'+L.n+'</b><div class="seg">'+L.o.map((o,k)=>'<button class="'+(S.laws[l]===k?'on':'')+'" data-act="law:'+l+':'+k+'">'+o.n+'</button>').join('')+'</div><p class="mut">'+lawDesc(L.o[S.laws[l]])+' · تغییر قانون ۴۰ قدرت سیاسی</p></div>'; }
@@ -284,7 +284,7 @@ function shGov0(){ const era=S.era; let h='';
 function lawDesc(o){ const p=[]; if(o.mp) p.push('نیروی انسانی ×'+fa(o.mp,1)); if(o.sat) p.push('رضایت '+(o.sat>0?'+':'')+fa(o.sat)); if(o.sup) p.push('حامیان '+(o.sup>0?'+':'')+fa(o.sup)); if(o.spend) p.push('هزینه '+(o.spend>0?'+':'')+fa(o.spend*100)+'٪'); if(o.tax) p.push('درآمد مالیات '+(o.tax>0?'+':'')+fa(o.tax*100)+'٪'); if(o.eqp) p.push('تولید جنگ‌افزار '+fa(o.eqp*100)+'٪'); return p.join('، ')||'بدون اثر ویژه'; }
 function shCab(slot){ const pool=(D.POOL[S.era]||{})[slot]||[]; const cur=S.cab[slot];
   let h='<p class="mut">نام‌ها افراد واقعی‌اند که در این دوره یا نزدیک آن چنین سمتی داشته‌اند. ویژگی‌ها فقط اثر بازی است، نه داوری دربارهٔ آن‌ها. انتصاب ۳۰ و برکناری ۱۵ قدرت سیاسی.</p><div class="card">';
-  pool.forEach(n=>{ h+='<div class="off"><div><b>'+n+'</b></div>'+(n===cur?'<span class="pill">در سمت</span>':btn('appoint:'+slot+':'+n,'انتصاب','sm'))+'</div>'; });
+  pool.forEach(n=>{ h+='<div class="off">'+(UI.face?UI.face(n,40):'')+'<div style="flex:1"><b>'+n+'</b></div>'+(n===cur?'<span class="pill">در سمت</span>':btn('appoint:'+slot+':'+n,'انتصاب','sm'))+'</div>'; });
   h+='</div>'+(cur?btn('dismiss:'+slot,'برکناری '+cur,'warn'):'');
   return ['انتخاب مسئول', h]; }
 

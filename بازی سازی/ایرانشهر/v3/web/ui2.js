@@ -73,7 +73,7 @@ U.drawHooks.push(function(c){ const t=now(); const s=S(); if(!s) return; const Z
 /* ───────── چهره‌ها ───────── */
 function hash(s){ let h=0; for(const ch of s) h=(h*31+ch.charCodeAt(0))|0; return Math.abs(h); }
 function face(name, sz, ring){ sz=sz||46; const src=D.FACES[name];
-  if(src) return '<img class="face" src="'+esc(src)+'" alt="'+esc(name)+'" style="width:'+sz+'px;height:'+sz+'px">';
+  if(src) return '<img class="face" loading="lazy" src="'+esc(src)+'" alt="'+esc(name)+'" style="width:'+sz+'px;height:'+sz+'px;object-position:50% 20%;'+(ring?'box-shadow:0 0 0 2px '+ring:'')+'">';
   const h=hash(name)%360; const parts=name.replace(/^(سید|سرلشکر|سرتیپ|دریادار|امیر|سردار|شاه|سپهبد|ژنرال)\s+/,'').split(/\s+/); const ini=(parts[0]||'')[0]+'‌'+((parts[1]||'')[0]||'');
   return '<span class="face ph" style="width:'+sz+'px;height:'+sz+'px;background:linear-gradient(160deg,hsl('+h+',35%,38%),hsl('+((h+40)%360)+',40%,18%));'+(ring?'box-shadow:0 0 0 2px '+ring:'')+'">'+
     '<svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="7.5" fill="rgba(255,255,255,.22)"/><path d="M5 40c1-10 7-14 15-14s14 4 15 14z" fill="rgba(255,255,255,.18)"/></svg><b>'+esc(ini)+'</b></span>'; }
