@@ -2,6 +2,9 @@
 
 فقط فهرست حافظه‌شان از اینجا خواندنی بود؛ متن کامل هر فایل داخل همان پروژه است.
 
+## aktischicht
+- جزئیات رمزشده در `_backup/private/client-notes.md`.
+
 ## گروه سپینا
 - ریپو: raziehfirouzi1982-maker/claude؛ پاسخ فارسی؛ موشن: کوتاه، خلاق، Vazirmatn راست‌به‌چپ، انیمیشن کلمه‌به‌کلمه.
 - sepina-brand: لوگو، رنگ‌ها، فونت‌ها (جزئیات در sepina/README.md)

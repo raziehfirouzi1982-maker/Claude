@@ -7,11 +7,17 @@
 - Edge: beyond infection control, focuses on tissue-repair quality and reducing chronic-inflammation damage.
 - Sizes: 30cc, 60cc, 100cc.
 
+## Partner collagen patch
+- Details encrypted in `_backup/private/client-notes.md`.
+
 ## NanoExpo powder (پودر نانو اکسپو)
+- Bioactive micro-scaffolds; also controls microbial load and exudate.
 - Benefits: faster repair, fast absorption, antibacterial + anti-biofilm, less exudate and odor, more collagen/less scar, cervical wounds and recurrent gynecologic infections, usable on bone and tendon, heavy exudate, keeps moisture, angiogenic, inflammation-modulating, fewer dressing changes.
 - Edge: alginate-free (deep wounds incl. bone/tendon); a thin layer is enough. Sizes 0.5 g and 1 g.
 
 ## Usage guide
+- Low–moderate exudate → partner patch; moderate–heavy → NanoExpo powder. Both for diabetic foot, pressure, burn, vascular, traumatic and surgical wounds after fixing the underlying cause.
 - Patch: wounds stuck in inflammation and final epithelialization; powder: deep, tunneling, heavily exuding wounds.
 - Patch: cut to size, moisten in bed with saline or Exidal spray, or on secondary dressing; with notable exudate slit it or apply in pieces.
 - Secondary dressing per clinician; petrolatum gauze not recommended.
+- Infection: colonization → cleansing, frequent changes, antiseptic like Exidal; critical colonization → plus systemic antibiotics; infected tissue → plus repeated debridement. The partner patch can be used alongside, at clinician's discretion.
