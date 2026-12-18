@@ -4,7 +4,7 @@ const E=window.ENG, D=window.GD, M=window.MAPDATA;
 const $=s=>document.querySelector(s);
 const fa=E.fa, NR=M.r.length, REG=E.REG;
 let S=null;
-const UI = window.UI = {sheets:{}, acts:{}, drawHooks:[], anim:()=>false};
+const UI = window.UI = {sheets:{}, acts:{}, drawHooks:[], anim:()=>false, redraw:()=>{ try{ dirty=true; }catch(e){} }};
 
 /* ───── هندسهٔ نقشه ───── */
 const ARC = M.arcs.map(a=>{ const out=new Float32Array(a.length); let x=0,y=0; for(let i=0;i<a.length;i+=2){ x+=a[i]; y+=a[i+1]; out[i]=x/2; out[i+1]=y/2; } return out; });
@@ -100,12 +100,12 @@ function drawUnits(){ tokens=[]; if(mode!==3 && mode!==4) return;
     if(sx<-20||sx>VW+20||sy<-20||sy>VH+20) continue;
     const mine=s.o==='IRN'; const col = mine? IRC : E.enemy(s.o)||s.o==='REB'||s.o==='ISIS'? '#d23b3b' : E.status(s.o)==='ally'? '#2f7fe0':'#8a8f98';
     const ico = s.k==='div'?'⚔':s.k==='sq'?'✈':'⚓';
-    const w=44,h=22; const x0=sx-w/2,y0=sy-h/2;
+    const w=50,h=26; const x0=sx-w/2,y0=sy-h/2;
     ctx.fillStyle='rgba(12,16,22,.88)'; roundRect(x0,y0,w,h,5); ctx.fill();
     ctx.lineWidth = sel && sel.key===(s.r+'|'+s.o+'|'+s.k)? 2.5 : 1.2; ctx.strokeStyle= sel && sel.key===(s.r+'|'+s.o+'|'+s.k)? '#fff' : col; ctx.stroke();
     const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length, org=s.u.reduce((a,u)=>a+u.org,0)/s.u.length;
     ctx.fillStyle=col; ctx.fillRect(x0+2,y0+h-4,(w-4)*str/100,2); ctx.fillStyle='#7fd0ff'; ctx.fillRect(x0+2,y0+h-2,(w-4)*org/100,1.5);
-    ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; if(UI.drawIcon){ UI.drawIcon(ctx,s.k,sx-9,sy-1,col,mine); ctx.fillStyle='#fff'; ctx.fillText(fa(s.u.length),sx+11,sy-1); } else ctx.fillText(ico+' '+fa(s.u.length),sx,sy-1);
+    ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; if(UI.drawIcon){ UI.drawIcon(ctx,s.k,sx-10,sy-1,col,mine); ctx.fillStyle='#fff'; ctx.fillText(fa(s.u.length),sx+11,sy-1); } else ctx.fillText(ico+' '+fa(s.u.length),sx,sy-1);
     tokens.push({x0,y0,w,h,s,key:s.r+'|'+s.o+'|'+s.k});
   }
   // ناوگروه‌ها روی دریا
@@ -117,11 +117,11 @@ function drawUnits(){ tokens=[]; if(mode!==3 && mode!==4) return;
     S.U.forEach(u=>{ if(u.k!=='nv'||u.o!=='IRN'||u.sz==null||!(u.sp&&u.sp.length)) return; ctx.beginPath(); let [x,y]=toS(...pos(u)); ctx.moveTo(x,y); u.sp.forEach(z=>{ const [a,b]=toS(SE.lab[z][0],SE.lab[z][1]); ctx.lineTo(a,b); }); if(u.dockAt!=null){ const [a,b]=toS(REG[u.dockAt].lx,REG[u.dockAt].ly); ctx.lineTo(a,b); } ctx.stroke(); });
     ctx.setLineDash([]);
     list.forEach(s=>{ let [sx,sy]=toS(s.p[0],s.p[1]); sy+=6; if(sx<-30||sx>VW+30||sy<-30||sy>VH+30) return;
-      const col=s.enemy?'#d23b3b':IRC, w=44,h=22,x0=sx-w/2,y0=sy-h/2; const on=sel&&sel.key===s.key;
+      const col=s.enemy?'#d23b3b':IRC, w=50,h=26,x0=sx-w/2,y0=sy-h/2; const on=sel&&sel.key===s.key;
       ctx.fillStyle='rgba(8,22,38,.92)'; roundRect(x0,y0,w,h,11); ctx.fill(); ctx.lineWidth=on?2.5:1.4; ctx.strokeStyle=on?'#fff':col; ctx.stroke();
       const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length; ctx.fillStyle=col; ctx.fillRect(x0+5,y0+h-4,(w-10)*str/100,2);
       ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      if(UI.drawIcon){ UI.drawIcon(ctx,'nv',sx-9,sy-1,col,!s.enemy); ctx.fillStyle='#fff'; ctx.fillText(fa(s.n||s.u.length),sx+11,sy-1); } else { ctx.fillStyle='#fff'; ctx.fillText('⚓ '+fa(s.n||s.u.length),sx,sy-1); }
+      if(UI.drawIcon){ UI.drawIcon(ctx,'nv',sx-10,sy-1,col,!s.enemy); ctx.fillStyle='#fff'; ctx.fillText(fa(s.n||s.u.length),sx+11,sy-1); } else { ctx.fillStyle='#fff'; ctx.fillText('⚓ '+fa(s.n||s.u.length),sx,sy-1); }
       if(s.u.some(u=>u._bat>0)){ ctx.font='15px sans-serif'; ctx.fillText('💥',sx+22,sy-10); }
       if(!s.enemy) tokens.push({x0,y0,w,h,s,key:s.key}); }); }
   // مسیر لشکرهای من

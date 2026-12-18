@@ -120,6 +120,17 @@ hr{border:0;border-top:1px solid #22344a;margin:4px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .card.lead{display:flex;gap:12px;align-items:center}.card.lead>span:not(.face){display:flex;flex-direction:column;gap:2px}.card.lead b{font-size:1.08em}.card.lead i{font-style:normal;color:var(--mut,#9aa);font-size:.82em}.card.lead i.cr{font-size:.7em;opacity:.8}
+
+img.ic{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-inline-end:3px}
+#tabs button i img.ic,#modes button i img.ic{width:28px;height:28px;margin:0;filter:drop-shadow(0 1px 2px #000a)}
+#tabs button.on i img.ic,#modes button.on i img.ic{transform:scale(1.12)}
+.seg.scroll button img.ic{width:24px;height:24px}
+.card.tech{position:relative;padding-inline-start:62px;min-height:58px}
+.card.tech img.tic{position:absolute;right:8px;top:8px;width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 2px 3px #000b)}
+.card.tech.lock img.tic{filter:grayscale(.7) brightness(.7)}
+#start.splash{background:linear-gradient(to bottom,#050a1000 0%,#050a10aa 45%,#050a10f2 70%),url(ic/splash.webp) center top/cover no-repeat,#070d14}
+#start.splash .in{padding-top:46vh}
+#start.splash h1{text-shadow:0 3px 14px #000,0 0 30px #d6a72c55;font-size:46px}
 </style>
 </head>
 <body>
@@ -161,9 +172,11 @@ hr{border:0;border-top:1px solid #22344a;margin:4px 0}
 <script src="data2.js"></script>
 <script src="data3.js"></script>
 <script src="data4.js"></script>
+<script src="data5.js"></script>
 <script src="engine.js"></script>
 <script src="ext.js"></script>
 <script src="ui.js"></script>
 <script src="ui2.js"></script>
+<script src="icons.js"></script>
 </body>
 </html>
