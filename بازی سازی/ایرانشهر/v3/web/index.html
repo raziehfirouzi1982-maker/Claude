@@ -103,6 +103,8 @@ hr{border:0;border-top:1px solid #22344a;margin:4px 0}
 #tabs button.bd.war::after{background:#ff3b2f}#tabs button.bd.res::after{background:#2fb58f}
 @keyframes bdp{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 #menuBtn{border:1px solid #2a3e56;background:#132233;color:#ffe08a;border-radius:8px;width:30px;height:28px;font-size:15px;margin-left:6px;flex:0 0 auto}
+button,.b{transition:transform .12s cubic-bezier(.2,.8,.2,1)}button:active,.b:active{transform:scale(.95)}
+.tapok{animation:tapok .45s cubic-bezier(.2,.8,.2,1)}@keyframes tapok{0%{box-shadow:0 0 0 0 #ffe08aaa}100%{box-shadow:0 0 0 10px #ffe08a00}}
 #start .note{font-size:11.5px;color:#7f93a8;line-height:1.8;margin-top:10px}
 #dayp{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#d6a72c;transform-origin:right;transform:scaleX(0);opacity:.85}
 #cmdstrip{position:fixed;z-index:4;left:8px;right:76px;top:118px;display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}

@@ -401,7 +401,13 @@ function shRegion0(i){ const x=S.R[i], r=REG[i]; const mine=x.c==='IRN'&&x.o==='
 function openRegion(i){ sel={r:i}; dirty=true; openSheet('region', ()=>shRegion(i)); }
 
 /* ───── رویدادهای کلیک ───── */
-document.addEventListener('click', e=>{ const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; act(b.dataset.act); });
+const NAV_ACTS=new Set(['cab','ctry','goto','mode','tree','rt','govseg','milseg','intseg','agf','cmdsel','cmdback','selk','msl','air','nav','save','menu','menuclose','tplt']);
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; const a=b.dataset.act, k=a.split(':')[0];
+  const n0=$('#toasts').children.length, lab=(b.textContent||'').replace(/\s+/g,' ').trim().replace(/\(.*?\)/g,'').trim();
+  b.classList.remove('tapok'); void b.offsetWidth; b.classList.add('tapok');
+  act(a);
+  // اگر کار انجام شد ولی پیامی دیده نشد، تأیید کوتاه نشان بده تا بازیکن بداند دکمه کار کرد
+  if(!NAV_ACTS.has(k) && $('#toasts').children.length===n0 && lab) toast('✓ '+lab.slice(0,48)); });
 function act(a){ const p=a.split(':'); let err=null;
   switch(p[0]){
     case 'cab': openSheet('gov',()=>shCab(p[1])); return;
