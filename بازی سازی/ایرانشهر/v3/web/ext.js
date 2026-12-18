@@ -43,7 +43,14 @@ function init(s){ S=s;
   if(S.era==='e01'||S.era==='free'){ [['IRQ',55],['LBN',70],['HTH',60],['SYR',S.era==='free'?5:45],['AFG',10],['PAK',10]].forEach(([t,v])=>{ if(S.C[t]) S.C[t].prox=Math.max(S.C[t].prox,v); }); }
   cmdMods(); regMods();
 }
-E.hooks.newGame.push(s=>{ init(s);
+
+/* ───────── رهبران کشورها بر اساس سال ───────── */
+E.gYear = ()=>{ const d=new Date(S.t); return d.getUTCFullYear() + (d.getUTCMonth()*30.44 + d.getUTCDate())/365.25; };
+function leadSync(){ if(!D.leaderAt) return; const y=E.gYear(); for(const t in S.C){ const c=S.C[t]; if(!c||c.lOv||t==='IRN') continue; const n=D.leaderAt(t,y); if(n) c.leader=n; } }
+E.leaderSince = t=>{ if(!D.leaderFrom) return null; const a=D.leaderFrom(t,E.gYear()); return a&&a>1900? a:null; };
+E.leadSync = ()=>leadSync();
+
+E.hooks.newGame.push(s=>{ init(s); leadSync();
   if(s.era==='free'){ // پس از جنگ چهل‌روزه
     for(const n in D.WARDMG_FREE){ const i=_.IRIDX[n]; if(i!=null){ s.R[i].dmg=D.WARDMG_FREE[n]; s.R[i].un=Math.min(100,s.R[i].un+12); } }
     s.usBlock=0.6; s.usBlockEnd=s.day+220; s.usT=78;
@@ -54,7 +61,7 @@ E.hooks.newGame.push(s=>{ init(s);
   }
   s.intel.lv=0; // سازمان اطلاعات از صفر ساخته می‌شود
 });
-E.hooks.load.push(s=>init(s));
+E.hooks.load.push(s=>{ init(s); leadSync(); });
 
 /* ───────── فرماندهان ───────── */
 function initCmd(){ S.cmd={}; S.cmdTr={}; const L=D.CMD[S.era]||{};
@@ -214,10 +221,30 @@ E.oppAct = function(i, a){ const o=S.opp[i]; if(!o) return 'نامعتبر'; con
   if(a==='free'){ o.st='act'; o.s=clamp(o.s+3,0,100); S.satAdj+=2; _.relSpec({...Object.fromEntries(WEST.map(t=>[t,3]))}); log('آزادی '+o.n,'pol'); }
   if(a==='gov'){ o.st='gov'; o.s=0; S.satAdj+=3; S.supAdj-=2; log(o.n+' به دولت دعوت شد','pol'); }
   E.recalc(); return null; };
+// جایگذاری چهرهٔ اپوزیسیونِ دعوت‌شده در یک سمت دولتی
+E.oppAppoint = function(i, slot){ const o=S.opp[i]; if(!o) return 'نامعتبر'; if(o.st!=='gov') return 'اول باید به دولت دعوت شود';
+  if(S.pp<25) return 'قدرت سیاسی کافی نیست (۲۵)'; const prev=S.cab[slot];
+  S.opp.forEach(p=>{ if(p.post===slot) p.post=null; }); S.pp-=25; S.cab[slot]=o.n; o.post=slot; _.assignTrait(slot, o.n);
+  S.satAdj+=2; S.supAdj-=1.5; if(o.k==='mon'||o.k==='lib') _.relSpec(Object.fromEntries(WEST.map(t=>[t,4])));
+  log(o.n+' جای '+(prev||'سمت خالی')+' را گرفت','pol'); E.recalc(); return null; };
+function oppDemand(){ if(!S.opp||S.day<(S.oppDemDay||45)) return null; const cand=S.opp.map((o,i)=>[o,i]).filter(([o])=>o.st==='act'&&o.s>=25);
+  if(!cand.length) return null; const [o,i]=cand[Math.floor(rnd()*cand.length)]; const L=D.OPP_DEM[o.k]; if(!L) return null; const di=Math.floor(rnd()*L.length), d=L[di];
+  S.oppDemDay=S.day+75+Math.floor(rnd()*60);
+  return {t:'خواستهٔ اپوزیسیون: '+d.t, cat:'pol', x:d.x.replace('{n}',o.n)+' نفوذ این جریان '+fa(Math.round(o.s))+' از ۱۰۰ است. پذیرفتن، نارضایتی را کم می‌کند ولی بخشی از حامیان نظام ناراضی می‌شوند.', o:[
+    {t:'پذیرفتن خواسته', e:{sat:4, sup:-2}, fx2:'oppd:'+i+'.'+di+'.yes'},
+    {t:'گفت‌وگو و وعدهٔ اصلاح تدریجی', e:{sat:1}, fx2:'oppd:'+i+'.'+di+'.talk'},
+    {t:'رد کردن و برخورد', e:{sup:1, sat:-3}, fx2:'oppd:'+i+'.'+di+'.no'}]}; }
+function oppFx(a){ const [i,di,c]=a.split('.'); const o=S.opp[+i]; if(!o) return; const d=(D.OPP_DEM[o.k]||[])[+di]||{};
+  if(c==='yes'){ o.s=clamp(o.s-25,0,100); if(d.law&&S.laws[d.law[0]]!=null) S.laws[d.law[0]]=d.law[1]; if(d.pol) S.pol.done[d.pol]=1; if(d.eth) S.R.forEach(x=>{ x.un=clamp(x.un-8,0,100); });
+    if(o.k==='mon'||o.k==='lib') _.relSpec(Object.fromEntries(WEST.map(t=>[t,5]))); log('حکومت خواستهٔ '+o.n+' را پذیرفت','pol'); }
+  else if(c==='talk'){ o.s=clamp(o.s-8,0,100); log('گفت‌وگو با '+o.n,'pol'); }
+  else { o.s=clamp(o.s+10,0,100); S.R.forEach(x=>{ x.un=clamp(x.un+4,0,100); }); if(o.s>70&&rnd()<0.5){ o.st='jail'; } log('خواستهٔ '+o.n+' رد شد','pol'); } }
+E.oppDemand=oppDemand;
 function oppMonth(){ let tot=0; const sat=S.stat.sat; const free=S.laws.media===0;
   const dom = S.intel.ag.filter(a=>a.f==='opp').reduce((s,a)=>s+a.sk,0);
   S.opp.forEach(o=>{ if(o.st==='gov') return; o.s=clamp(o.s + (45-sat)*0.06 + (free?0.4:0) - dom*0.25 - (o.st==='jail'?0.6:0), 0, 100); tot+=o.s; });
-  S.xm.opp={unrest: tot/500, sup:-tot/120}; }
+  const inG=S.opp.filter(o=>o.st==='gov'&&o.post&&S.cab[o.post]===o.n).length; S.opp.forEach(o=>{ if(o.post&&S.cab[o.post]!==o.n) o.post=null; });
+  S.xm.opp={unrest: tot/500, sup:-tot/120 - inG*1.5, sat: inG*2}; }
 
 /* ───────── دین و فرهنگ ───────── */
 E.relgAct = function(a){ if(a==='hawza'){ if(S.pp<15||S.cash<40) return 'قدرت سیاسی (۱۵) یا خزانه کافی نیست'; S.pp-=15; S.cash-=40; S.relg=clamp(S.relg+4,0,100); log('تقویت حوزه‌ها و مساجد','pol'); }
@@ -271,7 +298,7 @@ E.op = function(k, tag){ const O=D.OPS[k], c=S.C[tag]; if(!O||!c) return 'نام
    case 'unrest': c.stab=clamp((c.stab||60)-15,0,100); msg='ثبات '+E.name(tag)+' کم شد'; break;
    case 'cb': c.cbFab=S.day+20; c.cbWhyNext='سند اطلاعاتی'; msg='بهانهٔ جنگ تا ۲۰ روز دیگر آماده است'; break;
    case 'cyber': c.cyb=S.day+60; c.pow=Math.max(1,c.pow*0.97); c.stab=clamp((c.stab||60)-5,0,100); msg='زیرساخت '+E.name(tag)+' مختل شد'; break;
-   case 'coup': if((c.stab||60)<30){ c.st='aligned'; c.inf=75; c.rel=Math.max(c.rel,40); c.leader='دولت تازهٔ همسو'; msg='کودتا موفق شد؛ دولت همسو روی کار آمد'; }
+   case 'coup': if((c.stab||60)<30){ c.st='aligned'; c.inf=75; c.rel=Math.max(c.rel,40); c.leader='دولت تازهٔ همسو'; c.lOv=1; msg='کودتا موفق شد؛ دولت همسو روی کار آمد'; }
      else { _.relAdd(tag,-30); msg='کودتا شکست خورد؛ ثبات آن کشور هنوز بالاست'; } break;
   }
   log('عملیات «'+O.n+'» در '+E.name(tag)+': '+msg,'int'); alert('عملیات اطلاعاتی', msg); return null; };
@@ -315,6 +342,7 @@ function usMonth(){ if(!S.C.USA || S.C.USA.dead) return;
 E.extEvents = function(){ if(!S) return false; const j=E.jdate(), jn=_.jnum(j);
   if(S.era==='free') for(let k=0;k<D.FREE_EVENTS.length;k++){ const ev=D.FREE_EVENTS[k]; const key='fe'+k; if(S.xev[key]) continue;
     if(jn>=_.jnum(ev.d)){ S.xev[key]=1; if(ev.need && !S.xev[ev.need]) continue; E.pendingEvent={ev, hist:1}; return true; } }
+  { const od=oppDemand(); if(od){ E.pendingEvent={ev:od, hist:0}; return true; } }
   if(j[1]===1 && j[2]<=7 && !S.xev['b'+j[0]] && S.day>20){ S.xev['b'+j[0]]=1; E.pendingEvent={ev:budgetEv(j[0]), hist:0}; return true; }
   return false; };
 function budgetEv(y){ const st=S.stat; const inc=toT(st.inc*365), sp=toT(st.spend*365), oil=toT(st.oilInc*365);
@@ -329,6 +357,7 @@ E.fxExt = function(k,a){
   if(k==='budget'){ if(a==='cut') S.baseSpend*=0.92; if(a==='up'){ S.baseSpend*=1.1; S.liq*=1.02; } if(a==='print'){ const def=Math.max(0,-S.stat.net*365); const m=Math.max(def*0.5, S.baseSpend*365*0.05); S.cash+=m; S.liq+=toT(m); S.printed+=toT(m); } }
   if(k==='mou'){ if(a==='yes'){ S.xev.mou=1; S.usBlock=0; S.cash+=24000; S.usT=clamp(S.usT-35,0,100); S.nucFreeze=S.day+730; log('تفاهم‌نامهٔ اسلام‌آباد امضا شد؛ محاصره برداشته شد و ۲۴ میلیارد دلار دارایی آزاد شد','int'); }
     else { S.usT=clamp(S.usT+20,0,100); S.usBlock=Math.max(S.usBlock||0,0.7); S.usBlockEnd=S.day+240; log('تفاهم‌نامه رد شد؛ محاصره سخت‌تر شد','int'); } }
+  if(k==='oppd') oppFx(a);
   if(k==='deal'){ S.cash+=15000; S.usT=clamp(S.usT-20,0,100); S.xev.deal=1; log('توافق جامع امضا شد','int'); }
   E.recalc(); };
 
@@ -364,7 +393,7 @@ E.hooks.month.push(()=>{ S=E.S();
   S.oilW = clamp(S.oilW*Math.exp((rnd()-0.5)*0.12)+(75-S.oilW)*0.03, 25, 160);
   // ارتش پنهان کشورها
   for(const t in S.C){ const c=S.C[t]; if(!c.inv||c.dead) continue; const g=c.pow/100; c.inv.tank+=Math.round(g*6); c.inv.apc+=Math.round(g*8); c.inv.fighter+=g*0.5; c.inv.art+=Math.round(g*5); if(c.st==='war'){ for(const q in c.inv) c.inv[q]=Math.round(c.inv[q]*0.97); } }
-  oppMonth(); cultMonth(); intelMonth(); usMonth(); cmdMods(); regMods();
+  leadSync(); oppMonth(); cultMonth(); intelMonth(); usMonth(); cmdMods(); regMods();
 });
 // پس از محاسبهٔ بودجه: کارخانه‌های خط تولید جنگ‌افزار سبک نمی‌سازند و هزینهٔ مواد دارند
 const recalc0=E.recalc;

@@ -148,6 +148,7 @@ U.acts.govseg=p=>{ govSeg=p[1]; };
 U.acts.pol=p=>{ const e=E.startPol(p[1]); if(!e) U.toast('برنامهٔ سیاسی آغاز شد'); return e; };
 U.acts.polx=()=>E.cancelPol();
 U.acts.opp=p=>E.oppAct(+p[1],p[2]);
+U.acts.oppap=p=>E.oppAppoint(+p[1],p[2]);
 U.acts.relg=p=>E.relgAct(p[1]);
 const modTxt=m=>Object.entries(m||{}).map(([k,v])=>({sat:'رضایت',sup:'حامیان',unrest:'ناآرامی',research:'پژوهش',tax:'مالیات',spend:'هزینه',mp:'نیروی انسانی',atk:'حمله',def:'دفاع',eqp:'تولید سلاح',pp:'قدرت سیاسی',trade:'تجارت'}[k]||k)+' '+(v>0?'+':'')+(Math.abs(v)<1?fa(v*100)+'٪':fa(v))).join('، ');
 U.sheets.gov=function(){ const s=S(); let h=seg(govSeg,[['gov','دولت و قوانین'],['pol','نظام و برنامه‌ها'],['opp','اپوزیسیون'],['rel','دین و فرهنگ']],'govseg');
@@ -156,10 +157,10 @@ U.sheets.gov=function(){ const s=S(); let h=seg(govSeg,[['gov','دولت و قو
     if(s.pol.cur){ const P=E.POL[s.pol.cur.id]; h+='<div class="card act"><div class="row"><b>در جریان: '+P.n+'</b><span>'+fa(P.d-s.pol.cur.p)+' روز</span></div>'+bar(s.pol.cur.p/P.d*100,'#d9534f')+btn('polx','لغو','sm ghost')+'</div>'; }
     D.POLCOLS.forEach((cn,ci)=>{ h+='<div class="tier">'+cn+'</div>'; D.POLTREE.filter(p=>p.c===ci).sort((a,b)=>a.r-b.r).forEach(P=>{ const done=s.pol.done[P.id], cur=s.pol.cur&&s.pol.cur.id===P.id; const err=done||cur?null:E.canPol(P.id);
       h+='<div class="card tech '+(done?'done':cur?'act':err?'lock':'')+(P.reg?' reg':'')+'"><div class="row"><b>'+(P.reg?'⚑ ':'')+P.n+'</b><span>'+fa(P.d)+' روز · '+fa(P.pp)+' قدرت</span></div><div class="mut">'+P.x+(P.m?' ('+modTxt(P.m)+')':'')+'</div>'+(done?'<div class="pos">✓ انجام شد</div>':cur?'':btn('pol:'+P.id, err||'آغاز', err?'ghost':'', !!err))+'</div>'; }); }); }
-  if(govSeg==='opp'){ h+='<p class="mut">اپوزیسیون با نارضایتی قوی‌تر می‌شود و ناآرامی و ریزش حامیان می‌آورد. مأمور «رصد اپوزیسیون» آن را مهار می‌کند.</p>';
+  if(govSeg==='opp'){ h+='<p class="mut">اپوزیسیون با نارضایتی قوی‌تر می‌شود و ناآرامی و ریزش حامیان می‌آورد. جریانی که نفوذش بالا برود خواستهٔ سیاسی می‌گذارد (رسانه، یارانه، همه‌پرسی، خودمختاری) و تو می‌پذیری یا رد می‌کنی. چهره‌ای که به دولت دعوت شده را می‌توانی در سمت‌ها بگماری: رضایت بالا می‌رود، حامیان کمی کم می‌شوند و روابط با غرب بهتر می‌شود.</p>';
     s.opp.forEach((o,i)=>{ h+='<div class="crow">'+face(o.n,48,o.st==='gov'?'#2e9e57':o.st==='jail'?'#888':'#c0392b')+'<span><b>'+esc(o.n)+'</b><i>'+esc(o.g)+' · '+(o.st==='gov'?'در دولت':o.st==='jail'?'زندانی/ممنوع':'فعال')+'</i>'+bar(o.s,'#c0392b')+'</span></div><div class="btns">'+
-      (o.st==='gov'?'':btn('opp:'+i+':dlg','گفت‌وگو (۲۰)','sm')+(o.st==='jail'?btn('opp:'+i+':free','آزادی (۲۵)','sm'):btn('opp:'+i+':sup','برخورد (۱۵)','sm danger'))+btn('opp:'+i+':gov','دعوت به دولت (۴۰)','sm ghost'))+'</div>'; });
-    h+='<p class="mut">تصویر واقعی افراد فقط با مجوز آزاد اضافه می‌شود؛ فعلاً نشان جایگزین است.</p>'; }
+      (o.st==='gov'?(o.post?'<span class="pos">سمت: '+esc(((D.OPP_POSTS||[]).find(x=>x[0]===o.post)||[0,o.post])[1])+'</span>':'')+(D.OPP_POSTS||[]).filter(x=>x[0]!==o.post).map(x=>btn('oppap:'+i+':'+x[0],'گماردن: '+x[1]+' (۲۵)','sm')).join(''):btn('opp:'+i+':dlg','گفت‌وگو (۲۰)','sm')+(o.st==='jail'?btn('opp:'+i+':free','آزادی (۲۵)','sm'):btn('opp:'+i+':sup','برخورد (۱۵)','sm danger'))+btn('opp:'+i+':gov','دعوت به دولت (۴۰)','sm ghost'))+'</div>'; });
+    }
   if(govSeg==='rel'){ h+='<div class="card"><div class="row"><b>دین‌داری رسمی جامعه</b><span>'+fa(s.relg)+'</span></div>'+bar(s.relg,'#3e9b4f')+'<div class="mut">بالاتر: حامیان نظام بیشتر، رضایت قشر جوان کمتر. پایین‌تر: برعکس.</div><div class="btns">'+btn('relg:hawza','تقویت حوزه و مساجد','sm')+btn('relg:lib','آزادی فرهنگی','sm')+'</div></div>';
     const px=Object.keys(s.C).filter(t=>s.C[t].prox>0&&!s.C[t].dead).sort((a,b)=>s.C[b].prox-s.C[a].prox);
     h+='<div class="card"><b>گروه‌های همسوی مسلح</b>'+(px.length?px.map(t=>row(E.name(t), 'قدرت '+fa(s.C[t].prox)+' · نفوذ '+fa(s.C[t].inf))).join(''):'<div class="mut">هنوز گروهی نیست.</div>')+'<div class="mut">هزینهٔ ماهانه: '+T(s._proxCost||0)+'. برای ساختن گروه، کشور را روی نقشهٔ دیپلماسی لمس کن.</div></div>'; }
@@ -206,7 +207,10 @@ U.sheets.tab_int=function(){ const s=S(), I=s.intel, L=E.ILV(); let h=seg(intSeg
   return ['رصد و اطلاعات', h]; };
 
 /* ───────── برگهٔ کشور ───────── */
+const fy=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 U.sheets.country=function(t){ const base=U.base.country(t); const s=S(), c=s.C[t]; if(!c||t==='IRN') return base; let h='<div class="card"><b>جنگ و اطلاعات</b>';
+  const LN=c.lOv?c.leader:((D.leaderAt&&D.leaderAt(t,E.gYear()))||c.leader); if(LN){ c.leader=LN; const ys=E.leaderSince(t), yr=ys?Math.floor(ys-621.22):null, g=E.jdate()[0]; base[1]='<div class="card lead">'+face(c.leader,72,c.st==='ally'||c.st==='aligned'?'#2f7fe0':c.rel<-40?'#c0392b':'#c9a227')+
+    '<span><i>رهبر در سال '+fy(g)+'</i><b>'+esc(c.leader)+'</b>'+(yr?'<i>از سال '+fy(yr)+'</i>':'')+(D.FCRED&&D.FCRED[c.leader]?'<i class="cr">عکس: '+esc(D.FCRED[c.leader])+'</i>':'')+'</span></div>'+base[1]; }
   const why=E.cbWhy(t); h+=row('بهانهٔ جنگ', why?'<span class="pos">'+why+'</span>':c.cbFab>s.day?'در حال ساخت ('+fa(c.cbFab-s.day)+' روز)':'<span class="neg">ندارد</span>');
   if(!why && !(c.cbFab>s.day) && c.st!=='ally' && c.st!=='aligned') h+=btn('fab:'+t,'ساختن بهانهٔ جنگ (۵۰ قدرت)','sm');
   const see=E.seeUnits(t); h+='<div class="mut">ارتش و انبار: '+(see? 'تانک '+fa(c.inv.tank)+' · نفربر '+fa(c.inv.apc)+' · توپ '+fa(c.inv.art)+' · جنگنده '+fa(c.inv.fighter)+' · کشتی '+fa(c.inv.ship) : 'پنهان؛ با شبکهٔ اطلاعاتی سطح ۲ یا عملیات شناسایی دیده می‌شود')+'</div>';
