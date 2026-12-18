@@ -402,4 +402,47 @@ E.recalc = function(){ recalc0(); S=E.S(); if(!S||!S.lines) return; const st=S.s
   let pc=0; for(const k in S.lines) pc+=prodRate(k)*D.EQ[k].price*0.45; st.prodC=pc; st.spend+=pc; st.net-=pc;
   const nets=Object.keys(S.intel.nets).length, ag=S.intel.ag.length; st.intC = S.intel.lv*0.4+ag*0.15+nets*0.1; st.spend+=st.intC; st.net-=st.intC;
 };
+
+/* ───── دریاها: منطقه‌های دریایی و حرکت ناوگروه ───── */
+const SEA=D.SEA; E.SEA=SEA;
+E.portZones = i=>(SEA&&SEA.port[i])||[];
+function seaD(a,b){ const A=SEA.lab[a],B=SEA.lab[b]; let dx=Math.abs(A[0]-B[0]); dx=Math.min(dx,4000-dx); return Math.hypot(dx,A[1]-B[1]); }
+E.seaLeg = (a,b)=>Math.max(1, Math.round(seaD(a,b)*8/(520*(1+E.mod('navRange')*0.5))));
+// تنگه‌ها و کانال‌ها: اگر کشورِ صاحبش با ما در جنگ باشد بسته است
+E.strait = (a,b)=>(SEA.str||[]).find(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a));
+E.straitShut = (a,b)=>{ const x=E.strait(a,b); if(!x) return false; const o=x[3]; return !!(S.C[o]&&E.enemy(o)); };
+E.seaPath = function(a,b){ if(a===b) return []; const N=SEA.n.length, d=new Array(N).fill(1e9), pv=new Array(N).fill(-1), done=[]; d[a]=0;
+  for(;;){ let k=-1; for(let i=0;i<N;i++) if(!done[i]&&d[i]<1e9&&(k<0||d[i]<d[k])) k=i; if(k<0||k===b) break; done[k]=1;
+    for(const j of SEA.adj[k]){ if(E.straitShut(k,j)) continue; const nd=d[k]+seaD(k,j); if(nd<d[j]){ d[j]=nd; pv[j]=k; } } }
+  if(pv[b]<0) return null; const p=[]; for(let k=b;k!==a;k=pv[k]) p.unshift(k); return p; };
+E.sail = function(u, z){ if(!SEA||u.k!=='nv'||u.o!==S.me) return 'فقط ناوگروه خودت';
+  const st = u.sz!=null? u.sz : E.portZones(u.r)[0]; if(st==null) return 'این بندر به دریای آزاد راه ندارد';
+  const p=E.seaPath(st,z); if(p==null) return 'از '+SEA.n[st]+' راهی به '+SEA.n[z]+' نیست'+((SEA.str||[]).some(x=>E.straitShut(x[0],x[1]))?' (تنگه‌ای در دست دشمن است)':'');
+  u.sz=st; u.sp=p; u.dockAt=null; u.mis=null; if(p.length){ u.sleg=u.slegT=E.seaLeg(st,p[0]); } return null; };
+E.dock = function(u, i){ const x=S.R[i]; if(x.c!==S.me) return 'بندر باید در خاک خودت باشد'; if(!x.mb.includes('nav')) return 'این استان پایگاه دریایی ندارد';
+  const cap=x.mb.filter(b=>b==='nav').length*2, used=S.U.filter(v=>v.o===S.me&&v.k==='nv'&&v.home===i&&v!==u).length; if(used>=cap) return 'ظرفیت این پایگاه پر است';
+  const pz=E.portZones(i); if(!pz.length) return 'این استان به دریا راه ندارد';
+  if(u.sz==null && E.portZones(u.r).some(z=>pz.includes(z))){ u.home=i; u.r=i; u.mis=null; return null; }
+  const st=u.sz!=null? u.sz : E.portZones(u.r)[0]; let best=null; for(const z of pz){ const p=E.seaPath(st,z); if(p&&(!best||p.length<best.length)) best=p; }
+  if(!best) return 'ناوگروه از این دریا به آن بندر نمی‌رسد';
+  u.sz=st; u.sp=best; u.dockAt=i; u.mis=null; if(best.length) u.sleg=u.slegT=E.seaLeg(st,best[0]); else arrive(u); return null; };
+function arrive(u){ if(u.dockAt!=null){ u.home=u.dockAt; u.r=u.dockAt; u.sz=null; u.dockAt=null; log('ناوگروه در بندر '+E.REG[u.r].n+' پهلو گرفت','mil'); } }
+E.navReach = function(u,i){ if(u.sz!=null){ const ok=[u.sz].concat(SEA.adj[u.sz]); return E.portZones(i).some(z=>ok.includes(z)); }
+  return E.dist(u.home,i)<=D.U.nv.range*(1+E.mod('navRange')); };
+// نیروی دریایی کشورهای در جنگ: در دریایی که بیشترین بندر را دارند
+E.enemyFleets = function(){ const out=[]; if(!SEA) return out; const cnt={};
+  S.R.forEach((x,i)=>{ const c=S.C[x.c]; if(!c||!E.enemy(x.c)||!(c.navy>=1)) return; for(const z of E.portZones(i)){ const k=x.c+'|'+z; cnt[k]=(cnt[k]||0)+1; } });
+  const best={}; for(const k in cnt){ const [t,z]=k.split('|'); if(!best[t]||cnt[k]>best[t][1]) best[t]=[+z,cnt[k]]; }
+  for(const t in best) out.push({t, z:best[t][0], n:S.C[t].navy}); return out; };
+function seaDay(){ if(!SEA) return; const ef=E.enemyFleets();
+  S.U.forEach(u=>{ if(u.k!=='nv') return;
+    if(u.sz!=null && u.sp&&u.sp.length){ if(--u.sleg<=0){ u.sz=u.sp.shift(); if(u.sp.length) u.sleg=u.slegT=E.seaLeg(u.sz,u.sp[0]); else arrive(u); } }
+    if(u._bat>0) u._bat--;
+    if(u.o!==S.me||u.sz==null) return;
+    const near=[u.sz].concat(SEA.adj[u.sz]);
+    ef.forEach(f=>{ if(f.z!==u.sz && !(SEA.adj[f.z]||[]).includes(u.sz)) return; const c=S.C[f.t]; if(!c) return;
+      const hit=c.navy*0.06*(0.4+rnd())/(1+E.mod('naval')); u.str=Math.max(5,u.str-hit); c.navy=Math.max(0,c.navy-0.03*u.str/100*(1+E.mod('naval'))); u._bat=2;
+      if(rnd()<0.08) log('نبرد دریایی با ناوگان '+E.name(f.t)+' در '+SEA.n[u.sz],'mil'); });
+    if(u.mis&&u.mis.t==='block'&&!E.navReach(u,u.mis.r)) u.mis=null; }); }
+E.hooks.day.push(()=>{ S=E.S(); seaDay(); });
 })();

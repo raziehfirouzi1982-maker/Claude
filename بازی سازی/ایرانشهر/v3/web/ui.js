@@ -62,6 +62,10 @@ function alphaOf(i){ if(mode===2){ const x=S.R[i]; return (x.o==='IRN'||x.c==='I
 let ctryLab=null;
 function buildCountryLabels(){ const by={}; REG.forEach((r,i)=>{ const c=S.R[i].c; const b=by[c]||(by[c]={a:0,best:-1,lr:-1}); b.a+=r.km; if(r.lr>b.lr){ b.lr=r.lr; b.best=i; } });
   ctryLab=Object.entries(by).map(([t,b])=>({t, i:b.best, a:b.a})).sort((p,q)=>q.a-p.a); }
+function drawSeaLabels(){ const SE=D.SEA; if(!SE) return; if(!(mode===3||mode===4||cam.z>2.2)) return;
+  ctx.textAlign='center'; ctx.textBaseline='middle'; const sz=Math.max(9,Math.min(14,6+cam.z*1.6)); ctx.font='500 '+sz+'px Vazirmatn, Tahoma, sans-serif';
+  SE.lab.forEach((p,z)=>{ const big=SE.n[z].startsWith('اقیانوس')||SE.n[z].startsWith('اطلس'); if(cam.z<1.3&&!big&&cam.z<0.9) return; const [sx,sy]=toS(p[0],p[1]); if(sx<-80||sx>VW+80||sy<-20||sy>VH+20) return;
+    ctx.fillStyle='rgba(150,200,240,.7)'; ctx.fillText(SE.n[z],sx,sy-14); }); }
 function drawLabels(){
   const boxes=[]; const hit=(x,y,w,h)=>{ for(const b of boxes) if(x<b[2]&&x+w>b[0]&&y<b[3]&&y+h>b[1]) return true; boxes.push([x,y,x+w,y+h]); return false; };
   ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -88,7 +92,7 @@ function drawLabels(){
 
 /* ───── یگان‌ها روی نقشه ───── */
 let tokens=[];
-function stacks(){ const m={}; S.U.forEach(u=>{ if(u.k!=='div' && mode!==3 && mode!==4) return; const key=u.r+'|'+u.o+'|'+u.k; (m[key]=m[key]||{r:u.r,o:u.o,k:u.k,u:[]}).u.push(u); }); return Object.values(m); }
+function stacks(){ const m={}; S.U.forEach(u=>{ if(u.k!=='div' && mode!==3 && mode!==4) return; if(u.sz!=null) return; const key=u.r+'|'+u.o+'|'+u.k; (m[key]=m[key]||{r:u.r,o:u.o,k:u.k,u:[]}).u.push(u); }); return Object.values(m); }
 function drawUnits(){ tokens=[]; if(mode!==3 && mode!==4) return;
   const st=stacks(); const per={};
   for(const s of st){ const vis = s.o==='IRN' || s.o==='REB' || s.o==='ISIS' || ((E.enemy(s.o) || (cam.z>3 && s.k==='div')) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue;
@@ -104,6 +108,22 @@ function drawUnits(){ tokens=[]; if(mode!==3 && mode!==4) return;
     ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; if(UI.drawIcon){ UI.drawIcon(ctx,s.k,sx-9,sy-1,col,mine); ctx.fillStyle='#fff'; ctx.fillText(fa(s.u.length),sx+11,sy-1); } else ctx.fillText(ico+' '+fa(s.u.length),sx,sy-1);
     tokens.push({x0,y0,w,h,s,key:s.r+'|'+s.o+'|'+s.k});
   }
+  // ناوگروه‌ها روی دریا
+  if(D.SEA){ const SE=D.SEA, grp={}; const pos=u=>{ const a=SE.lab[u.sz]; if(!(u.sp&&u.sp.length)) return a; const b=SE.lab[u.sp[0]]; let bx=b[0]; if(Math.abs(bx-a[0])>2000) bx+= bx<a[0]?4000:-4000; const t=1-Math.max(0,u.sleg-0.5)/Math.max(1,u.slegT); const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; return [a[0]+(bx-a[0])*e, a[1]+(b[1]-a[1])*e]; };
+    S.U.forEach(u=>{ if(u.k!=='nv'||u.sz==null||u.o!=='IRN') return; const mv=u.sp&&u.sp.length; const key=mv?'mv|'+S.U.indexOf(u):'sea|'+u.sz; (grp[key]=grp[key]||{key,o:'IRN',k:'nv',r:null,sz:u.sz,u:[],p:pos(u)}).u.push(u); });
+    const list=Object.values(grp); (E.enemyFleets?E.enemyFleets():[]).forEach(f=>list.push({key:'en|'+f.t,o:f.t,k:'nv',r:null,sz:f.z,u:[{str:Math.min(100,f.n*10),org:60}],n:Math.max(1,Math.round(f.n)),p:[SE.lab[f.z][0]+18,SE.lab[f.z][1]+10],enemy:1}));
+    // مسیر
+    ctx.setLineDash([4,5]); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(140,210,255,.8)';
+    S.U.forEach(u=>{ if(u.k!=='nv'||u.o!=='IRN'||u.sz==null||!(u.sp&&u.sp.length)) return; ctx.beginPath(); let [x,y]=toS(...pos(u)); ctx.moveTo(x,y); u.sp.forEach(z=>{ const [a,b]=toS(SE.lab[z][0],SE.lab[z][1]); ctx.lineTo(a,b); }); if(u.dockAt!=null){ const [a,b]=toS(REG[u.dockAt].lx,REG[u.dockAt].ly); ctx.lineTo(a,b); } ctx.stroke(); });
+    ctx.setLineDash([]);
+    list.forEach(s=>{ let [sx,sy]=toS(s.p[0],s.p[1]); sy+=6; if(sx<-30||sx>VW+30||sy<-30||sy>VH+30) return;
+      const col=s.enemy?'#d23b3b':IRC, w=44,h=22,x0=sx-w/2,y0=sy-h/2; const on=sel&&sel.key===s.key;
+      ctx.fillStyle='rgba(8,22,38,.92)'; roundRect(x0,y0,w,h,11); ctx.fill(); ctx.lineWidth=on?2.5:1.4; ctx.strokeStyle=on?'#fff':col; ctx.stroke();
+      const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length; ctx.fillStyle=col; ctx.fillRect(x0+5,y0+h-4,(w-10)*str/100,2);
+      ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      if(UI.drawIcon){ UI.drawIcon(ctx,'nv',sx-9,sy-1,col,!s.enemy); ctx.fillStyle='#fff'; ctx.fillText(fa(s.n||s.u.length),sx+11,sy-1); } else { ctx.fillStyle='#fff'; ctx.fillText('⚓ '+fa(s.n||s.u.length),sx,sy-1); }
+      if(s.u.some(u=>u._bat>0)){ ctx.font='15px sans-serif'; ctx.fillText('💥',sx+22,sy-10); }
+      if(!s.enemy) tokens.push({x0,y0,w,h,s,key:s.key}); }); }
   // مسیر لشکرهای من
   ctx.setLineDash([5,4]); ctx.lineWidth=1.6;
   S.U.forEach(u=>{ if(u.o!=='IRN'||!u.path.length) return; ctx.strokeStyle= u.atk>=0?'#ff6b5a':'#ffe08a'; ctx.beginPath(); let [x,y]=toS(REG[u.r].lx,REG[u.r].ly); ctx.moveTo(x,y); u.path.forEach(j=>{ const [a,b]=toS(REG[j].lx,REG[j].ly); ctx.lineTo(a,b); }); ctx.stroke(); });
@@ -113,12 +133,26 @@ function drawUnits(){ tokens=[]; if(mode!==3 && mode!==4) return;
 }
 function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 
+/* ───── لایهٔ دریاها ───── */
+let SEAC=null, seaZ=null;
+function buildSea(){ const SE=D.SEA; if(!SE) return; const w=SE.w,h=SE.h; seaZ=new Int16Array(w*h).fill(-1);
+  const al='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  SE.rle.forEach((row,y)=>{ let x=0; row.split(',').forEach(t=>{ const v=t[0]==='_'?-1:al.indexOf(t[0]), n=+t.slice(1); for(let k=0;k<n;k++) seaZ[y*w+x+k]=v; x+=n; }); });
+  SEAC=document.createElement('canvas'); SEAC.width=w; SEAC.height=h; const g=SEAC.getContext('2d'), im=g.createImageData(w,h), d=im.data;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x, z=seaZ[i]; if(z<0) continue; const o=i*4;
+    const b=(x+1<w&&seaZ[i+1]>=0&&seaZ[i+1]!==z)||(y+1<h&&seaZ[i+w]>=0&&seaZ[i+w]!==z);
+    if(b){ d[o]=90; d[o+1]=150; d[o+2]=200; d[o+3]=150; } else { const v=(z*7)%3; d[o]=14+v*4; d[o+1]=34+v*5; d[o+2]=54+v*6; d[o+3]=255; } }
+  g.putImageData(im,0,0); }
+function seaAt(wx,wy){ const SE=D.SEA; if(!seaZ) return -1; const x=Math.floor(wx/SE.sc), y=Math.floor(wy/SE.sc); if(x<0||y<0||x>=SE.w||y>=SE.h) return -1; return seaZ[y*SE.w+x]; }
+UI.seaAt=seaAt;
+
 /* ───── رسم ───── */
 function draw(){
   if(!S) return; dirty=false;
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#0d1a26'; ctx.fillRect(0,0,VW,VH);
   ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(VW/2-cam.x*cam.z),DPR*(VH/2-cam.y*cam.z));
   const [wx0,wy0]=toW(0,0),[wx1,wy1]=toW(VW,VH);
+  if(D.SEA){ if(!SEAC) buildSea(); if(SEAC){ ctx.imageSmoothingEnabled=true; ctx.drawImage(SEAC,0,0,D.SEA.w*D.SEA.sc,D.SEA.h*D.SEA.sc); } }
   const tgts = target? target.set : null;
   for(let i=0;i<NR;i++){ const b=REG[i].bb; if(b[2]<wx0||b[0]>wx1||b[3]<wy0||b[1]>wy1) continue;
     ctx.globalAlpha=alphaOf(i); ctx.fillStyle=fillOf(i); ctx.fill(RP[i]);
@@ -133,7 +167,7 @@ function draw(){
   if(sel && sel.r!=null){ ctx.lineWidth=2.5/cam.z; ctx.strokeStyle='#fff'; ctx.stroke(RP[sel.r]); }
   if(flash!=null){ ctx.lineWidth=3/cam.z; ctx.strokeStyle='#ff5'; ctx.stroke(RP[flash]); }
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  drawLabels(); drawUnits();
+  drawLabels(); drawSeaLabels(); drawUnits();
   if(UI.anim()){ if(!cache.c) cache.c=document.createElement('canvas'); if(cache.c.width!==cv.width||cache.c.height!==cv.height){ cache.c.width=cv.width; cache.c.height=cv.height; } const g=cache.c.getContext('2d'); g.clearRect(0,0,cv.width,cv.height); g.drawImage(cv,0,0); cache.ok=true; }
   UI.drawHooks.forEach(f=>f(ctx));
 }
@@ -162,13 +196,19 @@ function tap(sx,sy){
   // ابتدا ژتون یگان
   for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
   ctx.setTransform(1,0,0,1,0,0);
-  const i=regionAt(sx,sy); if(i<0) return;
+  const i=regionAt(sx,sy);
+  if(i<0){ const [wx,wy]=toW(sx,sy), z=seaAt(wx,wy); if(z<0||target) return;
+    if(sel && sel.k==='nv'){ let ok=0, err=null, d=0; sel.units.forEach(u=>{ const e=E.sail(u,z); if(e) err=e; else { ok++; d=Math.max(d,(u.sp||[]).reduce((a,q,k,ar)=>a+E.seaLeg(k?ar[k-1]:u.sz,q),0)); } });
+      toast(ok? fa(ok)+' ناوگروه به '+D.SEA.n[z]+' رفت'+(d?' ('+fa(d)+' روز)':'') : err); clearSel(); return; }
+    const mine=S.U.filter(u=>u.o==='IRN'&&u.k==='nv'&&u.sz===z).length, en=(E.enemyFleets?E.enemyFleets():[]).filter(f=>f.z===z).map(f=>E.name(f.t));
+    toast(D.SEA.n[z]+(mine?' · ناوگروه خودی: '+fa(mine):'')+(en.length?' · ناوگان دشمن: '+en.join('، '):'')); return; }
   if(target){ const tg=target; if(tg.set.has(i)){ tg.fn(i); } else toast(tg.miss||'این منطقه هدف مجاز نیست'); return; }
   if(sel && sel.units){ orderSel(i); return; }
   openRegion(i);
 }
-function selectStack(s){ sel={key:s.r+'|'+s.o+'|'+s.k, r:s.r, units:s.u.slice(), k:s.k}; showSelBar(); dirty=true; }
+function selectStack(s){ sel={key:s.key||(s.r+'|'+s.o+'|'+s.k), r:s.r, sz:s.sz, units:s.u.slice(), k:s.k}; showSelBar(); dirty=true; }
 function orderSel(i){
+  if(sel.k==='nv' && E.dock){ let ok=0, err=null; sel.units.forEach(u=>{ const e=E.dock(u,i); if(e) err=e; else ok++; }); toast(ok? fa(ok)+' ناوگروه راهی بندر '+REG[i].n+' شد' : err); clearSel(); return; }
   if(sel.k!=='div'){ // اسکادران/ناوگروه: انتقال پایگاه
     let ok=0, err=null; sel.units.forEach(u=>{ const e=E.rebase(u,i); if(e) err=e; else ok++; }); toast(ok? fa(ok)+' یگان به پایگاه '+REG[i].n+' منتقل شد' : err); clearSel(); return; }
   let ok=0, err=null; sel.units.forEach(u=>{ const e=E.order(u,i); if(e) err=e; else ok++; });
@@ -179,7 +219,7 @@ function orderSel(i){
 function clearSel(){ sel=null; $('#selbar').hidden=true; dirty=true; }
 function showSelBar(){ const n=sel.units.length; const nm = sel.k==='div'?'لشکر':sel.k==='sq'?'اسکادران':'ناوگروه';
   $('#selbar').hidden=false;
-  $('#selbar .t').textContent = fa(n)+' '+nm+' در '+REG[sel.r].n+' انتخاب شد. '+(sel.k==='div'?'مقصد را روی نقشه لمس کن.':'پایگاه تازه را لمس کن یا مأموریت بده.');
+  $('#selbar .t').textContent = fa(n)+' '+nm+' در '+(sel.r!=null?REG[sel.r].n:D.SEA.n[sel.sz])+' انتخاب شد. '+(sel.k==='div'?'مقصد را روی نقشه لمس کن.':sel.k==='nv'?'دریا را لمس کن تا برود، یا بندر خودی را برای پهلو گرفتن.':'پایگاه تازه را لمس کن یا مأموریت بده.');
   $('#selbar .half').hidden = !(sel.k==='div' && n>1);
   $('#selbar .mis').hidden = sel.k==='div';
 }
@@ -393,7 +433,7 @@ function act(a){ const p=a.split(':'); let err=null;
       if(t==='none'){ nv.forEach(u=>u.mis=null); toast('ناوگان به پایگاه برگشت'); break; }
       if(!nv.length){ err='ناوگروه نداری'; break; }
       if(t==='escort'){ nv.forEach(u=>E.setMission(u,'escort')); toast(fa(nv.length)+' ناوگروه اسکورت نفتکش‌ها را آغاز کرد'); break; }
-      const set=new Set(); S.R.forEach((x,i)=>{ if(E.enemy(x.c)&&REG[i].coast&&nv.some(u=>E.dist(u.home,i)<=D.U.nv.range)) set.add(i); });
+      const set=new Set(); S.R.forEach((x,i)=>{ if(E.enemy(x.c)&&REG[i].coast&&nv.some(u=>E.navReach?E.navReach(u,i):E.dist(u.home,i)<=D.U.nv.range)) set.add(i); });
       startTarget(set, i=>{ let n=0; nv.forEach(u=>{ if(!E.setMission(u,'block',i)) n++; }); toast(fa(n)+' ناوگروه سواحل '+E.name(S.R[i].c)+' را محاصره کرد'); endTarget(); }, 'سواحل دشمن را برای محاصره لمس کن.', 'ساحل دشمنی در برد ناوگان نیست'); return; }
     case 'save': saveGame(); toast('بازی ذخیره شد'); return;
     case 'menu': saveGame(); closeSheet(); showStart(); return;
@@ -407,7 +447,7 @@ function setMode(m){ mode=m; document.querySelectorAll('#modes button[data-m]').
 function legend(){ const L=$('#legend'); let h='';
   if(mode===1) h='<b>نام کشورها و مناطق</b> هاشور یعنی منطقهٔ اشغالی.';
   if(mode===2) h='<b>رضایت مردم</b><span class="grad"></span><span class="gl"><i>کم</i><i>متوسط</i><i>زیاد</i></span>';
-  if(mode===3) h='<b>توسعه و نظامی</b> آبی پررنگ‌تر یعنی توسعه و راه بهتر. ⚔ لشکر · ✈ جنگنده · ⚓ ناوگان. ژتون طلایی را لمس کن تا جابه‌جا شود.';
+  if(mode===3) h='<b>توسعه و نظامی</b> آبی پررنگ‌تر یعنی توسعه و راه بهتر. ⚔ لشکر · ✈ جنگنده · ⚓ ناوگان. ژتون طلایی را لمس کن تا جابه‌جا شود؛ ناوگروه را انتخاب کن و دریا را لمس کن تا از منطقه‌ای به منطقهٔ دیگر برود.';
   if(mode===4) h='<b>سیاست و دیپلماسی</b> '+['me','ally','aligned','neutral','hostile','war'].map(s=>'<span><i style="background:'+ST_COL[s]+'"></i>'+ST_NAME[s]+'</span>').join('');
   L.innerHTML=h; }
 $('#selbar .x').onclick=clearSel;

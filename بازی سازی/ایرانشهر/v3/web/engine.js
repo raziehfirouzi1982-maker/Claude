@@ -593,7 +593,7 @@ function recoverTick(){
       if(u.o===S.me && u.str<100 && !inB && own){ const need=Math.min(3,100-u.str); const mpN=need*0.1, eqN=need*7;
         if(S.mp>=mpN && S.eq>=eqN){ S.mp-=mpN; S.eq-=eqN; u.str+=need; } }
       if(u.o!==S.me && u.str<100 && !inB) u.str=Math.min(100,u.str+0.8);
-    } else { u.org=Math.min(100,u.org+4); if(u.o===S.me && u.str<100 && S.eq>=10){ S.eq-=10; u.str=Math.min(100,u.str+1.5);} }
+    } else { u.org=Math.min(100,u.org+4); if(u.o===S.me && u.str<100 && S.eq>=10 && u.sz==null){ S.eq-=10; u.str=Math.min(100,u.str+1.5);} }
   });
   S.R.forEach(x=>{ if(x._bat>0) x._bat--; if(x._gorg!=null && !x._bat) x._gorg=Math.min(100,x._gorg+5); if(x.dmg>0) x.dmg=Math.max(0,x.dmg-0.002); });
 }
@@ -680,7 +680,7 @@ E.setMission = function(u, t, i){
   if(u.k==='nv'){ if(t==='none'){ u.mis=null; return null; }
     if(t==='escort'){ u.mis={t:'escort', r:u.home}; return null; }
     if(t==='block'){ const tag=S.R[i].c; if(!E.enemy(tag)) return 'محاصره فقط برای کشور در جنگ';
-      if(!REG[i].coast) return 'منطقهٔ ساحلی انتخاب کن'; if(E.dist(u.home,i)>D.U.nv.range*(1+mod('navRange'))) return 'بیرون از برد ناوگروه';
+      if(!REG[i].coast) return 'منطقهٔ ساحلی انتخاب کن'; if(E.navReach? !E.navReach(u,i) : E.dist(u.home,i)>D.U.nv.range*(1+mod('navRange'))) return u.sz!=null? 'این ساحل کنار دریای ناوگروه نیست' : 'بیرون از برد ناوگروه';
       u.mis={t:'block', r:i, tag}; return null; } }
   return 'نامعتبر'; };
 E.rebase = function(u, i){ const x=S.R[i]; if(x.c!==S.me) return 'پایگاه باید در خاک خودت باشد';
