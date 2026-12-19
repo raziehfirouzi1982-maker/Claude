@@ -1,6 +1,8 @@
 /* ایرانشهر — رابط تکمیلی: نمادهای سه‌بعدی، حملهٔ زنده روی نقشه، فرماندهان، ادوات، بازار، پژوهش زمان‌دار، درخت سیاسی، دین، اطلاعات */
 (function(){
 const E=window.ENG, D=window.GD, U=window.UI, REG=E.REG, fa=E.fa;
+const fyr=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const actc=(d,b,extra)=>'<div class="actc">'+b+'<div class="ad">'+d+(extra||'')+'</div></div>';
 const {btn,bar,row,T}=U; const S=()=>U.getS();
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -172,13 +174,13 @@ U.acts.print=p=>E.printMoney(+p[1]);
 U.sheets.eco=function(){ const s=S(), st=s.stat; let h='<div class="card"><div class="row"><b>نفت</b><span>'+fa(st.px)+' دلار در هر بشکه</span></div>'+
     row('صادرات روزانه', fa(st.exp,2)+' میلیون بشکه')+row('درآمد نفت سالانه', E.bigT(E.toT(st.oilInc*365)))+(s.usBlock>0?row('محاصرهٔ دریایی آمریکا','<span class="neg">'+fa(s.usBlock*100)+'٪ صادرات</span>'):'')+
     (s.oilAct?'<div class="mut">در جریان: '+D.OIL_ACTS[s.oilAct.k].n+' ('+fa(s.oilAct.until-s.day)+' روز)</div>':'')+
-    Object.keys(D.OIL_ACTS).map(k=>'<div class="mut">'+D.OIL_ACTS[k].d+'</div>'+btn('oil:'+k,D.OIL_ACTS[k].n+' ('+fa(D.OIL_ACTS[k].pp)+' قدرت)','sm',!!s.oilAct)).join('')+'</div>';
+    Object.keys(D.OIL_ACTS).map(k=>actc(D.OIL_ACTS[k].d, btn('oil:'+k,D.OIL_ACTS[k].n+' ('+fa(D.OIL_ACTS[k].pp)+' قدرت)','sm',!!s.oilAct))).join('')+'</div>';
   const y=E.jdate()[0]; const ref=D.BUDGET_REF[y];
-  h+='<div class="card"><div class="row"><b>بودجه و پول</b><span>سال '+fa(y)+'</span></div>'+row('هزینهٔ سالانهٔ دولت', E.bigT(E.toT(st.spend*365)))+row('درآمد سالانه', E.bigT(E.toT(st.inc*365)))+(ref?row('بودجهٔ کل رسمی (تقریبی)', E.bigT(ref)):'')+
+  h+='<div class="card"><div class="row"><b>بودجه و پول</b><span>سال '+fyr(y)+'</span></div>'+row('هزینهٔ سالانهٔ دولت', E.bigT(E.toT(st.spend*365)))+row('درآمد سالانه', E.bigT(E.toT(st.inc*365)))+(ref?row('بودجهٔ کل رسمی (تقریبی)', E.bigT(ref)):'')+
     row('نقدینگی', E.bigT(s.liq))+row('رشد نقدینگی ۱۲ ماه', fa(E.liqG()*100)+'٪')+row('تورم', fa(s.infl*100)+'٪')+row('دلار', fa(s.rate)+' تومان')+row('پول چاپ‌شده تاکنون', E.bigT(s.printed||0))+
-    '<div class="mut">چاپ پول خزانه را پر می‌کند ولی نقدینگی را بالا می‌برد و چند ماه بعد تورم و دلار را بالا می‌کشد.</div><div class="btns">'+btn('print:0.02','چاپ ۲٪ بودجه','sm')+btn('print:0.06','چاپ ۶٪ بودجه','sm danger')+'</div></div>'+
+    actc('چاپ پول خزانه را پر می‌کند ولی نقدینگی را بالا می‌برد و چند ماه بعد تورم و دلار را بالا می‌کشد.', '<div class="btns">'+btn('print:0.02','چاپ ۲٪ بودجه','sm')+btn('print:0.06','چاپ ۶٪ بودجه','sm danger')+'</div>')+'</div>'+
     '<div class="card"><div class="row"><b>مهار تورم و نقدینگی</b><span>'+(E.monMul()<1?'سیاست انقباضی فعال':'')+'</span></div>'+
-    Object.keys(D.MON_ACTS).map(k=>{ const A=D.MON_ACTS[k], on=s.monT&&s.monT[k]>s.day; return '<div class="mut">'+A.d+(on?' <b>در جریان: '+fa(s.monT[k]-s.day)+' روز</b>':'')+'</div>'+btn('mon:'+k,A.n+' ('+fa(A.pp)+' قدرت)','sm',!!on); }).join('')+
+    Object.keys(D.MON_ACTS).map(k=>{ const A=D.MON_ACTS[k], on=s.monT&&s.monT[k]>s.day; return actc(A.d, btn('mon:'+k,A.n+' ('+fa(A.pp)+' قدرت)','sm',!!on), on?' <b>در جریان: '+fa(s.monT[k]-s.day)+' روز</b>':''); }).join('')+
     ((s.bonds||[]).length?'<div class="mut">اوراق در انتظار بازپرداخت: '+E.bigT(E.toT(s.bonds.reduce((a,b)=>a+b.m,0)))+'</div>':'')+'</div>';
   return ['اقتصاد', h+U.base.eco()[1]]; };
 
@@ -214,7 +216,7 @@ U.sheets.tab_int=function(){ const s=S(), I=s.intel, L=E.ILV(); let h=seg(intSeg
 const fy=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 U.sheets.country=function(t){ const base=U.base.country(t); const s=S(), c=s.C[t]; if(!c||t==='IRN') return base; let h='<div class="card"><b>جنگ و اطلاعات</b>';
   const LN=c.lOv?c.leader:((D.leaderAt&&D.leaderAt(t,E.gYear()))||c.leader); if(LN){ c.leader=LN; const ys=E.leaderSince(t), yr=ys?Math.floor(ys-621.22):null, g=E.jdate()[0]; base[1]='<div class="card lead">'+face(c.leader,72,c.st==='ally'||c.st==='aligned'?'#2f7fe0':c.rel<-40?'#c0392b':'#c9a227')+
-    '<span><i>رهبر در سال '+fy(g)+'</i><b>'+esc(c.leader)+'</b>'+(yr?'<i>از سال '+fy(yr)+'</i>':'')+(D.FCRED&&D.FCRED[c.leader]?'<i class="cr">عکس: '+esc(D.FCRED[c.leader])+'</i>':'')+'</span></div>'+base[1]; }
+    '<span><i>رهبر در سال '+fy(g)+'</i><b>'+esc(c.leader)+'</b>'+(yr?'<i>از سال '+fy(yr)+'</i>':'')+'</span></div>'+base[1]; }
   const why=E.cbWhy(t); h+=row('بهانهٔ جنگ', why?'<span class="pos">'+why+'</span>':c.cbFab>s.day?'در حال ساخت ('+fa(c.cbFab-s.day)+' روز)':'<span class="neg">ندارد</span>');
   if(!why && !(c.cbFab>s.day) && c.st!=='ally' && c.st!=='aligned') h+=btn('fab:'+t,'ساختن بهانهٔ جنگ (۵۰ قدرت)','sm');
   const see=E.seeUnits(t); h+='<div class="mut">ارتش و انبار: '+(see? 'تانک '+fa(c.inv.tank)+' · نفربر '+fa(c.inv.apc)+' · توپ '+fa(c.inv.art)+' · جنگنده '+fa(c.inv.fighter)+' · کشتی '+fa(c.inv.ship) : 'پنهان؛ با شبکهٔ اطلاعاتی سطح ۲ یا عملیات شناسایی دیده می‌شود')+'</div>';

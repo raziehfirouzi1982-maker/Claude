@@ -14,6 +14,7 @@ const rnd = ()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
 E.rnd = rnd; E.clamp = clamp;
 const FA='۰۱۲۳۴۵۶۷۸۹';
 const faD = s=>String(s).replace(/[0-9]/g,d=>FA[d]);
+E.fy = n=>String(Math.round(n)).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 E.fa = (n,dec)=>{ if(n==null||isNaN(n)) return '—'; const neg=n<0; n=Math.abs(n);
   let s = dec? n.toFixed(dec) : Math.round(n).toString();
   let [i,f]=s.split('.'); i=i.replace(/\B(?=(\d{3})+(?!\d))/g,'٬');
@@ -899,7 +900,7 @@ E.applyFx = applyFx;
 E.canResearch = function(id){ const T=TECH[id]; if(S.techs[id]) return 'انجام شده';
   if(T.q){ const ok = T.any? T.q.some(q=>S.techs[q]) : T.q.every(q=>S.techs[q]); if(!ok) return 'پیش‌نیاز ندارد'; }
   if(T.g && D.TECH.some(o=>o.g===T.g && S.techs[o.id])) return 'یک گزینه از این گروه انتخاب شده';
-  if(T.y && E.jdate()[0]<T.y) return 'از سال '+E.fa(T.y)+' به بعد';
+  if(T.y && E.jdate()[0]<T.y) return 'از سال '+E.fy(T.y)+' به بعد';
   if(S.rp<T.c) return 'امتیاز پژوهش کافی نیست';
   return null; };
 E.research = function(id){ const err=E.canResearch(id); if(err) return err; const T=TECH[id]; S.rp-=T.c; S.techs[id]=1;

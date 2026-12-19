@@ -42,7 +42,7 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
     const str=g.u.reduce((a,u)=>a+u.str,0)/g.u.length, org=g.u.reduce((a,u)=>a+u.org,0)/g.u.length;
     c.fillStyle=U.IRC||'#d6a72c'; c.fillRect(x0+2,y0+h-4,(w-4)*str/100,2); c.fillStyle='#7fd0ff'; c.fillRect(x0+2,y0+h-2,(w-4)*org/100,1.5);
     c.font='600 11px Vazirmatn, Tahoma'; c.textAlign='center'; c.textBaseline='middle';
-    if(U.drawIcon){ U.drawIcon(c,'div',sx-10,sy-1,U.IRC||'#d6a72c',true); c.fillStyle='#fff'; c.fillText(fa(g.u.length),sx+11,sy-1); } else { c.fillStyle='#fff'; c.fillText('⚔ '+fa(g.u.length),sx,sy-1); }
+    if(U.drawIcon){ U.drawIcon(c,'div:'+((g.u[0]&&g.u[0].tpl)||'inf'),sx-10,sy-1,U.IRC||'#d6a72c',true); c.fillStyle='#fff'; c.fillText(fa(g.u.length),sx+11,sy-1); } else { c.fillStyle='#fff'; c.fillText('⚔ '+fa(g.u.length),sx,sy-1); }
     c.restore(); U.mvTokens.push({x0,y0,w,h,s:g}); });
   // ۴) کارت نبرد
   s.R.forEach((x,i)=>{ if(!(x._bat>0)) return; const att=s.U.filter(u=>u.k==='div'&&u.atk===i); if(!att.length&&x.c!=='IRN'&&!E.enemy(x.c)) return;
@@ -80,4 +80,9 @@ U.sheets.menu=function(){ const s=S(); let h='<div class="card"><p class="mut">�
   return ['منوی بازی', h]; };
 U.acts.menuclose=()=>{ U.closeSheet(); return true; };
 document.getElementById('menuBtn').addEventListener('click',()=>{ if(U.sheetKey()==='menu'){ U.closeSheet(); return; } U.pause(true); U.openSheet('menu', U.sheets.menu); });
+})();
+/* انیمیشن حملهٔ هوایی و دریایی که با لمس منطقه فرمان داده می‌شود */
+(function(){ const U=window.UI, E=window.ENG;
+U.fxStrike=function(k,i,units){ if(!E.onFx||!units||!units.length) return; const h=units[0].home!=null?units[0].home:units[0].r;
+  E.onFx(k==='air'?'bomb':'naval',{to:i, from:h, side:'IRN', n:units.length}); };
 })();

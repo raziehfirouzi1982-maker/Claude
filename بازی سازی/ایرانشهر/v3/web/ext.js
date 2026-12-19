@@ -191,7 +191,7 @@ E.canStart = function(id){ const T=E.TECH[id]; if(!T) return 'نامعتبر'; i
   if(S.rs.some(r=>r.id===id)) return 'در حال پژوهش';
   if(T.q){ const ok=T.any? T.q.some(q=>S.techs[q]) : T.q.every(q=>S.techs[q]); if(!ok) return 'پیش‌نیاز: '+T.q.map(q=>E.TECH[q]?E.TECH[q].n:q).join(T.any?' یا ':' و '); }
   if(T.g && D.TECH.some(o=>o.g===T.g && (S.techs[o.id]||S.rs.some(r=>r.id===o.id)))) return 'یک گزینه از این گروه انتخاب شده';
-  if(T.y && E.jdate()[0]<T.y) return 'از سال '+fa(T.y)+' به بعد';
+  if(T.y && E.jdate()[0]<T.y) return 'از سال '+E.fy(T.y)+' به بعد';
   if(T.t==='nuc' && S.nucFreeze>S.day && id!=='n6' && id!=='n2' && id!=='n4') return 'تفاهم‌نامه غنی‌سازی را متوقف کرده';
   if(S.rs.length>=E.rSlots()) return 'همهٔ '+fa(E.rSlots())+' جایگاه پژوهش پر است';
   return null; };
@@ -371,8 +371,8 @@ E.extEvents = function(){ if(!S) return false; const j=E.jdate(), jn=_.jnum(j);
   return false; };
 function budgetEv(y){ const st=S.stat; const inc=toT(st.inc*365), sp=toT(st.spend*365), oil=toT(st.oilInc*365);
   const ref=D.BUDGET_REF[y]; const x='درآمد سالانه حدود '+E.bigT(inc)+' (نفت '+E.bigT(oil)+' با بشکه‌ای '+fa(st.px)+' دلار)، هزینه '+E.bigT(sp)+'، '+(st.net<0?'کسری ':'مازاد ')+E.bigT(Math.abs(inc-sp))+
-    '. تورم '+fa(S.infl*100)+'٪، دلار '+fa(S.rate)+' تومان، نقدینگی '+E.bigT(S.liq)+(ref?' (بودجهٔ کل رسمی آن سال حدود '+E.bigT(ref)+')':'')+'. بودجهٔ سال '+fa(y)+' را چطور ببندیم؟';
-  return {t:'لایحهٔ بودجهٔ سال '+fa(y), cat:'eco', x, o:[
+    '. تورم '+fa(S.infl*100)+'٪، دلار '+fa(S.rate)+' تومان، نقدینگی '+E.bigT(S.liq)+(ref?' (بودجهٔ کل رسمی آن سال حدود '+E.bigT(ref)+')':'')+'. بودجهٔ سال '+E.fy(y)+' را چطور ببندیم؟';
+  return {t:'لایحهٔ بودجهٔ سال '+String(y).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]), cat:'eco', x, o:[
     {t:'بودجهٔ ریاضتی (هزینه ‎−۸٪)', e:{sat:-3}, fx2:'budget:cut'},
     {t:'بودجهٔ متعادل', e:{}, fx2:'budget:keep'},
     {t:'بودجهٔ انبساطی (هزینه ‎+۱۰٪)', e:{sat:3, sup:1}, fx2:'budget:up'},

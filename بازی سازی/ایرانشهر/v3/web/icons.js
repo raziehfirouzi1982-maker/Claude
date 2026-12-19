@@ -25,7 +25,7 @@ const KW=[[/ماهواره|فضا|مدار|فضانورد/,'satellite'],[/ماه
  [/مقاومت|محور/,'swords'],[/بسیج|سرباز|نیروی واکنش|کوهستان|تیربار/,'helmet'],[/لجستیک|پشتیبانی/,'truck'],[/دکترین|فرماندهی|بازدارندگی|جنگ/,'stargear']];
 D.techIcon=t=>{ for(const [re,n] of KW) if(re.test(t.n)) return P(n); return P(TRI[t.t]||'bulb'); };
 // نقشه: نشانهٔ یگان‌ها
-const UNI={div:'mbt',sq:'fighter',nv:'warship'}, cache={};
+const UNI={div:'mbt',sq:'fighter',nv:'warship','div:inf':'helmet','div:mech':'wapc','div:arm':'mbt','div:sf':'heli','div:garr':'jeep'}, cache={}; U.UNI=UNI;
 const im=n=>{ if(!cache[n]){ const i=new Image(); i.src=P(n); i.onload=()=>{ U.redraw&&U.redraw(); }; cache[n]=i; } return cache[n]; };
 Object.values(UNI).forEach(im);
 U.drawIcon=function(ctx,k,x,y,col,mine){ const i=im(UNI[k]||'mbt'); if(i.complete&&i.naturalWidth){ ctx.drawImage(i,x-12,y-12,24,24); } else { ctx.fillStyle='#fff'; ctx.fillText(k==='div'?'⚔':k==='sq'?'✈':'⚓',x,y); } };
