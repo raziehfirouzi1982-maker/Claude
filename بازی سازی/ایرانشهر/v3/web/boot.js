@@ -9,13 +9,15 @@ const intro=document.createElement('div'); intro.id='intro';
 intro.innerHTML='<div class="glow"></div><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="84"/><circle class="r2" cx="100" cy="100" r="72"/></svg>'+
   '<div class="ttl"><h1>ایرانشهر</h1><i class="ln"></i><p>'+words('سرنوشت ایران در دستان توست','w',1350,110)+'</p></div><div class="skip">برای ورود لمس کن</div>';
 document.body.appendChild(intro); U.orient('p');
+// تا فونت و تصویر ورود آماده نشده، انیمیشن شروع نشود تا متن نپرد
+const sp=new Image(); sp.src='ic/splash.webp'; const ready=Promise.race([Promise.all([document.fonts?document.fonts.ready:0, sp.decode?sp.decode().catch(()=>0):0]), new Promise(r=>setTimeout(r,1500))]);
+ready.then(()=>{ intro.classList.add('go'); setTimeout(end, RM?1400:4600); setTimeout(()=>intro.classList.add('ready'), 900); });
 let gone=false; const end=()=>{ if(gone) return; gone=true; intro.classList.add('out'); setTimeout(()=>intro.remove(),560); };
-setTimeout(end, RM?1400:4300); intro.addEventListener('click',()=>{ if(intro.classList.contains('ready')) end(); });
-setTimeout(()=>intro.classList.add('ready'), 900);
+intro.addEventListener('click',()=>{ if(intro.classList.contains('ready')) end(); });
 // بارگذاری هنگام ورود به هر حالت
 const MSG={e57:'زمستان ۱۳۵۷؛ کشور در آستانهٔ تغییر است',e84:'تابستان ۱۳۸۴؛ پرونده‌ها روی میز توست',e01:'۱۴۰۱؛ جامعه منتظر تصمیم توست',free:'فروردین ۱۴۰۵؛ جهانی تازه پس از توافق',load:'بازگشت به بازی ذخیره‌شده'};
 U.loadGame=function(fn, era){ const L=document.createElement('div'); L.id='loading';
   L.innerHTML='<div class="box"><b>'+words('در حال آماده‌سازی بازی','w',0,90)+'</b><p>'+words(MSG[era]||'جهان در حال ساخته شدن است','w',380,70)+'</p><div class="bar"><i></i></div></div>';
-  document.body.appendChild(L); U.orient('l');
+  document.body.appendChild(L); U.orient('p');
   setTimeout(()=>{ try{ fn(); }finally{ setTimeout(()=>{ L.classList.add('out'); setTimeout(()=>L.remove(),450); }, 120); } }, RM?300:1150); };
 })();

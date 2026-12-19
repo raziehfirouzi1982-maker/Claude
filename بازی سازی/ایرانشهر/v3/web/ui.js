@@ -8,9 +8,8 @@ const UI = window.UI = {sheets:{}, acts:{}, drawHooks:[], anim:()=>false, redraw
 
 /* ───── هندسهٔ نقشه ───── */
 const ARC = M.arcs.map(a=>{ const out=new Float32Array(a.length); let x=0,y=0; for(let i=0;i<a.length;i+=2){ x+=a[i]; y+=a[i+1]; out[i]=x/2; out[i+1]=y/2; } return out; });
-/* منحنی نرم روی نقطه‌های میانی؛ دو سر هر کمان ثابت می‌ماند تا مرزهای مشترک یکی بمانند */
-function smoothTo(p, xs, ys){ const n=xs.length; if(n<3){ for(let k=1;k<n;k++) p.lineTo(xs[k],ys[k]); return; }
-  for(let k=1;k<n-1;k++){ p.quadraticCurveTo(xs[k],ys[k],(xs[k]+xs[k+1])/2,(ys[k]+ys[k+1])/2); } p.lineTo(xs[n-1],ys[n-1]); }
+/* مرزها از دادهٔ دقیق Natural Earth، بدون منحنی‌سازی */
+function smoothTo(p, xs, ys){ const n=xs.length; for(let k=1;k<n;k++) p.lineTo(xs[k],ys[k]); }
 const ARCP = ARC.map(a=>{ const p=new Path2D(); p.moveTo(a[0],a[1]); const xs=[],ys=[]; for(let i=0;i<a.length;i+=2){ xs.push(a[i]); ys.push(a[i+1]); } smoothTo(p,xs,ys); return p; });
 const RP = M.r.map(r=>{ const p=new Path2D();
   for(const ring of r[3]){ let first=true;
@@ -21,7 +20,7 @@ const RP = M.r.map(r=>{ const p=new Path2D();
   return p; });
 const ALLB = new Path2D(); ARCP.forEach(p=>ALLB.addPath(p));
 let CTRYB = null; // مرز کشورها (بر اساس کنترل)
-function buildCountryBorders(){ CTRYB=new Path2D(); M.au.forEach((u,a)=>{ if(u.length===1 || S.R[u[0]].c!==S.R[u[1]].c) CTRYB.addPath(ARCP[a]); }); }
+function buildCountryBorders(){ CTRYB=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; if(u.length===1 || S.R[u[0]].c!==S.R[u[1]].c) CTRYB.addPath(ARCP[a]); }); }
 
 /* ───── رنگ‌ها ───── */
 const IRC='#d6a72c';
@@ -101,24 +100,24 @@ let tokens=[];
 function stacks(){ const m={}; S.U.forEach(u=>{ if(u.k!=='div' && mode!==3 && mode!==4) return; if(u.sz!=null) return; if(UI.isMoving && UI.isMoving(u)) return; const key=u.r+'|'+u.o+'|'+u.k; (m[key]=m[key]||{r:u.r,o:u.o,k:u.k,u:[]}).u.push(u); }); return Object.values(m); }
 function drawUnits(){ tokens=[]; if(mode===2) return;
   const st=stacks(); const per={};
-  for(const s of st){ const vis = s.o==='IRN' || s.o==='REB' || s.o==='ISIS' || ((E.enemy(s.o) || (cam.z>3 && s.k==='div')) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue;
+  for(const s of st){ const ally = E.status(s.o)==='ally'; const vis = s.o==='IRN' || ally || ((E.enemy(s.o) || s.o==='REB' || s.o==='ISIS' || s.o==='USA' || cam.z>2.5) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue; const known = !E.seeCnt || E.seeCnt(s.r,s.o);
     const r=REG[s.r]; const n=(per[s.r]=(per[s.r]||0)+1)-1; let [sx,sy]=toS(r.lx,r.ly); sx += (n%3-1)*26; sy += 16+Math.floor(n/3)*22;
     if(sx<-20||sx>VW+20||sy<-20||sy>VH+20) continue;
     const mine=s.o==='IRN'; const col = mine? IRC : E.enemy(s.o)||s.o==='REB'||s.o==='ISIS'? '#d23b3b' : E.status(s.o)==='ally'? '#2f7fe0':'#8a8f98';
     const ico = s.k==='div'?'⚔':s.k==='sq'?'✈':'⚓';
-    let kinds=[s.k]; if(s.k==='div'){ const cnt={}; s.u.forEach(u=>{ const k=u.tpl||'inf'; cnt[k]=(cnt[k]||0)+1; }); kinds=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).map(k=>'div:'+k); }
+    let kinds=[s.k]; if(s.k==='div' && (mine||ally||!E.seeCnt||E.seeCnt(s.r,s.o))){ const cnt={}; s.u.forEach(u=>{ const k=u.tpl||'inf'; cnt[k]=(cnt[k]||0)+1; }); kinds=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).map(k=>'div:'+k); }
     const w=28+kinds.length*22,h=26; const x0=sx-w/2,y0=sy-h/2;
     ctx.fillStyle='rgba(12,16,22,.88)'; roundRect(x0,y0,w,h,5); ctx.fill();
     ctx.lineWidth = sel && sel.key===(s.r+'|'+s.o+'|'+s.k)? 2.5 : 1.2; ctx.strokeStyle= sel && sel.key===(s.r+'|'+s.o+'|'+s.k)? '#fff' : col; ctx.stroke();
     const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length, org=s.u.reduce((a,u)=>a+u.org,0)/s.u.length;
     ctx.fillStyle=col; ctx.fillRect(x0+2,y0+h-4,(w-4)*str/100,2); ctx.fillStyle='#7fd0ff'; ctx.fillRect(x0+2,y0+h-2,(w-4)*org/100,1.5);
-    ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; if(UI.drawIcon){ kinds.forEach((k,j)=>UI.drawIcon(ctx,k,x0+w-14-j*22,sy-1,col,mine)); ctx.fillStyle='#fff'; ctx.fillText(fa(s.u.length),x0+11,sy-1); } else ctx.fillText(ico+' '+fa(s.u.length),sx,sy-1);
+    ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; if(UI.drawIcon){ kinds.forEach((k,j)=>UI.drawIcon(ctx,k,x0+w-14-j*22,sy-1,col,mine)); ctx.fillStyle='#fff'; ctx.fillText(known?fa(s.u.length):'؟',x0+11,sy-1); } else ctx.fillText(ico+' '+fa(s.u.length),sx,sy-1);
     tokens.push({x0,y0,w,h,s,key:s.r+'|'+s.o+'|'+s.k});
   }
   // ناوگروه‌ها روی دریا
   if(D.SEA){ const SE=D.SEA, grp={}; const pos=u=>{ const a=SE.lab[u.sz]; if(!(u.sp&&u.sp.length)) return a; const b=SE.lab[u.sp[0]]; let bx=b[0]; if(Math.abs(bx-a[0])>2000) bx+= bx<a[0]?4000:-4000; const t=1-Math.max(0,u.sleg-0.5)/Math.max(1,u.slegT); const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; return [a[0]+(bx-a[0])*e, a[1]+(b[1]-a[1])*e]; };
     S.U.forEach(u=>{ if(u.k!=='nv'||u.sz==null||u.o!=='IRN') return; const mv=u.sp&&u.sp.length; const key=mv?'mv|'+S.U.indexOf(u):'sea|'+u.sz; (grp[key]=grp[key]||{key,o:'IRN',k:'nv',r:null,sz:u.sz,u:[],p:pos(u)}).u.push(u); });
-    const list=Object.values(grp); (E.enemyFleets?E.enemyFleets():[]).forEach(f=>list.push({key:'en|'+f.t,o:f.t,k:'nv',r:null,sz:f.z,u:[{str:Math.min(100,f.n*10),org:60}],n:Math.max(1,Math.round(f.n)),p:[SE.lab[f.z][0]+18,SE.lab[f.z][1]+10],enemy:1}));
+    const list=Object.values(grp); (E.enemyFleets?E.enemyFleets():[]).filter(f=>!E.seaSee||E.seaSee(f.z)).forEach(f=>list.push({key:'en|'+f.t,o:f.t,k:'nv',r:null,sz:f.z,u:[{str:Math.min(100,f.n*10),org:60}],n:Math.max(1,Math.round(f.n)),p:[SE.lab[f.z][0]+18,SE.lab[f.z][1]+10],enemy:1}));
     // مسیر
     ctx.setLineDash([4,5]); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(140,210,255,.8)';
     S.U.forEach(u=>{ if(u.k!=='nv'||u.o!=='IRN'||u.sz==null||!(u.sp&&u.sp.length)) return; ctx.beginPath(); let [x,y]=toS(...pos(u)); ctx.moveTo(x,y); u.sp.forEach(z=>{ const [a,b]=toS(SE.lab[z][0],SE.lab[z][1]); ctx.lineTo(a,b); }); if(u.dockAt!=null){ const [a,b]=toS(REG[u.dockAt].lx,REG[u.dockAt].ly); ctx.lineTo(a,b); } ctx.stroke(); });
@@ -128,7 +127,7 @@ function drawUnits(){ tokens=[]; if(mode===2) return;
       ctx.fillStyle='rgba(8,22,38,.92)'; roundRect(x0,y0,w,h,11); ctx.fill(); ctx.lineWidth=on?2.5:1.4; ctx.strokeStyle=on?'#fff':col; ctx.stroke();
       const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length; ctx.fillStyle=col; ctx.fillRect(x0+5,y0+h-4,(w-10)*str/100,2);
       ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      if(UI.drawIcon){ UI.drawIcon(ctx,'nv',sx-10,sy-1,col,!s.enemy); ctx.fillStyle='#fff'; ctx.fillText(fa(s.n||s.u.length),sx+11,sy-1); } else { ctx.fillStyle='#fff'; ctx.fillText('⚓ '+fa(s.n||s.u.length),sx,sy-1); }
+      if(UI.drawIcon){ UI.drawIcon(ctx,'nv',sx-10,sy-1,col,!s.enemy); ctx.fillStyle='#fff'; ctx.fillText((s.enemy&&E.seaCnt&&!E.seaCnt(s.sz))?'؟':fa(s.n||s.u.length),sx+11,sy-1); } else { ctx.fillStyle='#fff'; ctx.fillText('⚓ '+fa(s.n||s.u.length),sx,sy-1); }
       if(s.u.some(u=>u._bat>0)){ ctx.font='15px sans-serif'; ctx.fillText('💥',sx+22,sy-10); }
       if(!s.enemy) tokens.push({x0,y0,w,h,s,key:s.key}); }); }
   // مسیر لشکرهای من
@@ -189,7 +188,7 @@ function draw(){
 }
 const cache={c:null, ok:false}; let wasAnim=false;
 function drawFx(){ if(!cache.ok){ draw(); return; } ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(cache.c,0,0); ctx.setTransform(DPR,0,0,DPR,0,0); UI.drawHooks.forEach(f=>f(ctx)); }
-function buildIranBorder(){ const p=new Path2D(); M.au.forEach((u,a)=>{ const A=S.R[u[0]].c==='IRN', B=u.length>1&&S.R[u[1]].c==='IRN'; if(A!==B) p.addPath(ARCP[a]); }); S._irB=p; }
+function buildIranBorder(){ const p=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; const A=S.R[u[0]].c==='IRN', B=u.length>1&&S.R[u[1]].c==='IRN'; if(A!==B) p.addPath(ARCP[a]); }); S._irB=p; }
 function mapChanged(){ buildCountryBorders(); buildCountryLabels(); buildIranBorder(); dirty=true; }
 E.onMapChange=mapChanged;
 let lastOwn='';
@@ -209,6 +208,7 @@ cv.addEventListener('pointerup',endP); cv.addEventListener('pointercancel',e=>{ 
 cv.addEventListener('wheel',e=>{ e.preventDefault(); const m=toW(e.offsetX,e.offsetY); cam.z*=Math.exp(-e.deltaY*0.0015); clampCam(); cam.x=m[0]-(e.offsetX-VW/2)/cam.z; cam.y=m[1]-(e.offsetY-VH/2)/cam.z; clampCam(); dirty=true; },{passive:false});
 function regionAt(sx,sy){ const [wx,wy]=toW(sx,sy); for(let i=0;i<NR;i++){ const b=REG[i].bb; if(wx<b[0]||wx>b[2]||wy<b[1]||wy>b[3]) continue; if(ctx.isPointInPath(RP[i],wx,wy)) return i; } return -1; }
 function tap(sx,sy){
+  for(const t of (UI.extraTaps||[])){ if(Math.hypot(sx-t.x,sy-t.y)<15){ toast(t.msg); return; } }
   // ابتدا ژتون یگان
   for(const t of (UI.mvTokens||[])){ if(sx>=t.x0-6&&sx<=t.x0+t.w+6&&sy>=t.y0-6&&sy<=t.y0+t.h+6){ selectStack(t.s); return; } }
   for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
@@ -250,7 +250,7 @@ function orderSel(i){
 function clearSel(){ sel=null; $('#selbar').hidden=true; dirty=true; }
 function showSelBar(){ const n=sel.units.length; const nm = sel.k==='div'?'لشکر':sel.k==='sq'?'اسکادران':'ناوگروه';
   $('#selbar').hidden=false;
-  $('#selbar .t').textContent = fa(n)+' '+nm+' در '+(sel.r!=null?REG[sel.r].n:D.SEA.n[sel.sz])+' انتخاب شد. '+(sel.k==='div'?'قدرت '+fa(sel.units.reduce((a,u)=>a+u.str,0)/n)+'٪ · روحیه '+fa(sel.units.reduce((a,u)=>a+u.org,0)/n)+'٪. مقصد را لمس کن؛ منطقهٔ قرمز یعنی حمله.':sel.k==='nv'?'دریا را لمس کن تا برود، یا بندر خودی را برای پهلو گرفتن.':'پایگاه تازه را لمس کن یا مأموریت بده.');
+  $('#selbar .t').textContent = fa(n)+' '+nm+' در '+(sel.r!=null?REG[sel.r].n:D.SEA.n[sel.sz])+' انتخاب شد. '+(sel.k==='div'?'قدرت '+fa(sel.units.reduce((a,u)=>a+u.str,0)/n)+'٪ · روحیه '+fa(sel.units.reduce((a,u)=>a+u.org,0)/n)+'٪'+(E.rankName?' · درجه '+E.rankName(sel.units.slice().sort((a,b)=>(b.xp||0)-(a.xp||0))[0]):'')+'. مقصد را لمس کن؛ منطقهٔ قرمز یعنی حمله.':sel.k==='nv'?'دریا را لمس کن تا برود، یا بندر خودی را برای پهلو گرفتن.':'پایگاه تازه را لمس کن یا مأموریت بده.');
   $('#selbar .half').hidden = !(sel.k==='div' && n>1);
   $('#selbar .mis').hidden = sel.k==='div';
 }
@@ -285,9 +285,13 @@ function topbar(){
 let sheetFn=null, sheetKey=null;
 function openSheet(key, fn){ sheetKey=key; sheetFn=fn; $('#sheet').hidden=false; renderSheet(); document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===key)); }
 function closeSheet(){ sheetFn=null; sheetKey=null; $('#sheet').hidden=true; document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('on')); }
-function renderSheet(){ if(!sheetFn) return; const body=$('#sheet .body'); const st=body.scrollTop; const [title,html]=sheetFn(); $('#sheet .ttl').textContent=title; body.innerHTML=html; body.scrollTop=st; }
+function renderSheet(){ if(!sheetFn) return; const body=$('#sheet .body'); const st=body.scrollTop;
+  const hs=[...body.querySelectorAll('.seg.scroll')].map(e=>e.scrollLeft);
+  const [title,html]=sheetFn(); $('#sheet .ttl').textContent=title; body.innerHTML=html; body.scrollTop=st;
+  body.querySelectorAll('.seg.scroll').forEach((e,k)=>{ if(hs[k]!=null) e.scrollLeft=hs[k]; const on=e.querySelector('button.on'); if(on){ const r=on.getBoundingClientRect(), R=e.getBoundingClientRect(); if(r.left<R.left||r.right>R.right) e.scrollTo({left:e.scrollLeft+(r.left+r.width/2)-(R.left+R.width/2),behavior:'smooth'}); } }); }
 $('#sheet .x').onclick=closeSheet;
 const btn=(act,label,cls,dis,title)=>'<button class="b '+(cls||'')+'" data-act="'+act+'"'+(dis?' disabled':'')+(title?' title="'+title+'"':'')+'>'+label+'</button>';
+const relBar=v=>{ v=Math.max(-100,Math.min(100,v||0)); const w=Math.abs(v)/2; return '<div class="relb" dir="ltr"><div class="tr"><i class="z"></i><i class="f" style="'+(v>=0?'left:50%':'right:50%')+';width:'+w+'%;background:'+(v>=0?'#2fb36a':'#d23b3b')+'"></i></div><div class="lb"><span>−۱۰۰ دشمنی</span><span>۰</span><span>دوستی +۱۰۰</span></div></div>'; };
 const bar=(v,col)=>'<span class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%;background:'+col+'"></i></span>';
 const row=(k,v)=>'<div class="row"><span>'+k+'</span><b>'+v+'</b></div>';
 const T=v=>E.fmtT(v)+' میلیارد تومان';
@@ -373,7 +377,7 @@ function shCountry(t){ return (UI.sheets.country||shCountry0)(t); }
 function shCountry0(t){ const c=S.C[t]; if(!c) return ['کشور','']; const st=E.status(t);
   const regs=S.R.filter(x=>x.c===t).length, own=S.R.filter(x=>x.o===t).length, occ=S.R.filter(x=>x.o===t&&x.c==='IRN').length;
   let h='<div class="card">'+row('وضعیت','<span class="pill" style="background:'+ST_COL[st]+'">'+ST_NAME[st]+'</span>')+
-    (c.leader?row('رهبر',c.leader):'')+row('رابطه با ایران',fa(c.rel))+bar((c.rel+100)/2, c.rel>=0?'#2f7fe0':'#d9822b')+
+    (c.leader?row('رهبر',c.leader):'')+row('رابطه با ایران','<span class="'+(c.rel>=0?'pos':'neg')+'">'+(c.rel>0?'+':'')+fa(c.rel)+'</span>')+relBar(c.rel)+(E.edevName&&t!==S.me?'<div class="actc">'+btn('edev:'+t,'گسترش همکاری اقتصادی ('+E.fmtT(E.edevCost(t))+' میلیارد تومان)','sm',(c.edev||0)>=5||c.rel<30||c.st==='war')+'<div class="ad">سطح همکاری: '+fa(c.edev||0)+' از ۵ · «'+E.edevName(c.edev||0)+'». هر سطح درآمد ماهانهٔ تجارت و نفوذ ایران را بیشتر می‌کند. رابطه باید دست‌کم +۳۰ باشد.</div></div>':'')+
     row('نفوذ ایران',fa(c.inf)+'٪')+bar(c.inf,'#86bdf2')+row('قدرت نظامی',fa(c.pow))+row('مناطق',fa(regs)+(own!==regs?' (خاک رسمی '+fa(own)+')':''))+
     (E.blocsOf(t).length?row('پیمان‌ها',E.blocsOf(t).join('، ')):'')+(c.trade?row('تجارت','قرارداد فعال'):'')+'</div>';
   if(st==='war'){ h+='<div class="card">'+row('امتیاز جنگ',fa(E.warScore(t),1))+row('مناطق اشغال‌شده توسط ایران',fa(occ))+

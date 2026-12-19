@@ -517,12 +517,13 @@ E.findPath = function(u, dst){
 function amphib(u,dst){ // حملهٔ آبی-خاکی از استان ساحلی با پایگاه دریایی
   if(u.o!==S.me || !REG[u.r].coast || !REG[dst].coast) return null;
   const nav = S.R[u.r].mb.includes('nav') || S.U.some(n=>n.o===S.me&&n.k==='nv'&&n.r===u.r);
-  if(!nav || E.dist(u.r,dst)>700) return null;
+  const fleet = D.SEA && S.U.some(n=>n.o===S.me&&n.k==='nv'&&n.sz!=null&&!(n.sp&&n.sp.length)&&((D.SEA.port[dst]||[]).includes(n.sz)));
+  if(!nav || (E.dist(u.r,dst)>700 && !fleet)) return null; // با ناوگروه در دریای کنار ساحل مقصد، نیرو تا هر جا منتقل می‌شود
   if(!E.enemy(S.R[dst].c) && !E.passable(S.R[dst].c)) return null;
   return [dst]; }
 E.order = function(u, dst){ if(u.k!=='div') return 'فقط لشکر زمینی حرکت می‌کند';
   if(dst===u.r){ u.path=[]; u.atk=-1; u.pg=0; return null; }
-  const p = E.findPath(u,dst); if(!p||!p.length) return 'راهی به این منطقه نیست؛ فقط از خاک خودت، متحدان و دولت‌های همسو یا منطقهٔ دشمنِ در جنگ';
+  const p = E.findPath(u,dst); if(!p||!p.length) return 'راهی به این منطقه نیست؛ فقط از خاک خودت، متحدان و دولت‌های همسو یا منطقهٔ دشمنِ در جنگ. برای حمله از دریا، لشکر را در استان ساحلیِ دارای پایگاه دریایی بگذار و ناوگروه را به دریای کنار ساحل مقصد ببر.';
   u.path=p; u.pg=0; u.atk=-1; u.leg=legDays(u,u.r,p[0]); u.amph = !REG[u.r].nb.includes(p[0]); return null; };
 function moveTick(){
   S.U.forEach(u=>{ if(u.k!=='div' || !u.path.length || u.atk>=0) return;
@@ -616,6 +617,7 @@ function aiPlan(tag, c, mine){
   if(!c.plan || S.day>=c.planT || !isEnemyLand(c.plan[1])){
     let best=null, bs=-1; fronts.forEach(([i,j])=>{ const y=S.R[j]; const v=(y.pop+0.5)*(y.oil?3:1)*(y.o===tag?3:1)/(defPow(j)+0.3)*(0.8+rnd()*0.4); if(v>bs){bs=v;best=[i,j];} });
     c.plan=best; c.planT=S.day+40; }
+  if(!c.plan) return;
   const [src,tgt]=c.plan;
   let idle = mine.filter(u=>u.atk<0 && !u.path.length);
   // دفاع: اگر یگان‌های ایران کنار استانی جمع شده‌اند، نیروی کمکی بفرست
