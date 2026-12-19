@@ -3,11 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>ایرانشهر — بازی استراتژی مدیریت ایران</title>
-<meta name="claude:search" content="ایرانشهر، پیش‌نمایش بازی استراتژی موبایلی دربارهٔ ادارهٔ ایران روی نقشهٔ جهان با ۱۱۳۳ منطقه. سه حالت داستانی از ۱۳۵۷، ۱۳۸۴ و ۱۴۰۱ با مسئولان و رویدادهای واقعی و یک حالت آزاد. اقتصاد به میلیارد تومان، جایگاه‌های محدود ساخت، جنگ زمینی، هوایی، دریایی و موشکی، و چهار نقشهٔ نام‌ها، رضایت، توسعه و نظامی، دیپلماسی.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0d1a26">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>@font-face{font-family:'Vazirmatn';src:url(fonts/Vazirmatn-Regular.ttf) format('truetype');font-weight:400;font-display:swap}@font-face{font-family:'Vazirmatn';src:url(fonts/Vazirmatn-Regular.ttf) format('truetype');font-weight:500;font-display:swap}@font-face{font-family:'Vazirmatn';src:url(fonts/Vazirmatn-SemiBold.ttf) format('truetype');font-weight:600;font-display:swap}@font-face{font-family:'Vazirmatn';src:url(fonts/Vazirmatn-Bold.ttf) format('truetype');font-weight:700;font-display:swap}@font-face{font-family:'Vazirmatn';src:url(fonts/Vazirmatn-ExtraBold.ttf) format('truetype');font-weight:800;font-display:swap}.sgn{direction:ltr;unicode-bidi:isolate;display:inline-block}
+html,body{overflow:hidden;height:100%;overscroll-behavior:none}
+*{scrollbar-width:none}*::-webkit-scrollbar{width:0;height:0;display:none}
+#start.pre .in{opacity:0}
+#start.enter .in>h1,#start.enter .in>.sub,#start.enter .eras>*,#start.enter .note{animation:sIn .7s cubic-bezier(.22,1,.36,1) both}
+#start.enter .in>.sub{animation-delay:.08s}#start.enter .eras>*:nth-child(1){animation-delay:.16s}#start.enter .eras>*:nth-child(2){animation-delay:.24s}#start.enter .eras>*:nth-child(3){animation-delay:.32s}#start.enter .eras>*:nth-child(4){animation-delay:.4s}#start.enter .eras>*:nth-child(5){animation-delay:.48s}#start.enter .note{animation-delay:.56s}
+@keyframes sIn{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
+</style>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1a26;color:#e8ecf1;font-family:Vazirmatn,Tahoma,sans-serif;font-size:14px}
@@ -15,14 +20,15 @@ button{font-family:inherit;color:inherit}
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #top{position:fixed;top:0;left:0;right:0;z-index:5;background:linear-gradient(#0b1520f2,#0b1520d9);border-bottom:1px solid #22344a;padding:env(safe-area-inset-top) 0 0}
 #top .l1{display:flex;align-items:center;gap:8px;padding:6px 10px 4px}
+#top .de{display:flex;flex-direction:column;line-height:1.25;min-width:0}
 #date{font-weight:800;font-size:15px;color:#ffe08a;white-space:nowrap}
-#era{font-size:11px;color:#9fb0c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#era{font-size:11px;color:#9fb0c4;white-space:nowrap}
 #speed{margin-inline-start:auto;display:flex;gap:3px;direction:ltr}
-#speed button{min-width:32px;height:30px;border-radius:8px;border:1px solid #2a3e56;background:#132233;font-size:12px;font-weight:700;padding:0 6px}
+#speed button{min-width:36px;height:36px;border-radius:8px;border:1px solid #2a3e56;background:#132233;font-size:12px;font-weight:700;padding:0 6px}
 #speed button.on{background:#d6a72c;color:#1a1200;border-color:#d6a72c}
 #speed.paused button[data-s="0"]{background:#c62f2f;border-color:#c62f2f;color:#fff}
 #speed.paused button.on{background:#132233;color:#e8ecf1;border-color:#2a3e56}
-#res{display:flex;gap:6px;overflow-x:auto;padding:2px 10px 7px;scrollbar-width:none}
+#res{display:flex;gap:6px;overflow-x:auto;padding:2px 10px 7px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 8px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 8px),transparent)}
 #res::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;background:#132233;border:1px solid #22344a;border-radius:9px;padding:3px 9px;display:flex;flex-direction:column;align-items:center;min-width:72px}
 .chip b{font-size:14px;font-weight:800;line-height:1.3}.chip span{font-size:10px;color:#95a7bb;white-space:nowrap}
@@ -32,7 +38,7 @@ button{font-family:inherit;color:inherit}
 .actc{border-top:1px solid #2a3d55;padding:9px 0 7px;margin-top:6px}.actc:first-of-type{border-top-color:transparent}
 .actc>.b,.actc>.btns{margin:0 0 5px}.actc .ad{font-size:12px;color:#8fd3ff;background:#0f2235;border-right:3px solid #3d8bd6;border-radius:6px;padding:5px 8px;line-height:1.7}
 .chip.neg b,.neg{color:#ff7a6b}.chip.pos b,.pos{color:#7be0a0}
-#modes{position:fixed;z-index:4;right:8px;top:118px;display:flex;flex-direction:column;gap:6px}
+#modes{position:fixed;z-index:4;right:8px;top:126px;display:flex;flex-direction:column;gap:6px}
 #modes button{width:58px;min-height:54px;border-radius:12px;border:1px solid #2a3e56;background:#0f1c2ae6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;font-size:10px;line-height:1.25}
 #modes button i{font-style:normal;font-size:18px}
 #modes button.on{border-color:#d6a72c;background:#2c2410f0;color:#ffe08a}
@@ -98,21 +104,21 @@ hr{border:0;border-top:1px solid #22344a;margin:4px 0}
 #start .in{max-width:480px;width:100%;margin:auto;padding:24px 4px}
 #start h1{font-size:40px;margin:0;font-weight:800;color:#ffe08a;letter-spacing:-1px}
 #start .sub{color:#a9b8c9;margin:4px 0 18px;line-height:1.8}
-.era{display:block;width:100%;text-align:right;background:#132233;border:1px solid #2a3e56;border-radius:14px;padding:12px 14px;margin-bottom:9px;cursor:pointer}
+.era{display:block;width:100%;text-align:right;background:#132233;border:1px solid #2a3e56;border-radius:14px;padding:10px 14px;margin-bottom:7px;cursor:pointer;text-wrap:pretty}
 .era b{display:block;font-size:16px;color:#fff;margin-bottom:3px}.era span{font-size:12.5px;color:#9fb0c4;line-height:1.7}
 .era.cont{border-color:#d6a72c;background:#2c2410}
 .era:hover,.era:focus{border-color:#d6a72c}
-.era.pic{min-height:118px;background-size:cover;background-position:left center;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 14px 12px 38%;box-shadow:0 6px 18px #0008;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .2s}
+.era.pic{min-height:96px;background-size:cover;background-position:left center;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 14px 12px 38%;box-shadow:0 6px 18px #0008;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .2s}
 .era.pic:active{transform:scale(.97)}.era.pic b{font-size:18px;text-shadow:0 2px 6px #000}.era.pic span{color:#d4dde8;text-shadow:0 1px 4px #000}
 #tabs button{position:relative}#tabs button.bd::after{content:attr(data-bd);position:absolute;top:3px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#e5483b;color:#fff;font-size:10px;font-weight:800;line-height:16px;box-shadow:0 0 0 2px #0b1520;animation:bdp 1.6s ease-in-out infinite}
 #tabs button.bd.war::after{background:#ff3b2f}#tabs button.bd.res::after{background:#2fb58f}
 @keyframes bdp{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
-#menuBtn{border:1px solid #2a3e56;background:#132233;color:#ffe08a;border-radius:8px;width:30px;height:28px;font-size:15px;margin-left:6px;flex:0 0 auto}
+#menuBtn{border:1px solid #2a3e56;background:#132233;color:#ffe08a;border-radius:8px;width:36px;height:36px;font-size:17px;margin-left:2px;flex:0 0 auto}
 button,.b{transition:transform .12s cubic-bezier(.2,.8,.2,1)}button:active,.b:active{transform:scale(.95)}
 .tapok{animation:tapok .45s cubic-bezier(.2,.8,.2,1)}@keyframes tapok{0%{box-shadow:0 0 0 0 #ffe08aaa}100%{box-shadow:0 0 0 10px #ffe08a00}}
 #start .note{font-size:11.5px;color:#7f93a8;line-height:1.8;margin-top:10px}
 #dayp{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#d6a72c;transform-origin:right;transform:scaleX(0);opacity:.85}
-#cmdstrip{position:fixed;z-index:4;left:8px;right:76px;top:118px;display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+#cmdstrip{position:fixed;z-index:4;left:8px;right:76px;top:126px;display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
 #cmdstrip .cm{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:#0f1c2ae6;border:1px solid #2a3e56;border-radius:12px;padding:4px 8px 4px 6px;text-align:right}
 #cmdstrip .cm span{display:flex;flex-direction:column;line-height:1.3}#cmdstrip .cm b{font-size:11.5px;white-space:nowrap}#cmdstrip .cm i{font-style:normal;font-size:9.5px;color:#8aa0b6}#cmdstrip .cm em{font-style:normal;font-size:9.5px;color:#ffe08a}
 .face{flex:0 0 auto;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
@@ -142,7 +148,7 @@ img.ic{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-in
 .card.tech img.tic{position:absolute;right:8px;top:8px;width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 2px 3px #000b)}
 .card.tech.lock img.tic{filter:grayscale(.7) brightness(.7)}
 #start.splash{background:linear-gradient(to bottom,#050a1000 0%,#050a10aa 45%,#050a10f2 70%),url(ic/splash.webp) center top/cover no-repeat,#070d14}
-#start.splash .in{padding-top:46vh}
+#start.splash .in{padding-top:30vh}
 #start.splash h1{text-shadow:0 3px 14px #000,0 0 30px #d6a72c55;font-size:46px}
 
 #intro,#loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#05090e;color:#fff;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;overflow:hidden}
@@ -176,13 +182,13 @@ img.ic{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-in
 </head>
 <body>
 <canvas id="map" aria-label="نقشهٔ جهان"></canvas>
-<div id="top"><div id="dayp"></div><div class="l1"><button id="menuBtn" aria-label="منو">☰</button><span id="date">—</span><span id="era"></span>
+<div id="top"><div id="dayp"></div><div class="l1"><button id="menuBtn" aria-label="منو">☰</button><span class="de"><span id="date">—</span><span id="era"></span></span>
   <div id="speed"><button data-s="0" title="توقف">❚❚</button><button data-s="1">۱×</button><button data-s="2">۲×</button><button data-s="3">۳×</button><button data-s="4">۴×</button></div></div>
   <div id="res"></div></div>
 <div id="modes" role="toolbar" aria-label="نقشه‌ها">
   <button data-m="1" class="on"><i>🗺</i>نقشه</button>
   <button data-m="2"><i>☺</i>رضایت</button>
-  <button data-m="3"><i>⚙</i>توسعه و نظامی</button>
+  <button data-m="3"><i>⚙</i>نظامی</button>
   <button data-m="4"><i>🤝</i>دیپلماسی</button>
   <button data-m="home"><i>⌖</i>ایران</button>
 </div>
@@ -216,6 +222,7 @@ img.ic{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-in
 <script src="data5.js"></script>
 <script src="seavec.js"></script>
 <script src="faces.js" onerror="0"></script>
+<script src="facesdata.js" onerror="0"></script>
 <script src="engine.js"></script>
 <script src="ext.js"></script>
 <script src="ui.js"></script>

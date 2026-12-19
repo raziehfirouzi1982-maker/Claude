@@ -98,9 +98,29 @@ function drawLabels(){
 /* ───── یگان‌ها روی نقشه ───── */
 let tokens=[];
 function stacks(){ const m={}; S.U.forEach(u=>{ if(u.k!=='div' && mode!==3 && mode!==4) return; if(u.sz!=null) return; if(UI.isMoving && UI.isMoving(u)) return; const key=u.r+'|'+u.o+'|'+u.k; (m[key]=m[key]||{r:u.r,o:u.o,k:u.k,u:[]}).u.push(u); }); return Object.values(m); }
+/* در زوم دور، ژتون‌های نزدیک به هم یک خوشه می‌شوند تا از لبه بیرون نزنند و نام استان‌ها را نپوشانند */
+const CLZ=2.0;
+function drawClusters(st){ const items=[];
+  for(const s of st){ const ally=E.status(s.o)==='ally'; const mine=s.o==='IRN'; const en=E.enemy(s.o)||s.o==='REB'||s.o==='ISIS';
+    if(!(mine||ally||((en||s.o==='USA')&&(!E.seeAt||E.seeAt(s.r,s.o))))) continue;
+    const r=REG[s.r]; const [x,y]=toS(r.lx,r.ly+10); if(x<0||x>VW||y<0||y>VH) continue;
+    items.push({s,x,y,cat:mine?'m':ally?'a':en?'e':'o',known:mine||ally||!E.seeCnt||E.seeCnt(s.r,s.o)}); }
+  const used=new Array(items.length).fill(false), R=48;
+  for(let i=0;i<items.length;i++){ if(used[i]) continue; const g=[items[i]]; used[i]=true;
+    for(let j=i+1;j<items.length;j++){ if(used[j]||items[j].cat!==items[i].cat) continue; if(Math.hypot(items[j].x-items[i].x,items[j].y-items[i].y)<R){ used[j]=true; g.push(items[j]); } }
+    let cx=g.reduce((a,q)=>a+q.x,0)/g.length, cy=g.reduce((a,q)=>a+q.y,0)/g.length; const n=g.reduce((a,q)=>a+q.s.u.length,0);
+    const w=44,h=24; cx=Math.max(w/2+4,Math.min(VW-w/2-70,cx)); cy=Math.max(h/2+4,cy); const x0=cx-w/2,y0=cy-h/2;
+    const cat=g[0].cat, col=cat==='m'?IRC:cat==='a'?'#2f7fe0':cat==='e'?'#d23b3b':'#8a8f98';
+    const cnt={}; g.forEach(q=>q.s.u.forEach(u=>{ const k=q.s.k==='div'?'div:'+(u.tpl||'inf'):q.s.k; cnt[k]=(cnt[k]||0)+1; })); const k=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+    ctx.fillStyle='rgba(12,16,22,.9)'; roundRect(x0,y0,w,h,7); ctx.fill(); ctx.lineWidth=1.4; ctx.strokeStyle=col; ctx.stroke();
+    if(UI.drawIcon) UI.drawIcon(ctx,k,x0+w-13,cy,col,cat==='m');
+    ctx.font='700 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
+    ctx.fillText(g.every(q=>q.known)?fa(n):'؟',x0+13,cy);
+    if(g.length===1 && cat==='m') tokens.push({x0,y0,w,h,s:g[0].s,key:g[0].s.r+'|'+g[0].s.o+'|'+g[0].s.k});
+    else tokens.push({x0,y0,w,h,cluster:{x:cx,y:cy},s:g[0].s}); } }
 function drawUnits(){ tokens=[]; if(mode===2) return;
   const st=stacks(); const per={};
-  for(const s of st){ const ally = E.status(s.o)==='ally'; const vis = s.o==='IRN' || ally || ((E.enemy(s.o) || s.o==='REB' || s.o==='ISIS' || s.o==='USA' || cam.z>2.5) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue; const known = !E.seeCnt || E.seeCnt(s.r,s.o);
+  if(cam.z<CLZ) drawClusters(st); else for(const s of st){ const ally = E.status(s.o)==='ally'; const vis = s.o==='IRN' || ally || ((E.enemy(s.o) || s.o==='REB' || s.o==='ISIS' || s.o==='USA' || cam.z>2.5) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue; const known = !E.seeCnt || E.seeCnt(s.r,s.o);
     const r=REG[s.r]; const n=(per[s.r]=(per[s.r]||0)+1)-1; let [sx,sy]=toS(r.lx,r.ly); sx += (n%3-1)*26; sy += 16+Math.floor(n/3)*22;
     if(sx<-20||sx>VW+20||sy<-20||sy>VH+20) continue;
     const mine=s.o==='IRN'; const col = mine? IRC : E.enemy(s.o)||s.o==='REB'||s.o==='ISIS'? '#d23b3b' : E.status(s.o)==='ally'? '#2f7fe0':'#8a8f98';
@@ -211,7 +231,7 @@ function tap(sx,sy){
   for(const t of (UI.extraTaps||[])){ if(Math.hypot(sx-t.x,sy-t.y)<15){ toast(t.msg); return; } }
   // ابتدا ژتون یگان
   for(const t of (UI.mvTokens||[])){ if(sx>=t.x0-6&&sx<=t.x0+t.w+6&&sy>=t.y0-6&&sy<=t.y0+t.h+6){ selectStack(t.s); return; } }
-  for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
+  for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.cluster){ const [wx,wy]=toW(t.cluster.x,t.cluster.y); cam.x=wx; cam.y=wy; cam.z=Math.max(CLZ+0.4,cam.z*1.9); clampCam(); dirty=true; return; } if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
   ctx.setTransform(1,0,0,1,0,0);
   const i=regionAt(sx,sy);
   if(i<0){ const [wx,wy]=toW(sx,sy), z=seaAt(wx,wy); if(z<0||target) return;
@@ -268,7 +288,7 @@ function topbar(){
   $('#res').innerHTML =
     chip('قدرت سیاسی', fa(S.pp), 'key', 'crown') +
     chip('خزانه (میلیارد تومان)', E.fmtT(S.cash), S.cash<0?'neg':'', 'vault') +
-    chip('خالص روزانه', (net>=0?'+':'')+E.fmtT(net), net<0?'neg':'pos', net<0?'chartdown':'chartup') +
+    chip('خالص روزانه', '<span class="sgn">'+(net>0?'+':'')+E.fmtT(net)+'</span>', net<0?'neg':'pos', net<0?'chartdown':'chartup') +
     chip('رضایت مردم', fa(st.sat)+'٪', st.sat<35?'neg':'', 'megaphone') +
     chip('حامیان نظام', fa(S.sup)+'٪', '', 'flag') +
     chip('تورم سالانه', fa(S.infl*100)+'٪', S.infl>0.35?'neg':'', 'inflation') +
@@ -370,14 +390,14 @@ function shDip0(){ const tags=Object.keys(S.C).filter(t=>t!=='REB'&&!S.C[t].dead
   tags.sort((a,b)=>pri(b)-pri(a));
   let h='<div class="legend">'+['ally','aligned','neutral','hostile','war'].map(s=>'<span><i style="background:'+ST_COL[s]+'"></i>'+ST_NAME[s]+'</span>').join('')+'</div><div class="card">';
   tags.slice(0,60).forEach(t=>{ const c=S.C[t], st=E.status(t);
-    h+='<div class="row clk" data-act="ctry:'+t+'"><span><i class="dot" style="background:'+ST_COL[st]+'"></i>'+E.name(t)+(nb.has(t)?' <small>همسایه</small>':'')+'</span><b>'+ST_NAME[st]+' · رابطه '+fa(c.rel)+'</b></div>'; });
+    h+='<div class="row clk" data-act="ctry:'+t+'"><span><i class="dot" style="background:'+ST_COL[st]+'"></i>'+E.name(t)+(nb.has(t)?' <small>همسایه</small>':'')+'</span><b>'+ST_NAME[st]+' · رابطه '+E.sg(c.rel)+'</b></div>'; });
   h+='</div><p class="mut">پیمان اتحاد و دولت همسو همیشگی نیستند: با افت رابطه یا نفوذ رقیب از دست می‌روند. هر کشوری را می‌توانی از روی نقشه هم انتخاب کنی.</p>';
   return ['دیپلماسی جهانی', h]; }
 function shCountry(t){ return (UI.sheets.country||shCountry0)(t); }
 function shCountry0(t){ const c=S.C[t]; if(!c) return ['کشور','']; const st=E.status(t);
   const regs=S.R.filter(x=>x.c===t).length, own=S.R.filter(x=>x.o===t).length, occ=S.R.filter(x=>x.o===t&&x.c==='IRN').length;
   let h='<div class="card">'+row('وضعیت','<span class="pill" style="background:'+ST_COL[st]+'">'+ST_NAME[st]+'</span>')+
-    (c.leader?row('رهبر',c.leader):'')+row('رابطه با ایران','<span class="'+(c.rel>=0?'pos':'neg')+'">'+(c.rel>0?'+':'')+fa(c.rel)+'</span>')+relBar(c.rel)+(E.edevName&&t!==S.me?'<div class="actc">'+btn('edev:'+t,'گسترش همکاری اقتصادی ('+E.fmtT(E.edevCost(t))+' میلیارد تومان)','sm',(c.edev||0)>=5||c.rel<30||c.st==='war')+'<div class="ad">سطح همکاری: '+fa(c.edev||0)+' از ۵ · «'+E.edevName(c.edev||0)+'». هر سطح درآمد ماهانهٔ تجارت و نفوذ ایران را بیشتر می‌کند. رابطه باید دست‌کم +۳۰ باشد.</div></div>':'')+
+    (c.leader?row('رهبر',c.leader):'')+row('رابطه با ایران','<span class="'+(c.rel>=0?'pos':'neg')+'">'+'<span class="sgn">'+(c.rel>0?'+':'')+fa(c.rel)+'</span>'+'</span>')+relBar(c.rel)+(E.edevName&&t!==S.me?'<div class="actc">'+btn('edev:'+t,'گسترش همکاری اقتصادی ('+E.fmtT(E.edevCost(t))+' میلیارد تومان)','sm',(c.edev||0)>=5||c.rel<30||c.st==='war')+'<div class="ad">سطح همکاری: '+fa(c.edev||0)+' از ۵ · «'+E.edevName(c.edev||0)+'». هر سطح درآمد ماهانهٔ تجارت و نفوذ ایران را بیشتر می‌کند. رابطه باید دست‌کم +۳۰ باشد.</div></div>':'')+
     row('نفوذ ایران',fa(c.inf)+'٪')+bar(c.inf,'#86bdf2')+row('قدرت نظامی',fa(c.pow))+row('مناطق',fa(regs)+(own!==regs?' (خاک رسمی '+fa(own)+')':''))+
     (E.blocsOf(t).length?row('پیمان‌ها',E.blocsOf(t).join('، ')):'')+(c.trade?row('تجارت','قرارداد فعال'):'')+'</div>';
   if(st==='war'){ h+='<div class="card">'+row('امتیاز جنگ',fa(E.warScore(t),1))+row('مناطق اشغال‌شده توسط ایران',fa(occ))+
@@ -482,7 +502,7 @@ function act(a){ const p=a.split(':'); let err=null;
       else if(k==='nav'){ let n=0; I.nv.forEach(u=>{ if(!E.setMission(u,'block',i)) n++; }); if(!n){ err='ناوگروهی در دسترس نیست'; break; } toast(fa(n)+' ناوگروه به سواحل '+REG[i].n+' رفت'); if(UI.fxStrike) UI.fxStrike('naval',i,I.nv); }
       else if(k==='msl'){ const r=E.fireMissiles(i,Math.min(S.msl,25)); if(typeof r==='string'){ err=r; break; } toast('حمله به '+REG[i].n+': '+fa(r.hit)+' از '+fa(r.n)+' اصابت'); }
       closeSheet(); sel=null; topbar(); dirty=true; return; }
-    case 'save': saveGame(); toast('بازی ذخیره شد'); return;
+    case 'save': if(saveGame()) toast('بازی ذخیره شد'); return;
     case 'menu': saveGame(); closeSheet(); showStart(); return;
     default: { const f=UI.acts[p[0]]; if(f){ const r=f(p); if(r===true) return; err=r||null; } }
   }
@@ -535,15 +555,17 @@ function step(){ const ok=E.tick(); if(!ok){ showEvent(); return; }
   if(mode!==1||S.day%7===0) dirty=true; topbar();
   if(sheetFn && S.day%5===0 && sheetKey!=='region' && sheetKey!=='dip') renderSheet();
   if(E.pendingEvent) showEvent();
-  if(S.day-lastSave>=30){ lastSave=S.day; saveGame(); } }
+  if(S.day-lastSave>=10){ lastSave=S.day; saveGame(true); } }
 
 /* ───── ذخیره ───── */
 const KEY='iranshahr-v3';
-function saveGame(){ try{ localStorage.setItem(KEY, JSON.stringify(E.save())); }catch(e){} }
+function saveGame(quiet){ if(!S) return false; try{ localStorage.setItem(KEY, JSON.stringify(E.save())); return true; }catch(e){ if(!quiet||!saveGame._warned){ saveGame._warned=1; toast('ذخیرهٔ بازی انجام نشد: حافظهٔ مرورگر پر است یا اجازهٔ ذخیره ندارد'); } return false; } }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) saveGame(true); });
+window.addEventListener('pagehide',()=>saveGame(true));
 function loadSaved(){ try{ const s=localStorage.getItem(KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
 
 /* ───── شروع ───── */
-const ERA_INFO=[['e57','داستانی ۱۳۵۷','از ۳ اسفند ۱۳۵۷: دولت موقت، گروگان‌گیری، جنگ تحمیلی و پایان جنگ سرد'],
+const ERA_INFO=[['e57','داستانی ۱۳۵۷','از ۳ اسفند ۱۳۵۷: دولت موقت، گروگان‌گیری، جنگ تحمیلی و پایان جنگ سرد'],
   ['e84','داستانی ۱۳۸۴','از ۲ شهریور ۱۳۸۴: پروندهٔ هسته‌ای، تحریم‌ها، بهار عربی، داعش و برجام'],
   ['e01','داستانی ۱۴۰۱','از ۱ فروردین ۱۴۰۱: جنگ اوکراین، اعتراض‌ها، توافق با عربستان، جنگ غزه و جنگ ۱۲ روزه'],
   ['free','حالت آزاد ۱۴۰۵','از ۲۴ فروردین ۱۴۰۵، پس از جنگ و آتش‌بس و مذاکرهٔ اسلام‌آباد: رهبری تازه، محاصرهٔ دریایی، تفاهم‌نامه و بعد رویدادهای تصادفی']];

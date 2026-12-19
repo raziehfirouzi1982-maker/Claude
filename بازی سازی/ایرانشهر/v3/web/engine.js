@@ -14,11 +14,12 @@ const rnd = ()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
 E.rnd = rnd; E.clamp = clamp;
 const FA='۰۱۲۳۴۵۶۷۸۹';
 const faD = s=>String(s).replace(/[0-9]/g,d=>FA[d]);
+E.sg = (n,dec)=>{ const s=E.fa(Math.abs(n),dec); return '\u2066'+(n<0?'−':n>0?'+':'')+s+'\u2069'; };
 E.fy = n=>String(Math.round(n)).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 E.fa = (n,dec)=>{ if(n==null||isNaN(n)) return '—'; const neg=n<0; n=Math.abs(n);
   let s = dec? n.toFixed(dec) : Math.round(n).toString();
   let [i,f]=s.split('.'); i=i.replace(/\B(?=(\d{3})+(?!\d))/g,'٬');
-  return (neg?'−':'')+faD(i)+(f?'٫'+faD(f):''); };
+  const o=faD(i)+(f?'٫'+faD(f):''); return neg? '\u2066−'+o+'\u2069' : o; };
 E.faD = faD;
 // میلیون دلار → میلیارد تومان
 E.toT = musd => musd * S.rate / 1000;
@@ -930,7 +931,7 @@ E.tick = function(){
   S.t += 86400000; S.day++;
   const st=S.stat;
   S.cash += st.net;
-  S.eq += st.eqd; S.rp += st.rpd; S.pp = Math.min(999, S.pp+st.ppd);
+  S.eq += st.eqd; S.rp += st.rpd; S.pp = Math.min(999, S.pp + (st.ppd>0 ? st.ppd*Math.max(0.1, 1-S.pp/500) : st.ppd)); // بازده نزولی: هرچه قدرت سیاسی انباشته‌تر، رشدش کندتر
   if(S._pxDecay>0){ S._pxDecay--; if(S._pxDecay===0) S.oilPxMul=1; }
   buildTick(); trainTick(); moveTick(); battleTick(); airTick(); navalTick(); recoverTick(); unrestTick();
   if(S.day%3===0) aiTick();

@@ -12,7 +12,8 @@ document.body.appendChild(intro); U.orient('p');
 // تا فونت و تصویر ورود آماده نشده، انیمیشن شروع نشود تا متن نپرد
 const sp=new Image(); sp.src='ic/splash.webp'; const ready=Promise.race([Promise.all([document.fonts?document.fonts.ready:0, sp.decode?sp.decode().catch(()=>0):0]), new Promise(r=>setTimeout(r,1500))]);
 ready.then(()=>{ intro.classList.add('go'); setTimeout(end, RM?1400:4600); setTimeout(()=>intro.classList.add('ready'), 900); });
-let gone=false; const end=()=>{ if(gone) return; gone=true; intro.classList.add('out'); setTimeout(()=>intro.remove(),560); };
+const stEl=document.getElementById('start'); if(stEl) stEl.classList.add('pre');
+let gone=false; const end=()=>{ if(gone) return; gone=true; intro.classList.add('out'); setTimeout(()=>{ intro.remove(); if(stEl){ stEl.scrollTop=0; stEl.classList.remove('pre'); stEl.classList.add('enter'); setTimeout(()=>stEl.classList.remove('enter'),1400); } },460); };
 intro.addEventListener('click',()=>{ if(intro.classList.contains('ready')) end(); });
 // بارگذاری هنگام ورود به هر حالت
 const MSG={e57:'زمستان ۱۳۵۷؛ کشور در آستانهٔ تغییر است',e84:'تابستان ۱۳۸۴؛ پرونده‌ها روی میز توست',e01:'۱۴۰۱؛ جامعه منتظر تصمیم توست',free:'فروردین ۱۴۰۵؛ جهانی تازه پس از توافق',load:'بازگشت به بازی ذخیره‌شده'};

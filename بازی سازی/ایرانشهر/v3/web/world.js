@@ -183,5 +183,6 @@ const om=U.sheets.mil; if(om) U.sheets.mil=function(){ const r=om(); const s=S()
   const card='<div class="card"><div class="row"><b>درجهٔ لشکرها</b><span>'+names.map((n,k)=>cnt[k]?n+' '+fa(cnt[k]):'').filter(Boolean).join(' · ')+'</span></div>'+
     '<div class="actc">'+U.btn('manv','مانور بزرگ نظامی (۲۰ قدرت)','',(s.manT||0)>s.day)+'<div class="ad">همهٔ یگان‌ها تجربه می‌گیرند و درجه‌شان بالا می‌رود. هزینه حدود '+E.fmtT(E.maneuverCost())+' میلیارد تومان؛ هر ۶۰ روز یک بار.'+((s.manT||0)>s.day?' <b>مانور بعدی: '+fa(s.manT-s.day)+' روز دیگر</b>':'')+'</div></div>'+
     '<div class="mut">یگان‌ها در زمان صلح آرام‌آرام و در نبرد سریع‌تر تجربه می‌گیرند. هر درجه حدود ۷٪ به قدرتشان اضافه می‌کند.</div></div>';
-  return [r[0], card+r[1]]; };
+  const h=r[1], i=h.indexOf('<div class="seg'); if(i>=0){ const j=h.indexOf('</div>',i)+6; return [r[0], h.slice(0,j)+card+h.slice(j)]; }
+  return [r[0], h+card]; };
 })();
