@@ -194,7 +194,7 @@ U.acts.hire=p=>E.hire(p[1], p[2]||null);
 U.acts.fire=p=>E.fireAg(+p[1]);
 U.acts.net=p=>E.netStart(p[1]);
 U.acts.netx=p=>E.netStop(p[1]);
-U.acts.op=p=>E.op(p[1],p[2]);
+U.acts.op=p=>{ const e=E.op(p[1],p[2]); if(!e) U.toast('عملیات آغاز شد'); return e; };
 U.acts.fab=p=>E.fabCB(p[1]);
 U.acts.cult=p=>E.cultAct(p[1],p[2]);
 U.sheets.tab_int=function(){ const s=S(), I=s.intel, L=E.ILV(); let h=seg(intSeg,[['org','سازمان و مأموران'],['net','شبکه‌ها و عملیات'],['ci','ضدجاسوسی']],'intseg');
@@ -207,8 +207,10 @@ U.sheets.tab_int=function(){ const s=S(), I=s.intel, L=E.ILV(); let h=seg(intSeg
     else if(!L.ag) h+='<p class="mut">سازمان اطلاعات هنوز ساخته نشده؛ از صفر شروع کن.</p>'; }
   if(intSeg==='net'){ h+='<p class="mut">برای ساختن شبکه، کشور را روی نقشه لمس کن یا از فهرست دیپلماسی بازش کن. شبکه ماه‌به‌ماه رشد می‌کند.</p>';
     const ts=Object.keys(I.nets); if(!ts.length) h+='<div class="card mut">شبکه‌ای نداری.</div>';
-    ts.forEach(t=>{ const n=I.nets[t]; h+='<div class="card"><div class="row"><b>'+E.name(t)+'</b><span>سطح '+fa(n.lv)+'</span></div>'+bar(n.p,'#4aa3df')+'<div class="btns">'+
-      Object.keys(D.OPS).map(k=>{ const O=D.OPS[k]; return btn('op:'+k+':'+t, O.n+' ('+fa(O.pp)+')', 'sm', n.lv<O.net, O.d); }).join('')+btn('netx:'+t,'برچیدن','sm ghost')+'</div></div>'; }); }
+    ts.forEach(t=>{ const n=I.nets[t], bz=E.opBusy&&E.opBusy(t), eta=E.netEta?E.netEta(t):0; h+='<div class="card"><div class="row"><b>'+E.name(t)+'</b><span>سطح '+fa(n.lv)+' از ۵</span></div>'+bar(n.p,'#4aa3df')+
+      '<div class="mut">'+(n.lv>=5?'شبکه در بالاترین سطح است.':'سطح بعدی حدود '+fa(eta)+' روز دیگر')+'</div>'+
+      (bz?'<div class="mut"><b>در جریان: '+D.OPS[bz.k].n+'</b> · '+fa(bz.t)+' روز مانده</div>'+bar(100*(1-bz.t/bz.t0),'#d6a72c'):'')+'<div class="btns">'+
+      Object.keys(D.OPS).map(k=>{ const O=D.OPS[k]; return btn('op:'+k+':'+t, O.n+'، '+fa(O.pp)+' قدرت، '+fa(E.opDays?E.opDays(k,t):0)+' روز', 'sm', n.lv<O.net||!!bz, O.d); }).join('')+btn('netx:'+t,'برچیدن','sm ghost')+'</div></div>'; }); }
   if(intSeg==='ci'){ h+='<div class="card">'+row('توان ضدجاسوسی', fa(E.cint()*100)+'٪')+row('شبکه‌های کشف‌شده', fa(I.caught))+'<div class="mut">سرویس‌های '+D.SPY_ON_US.map(E.name).join('، ')+' ممکن است در ایران جاسوسی، خرابکاری یا ناآرامی کنند. سطح سازمان، مأمور «امنیت داخلی» و پژوهش‌های امنیتی جلویشان را می‌گیرد.</div></div>'; }
   return ['رصد و اطلاعات', h]; };
 

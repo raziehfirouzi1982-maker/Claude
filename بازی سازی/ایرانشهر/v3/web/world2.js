@@ -99,6 +99,32 @@ E.hooks.day.push(()=>{ st(); fleetDay(); });
 E.hooks.newGame.push(s=>{ S=s; initFleets(); });
 E.hooks.load&&E.hooks.load.push(s=>{ S=s; if(!s.wf) initFleets(); });
 E.worldFleets=()=>{ st(); return (S.wf||[]).filter(f=>!E.enemy(f.t)); };
+/* ───── ۵. گذر زمان در بخش اطلاعات ─────
+   سازمان اطلاعات در هر دوره به اندازهٔ همان سال ساخته شده است؛ عملیات‌ها زمان می‌برند؛ مأموران با گذر زمان کارکشته‌تر می‌شوند. */
+const INT0={e57:{lv:0,nets:{}}, e84:{lv:2,nets:{IRQ:2,LBN:2,AFG:1}}, e01:{lv:3,nets:{IRQ:3,SYR:3,LBN:3,YEM:2,AFG:2,ISR:1}}, free:{lv:3,nets:{IRQ:3,LBN:3,YEM:2,AFG:2,ISR:1,SYR:1}}};
+E.hooks.newGame.push(s=>{ S=s; const I=s.intel, P=INT0[s.era]; if(!I||!P) return; I.lv=P.lv; I.ops=[];
+  for(const t in P.nets) if(s.C[t] && !s.C[t].dead) I.nets[t]={lv:P.nets[t], p:Math.floor(rnd()*40)}; });
+const OPD={reveal:10, cyber:20, cb:25, steal:40, sabot:45, unrest:60, coup:90};
+const agB=tag=>((S.intel.ag||[]).reduce((a,g)=>a+(g.tag===tag?g.sk*0.04:0),0));
+E.opDays=(k,tag)=>Math.max(5, Math.round((OPD[k]||30)*(1-Math.min(0.4,agB(tag)))*(1-Math.min(0.3,(E.mod('spy')||0)))));
+E.opBusy=tag=>((S&&S.intel&&S.intel.ops)||[]).find(o=>o.tag===tag);
+const op0=E.op;
+E.op=function(k,tag){ st(); const O=D.OPS[k], c=S.C[tag], I=S.intel; if(!O||!c) return 'نامعتبر'; const n=I.nets[tag];
+  if(!n||n.lv<O.net) return 'شبکهٔ سطح '+fa(O.net)+' در '+E.name(tag)+' لازم است';
+  if(E.opBusy(tag)) return 'یک عملیات در '+E.name(tag)+' در جریان است';
+  if(S.pp<O.pp||S.cash<O.cost) return 'قدرت سیاسی ('+fa(O.pp)+') یا خزانه کافی نیست';
+  S.pp-=O.pp; S.cash-=O.cost; const d=E.opDays(k,tag); (I.ops=I.ops||[]).push({k,tag,t:d,t0:d});
+  log('عملیات «'+O.n+'» در '+E.name(tag)+' آغاز شد؛ حدود '+fa(d)+' روز طول می‌کشد'); return null; };
+E.hooks.day.push(()=>{ st(); const I=S.intel; if(!I||!I.ops||!I.ops.length) return;
+  I.ops.slice().forEach(o=>{ if(--o.t>0) return; I.ops.splice(I.ops.indexOf(o),1); const O=D.OPS[o.k];
+    S.pp+=O.pp; S.cash+=O.cost; const r=op0(o.k,o.tag); // اثر و خطر لو رفتن در پایان عملیات
+    if(typeof r==='string'){ S.pp-=0; log('عملیات «'+O.n+'» در '+E.name(o.tag)+' انجام نشد: '+r); } }); });
+// مأموران با گذر زمان کارکشته‌تر می‌شوند (هر ۶ ماه یک درجه، تا ۶)
+E.hooks.month.push(()=>{ st(); (S.intel&&S.intel.ag||[]).forEach(a=>{ a.d=(a.d||0)+30; if(a.d>=180 && a.sk<6){ a.d=0; a.sk++; log('مأمور «'+a.n+'» کارکشته‌تر شد؛ مهارت '+fa(a.sk)); } }); });
+// زمان تقریبی رسیدن شبکه به سطح بعد
+E.netEta=tag=>{ st(); const n=S.intel.nets[tag], c=S.C[tag]; if(!n||!c||n.lv>=5) return 0; const g=20*(1+S.intel.lv*0.15)*(1+(E.mod('netSp')||0))*(1+((S.intel.ag||[]).reduce((s2,a)=>s2+(a.tag===tag?a.sk*0.05:0),0))*3)/(1+c.pow/60);
+  return Math.ceil((100-n.p)/Math.max(1,g))*30; };
+
 })();
 
 /* ───── بخش نمایش ───── */
