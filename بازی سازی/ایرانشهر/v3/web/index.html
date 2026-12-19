@@ -194,6 +194,10 @@ html,body{font-weight:400}
 .tier{font-weight:800;letter-spacing:.2px}
 .chip span{font-weight:500}
 .toast{font-weight:600}
+
+#loading .lmap{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;filter:brightness(.5) saturate(1.1);animation:lmap 1.8s cubic-bezier(.22,1,.36,1) forwards}
+#loading .box{position:relative}
+@keyframes lmap{from{opacity:0;transform:scale(1.14)}to{opacity:1;transform:scale(1.03)}}
 </style>
 </head>
 <body>

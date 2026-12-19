@@ -127,6 +127,26 @@ E.netEta=tag=>{ st(); const n=S.intel.nets[tag], c=S.C[tag]; if(!n||!c||n.lv>=5)
 
 })();
 
+/* ───── ۶. استان‌بندی هر دوره: ۲۳ استان در ۱۳۵۷، ۳۰ در ۱۳۸۴، ۳۱ در ۱۴۰۱ ─────
+   استان‌های امروزی که در آن سال بخشی از استانی بزرگ‌تر بودند، زیر نام همان استان می‌آیند (نام شهر مرکزشان در پرانتز). */
+(function(){ const E=window.ENG, REG=E.REG;
+const PG={e57:{'آذربایجان شرقی':{'آذربایجان شرقی':'تبریز','اردبیل':'اردبیل'}, 'مازندران':{'مازندران':'ساری','گلستان':'گرگان'},
+    'خراسان':{'خراسان رضوی':'مشهد','خراسان شمالی':'بجنورد','خراسان جنوبی':'بیرجند'}, 'مرکزی':{'تهران':'تهران','البرز':'کرج','قم':'قم','مرکزی':'اراک','قزوین':'قزوین'}},
+  e84:{'تهران':{'تهران':'تهران','البرز':'کرج'}}};
+const RN={e57:{'کرمانشاه':'کرمانشاهان'}};
+REG.forEach(r=>{ if(r.n0==null) r.n0=r.n; });
+const idx={}; REG.forEach((r,i)=>{ if(r.o0==='IRN') idx[r.n0]=i; });
+E.provGroups=function(era){ REG.forEach(r=>{ if(r.o0!=='IRN') return; r.n=r.n0; r.lab=null; r.grp=null; });
+  const G=PG[era]||{}, ren=RN[era]||{}; let gi=0;
+  for(const g in G){ const parts=G[g]; const names=Object.keys(parts); const prim=names[0]; gi++;
+    names.forEach((nm,k)=>{ const i=idx[nm]; if(i==null) return; const r=REG[i]; r.grp=gi; r.n= parts[nm]===g? g : g+' ('+parts[nm]+')'; r.lab= k===0? g : ''; }); }
+  for(const nm in ren){ const i=idx[nm]; if(i!=null){ REG[i].n=ren[nm]; } }
+  const cnt=new Set(REG.filter(r=>r.o0==='IRN').map(r=>r.grp?('g'+r.grp):r.n0)).size; E.provCount=cnt;
+  if(window.UI && window.UI.rebuildProvBorders) window.UI.rebuildProvBorders(); return cnt; };
+E.hooks.newGame.push(s=>E.provGroups(s.era==='free'?'e01':s.era));
+E.hooks.load.push(s=>E.provGroups(s.era==='free'?'e01':s.era));
+})();
+
 /* ───── بخش نمایش ───── */
 (function(){ const E=window.ENG, D=window.GD, U=window.UI, fa=E.fa, REG=E.REG, SEA=D.SEA; const S=()=>U.getS();
 const ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;

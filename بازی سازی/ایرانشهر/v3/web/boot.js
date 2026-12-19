@@ -18,7 +18,8 @@ intro.addEventListener('click',()=>{ if(intro.classList.contains('ready')) end()
 // بارگذاری هنگام ورود به هر حالت
 const MSG={e57:'زمستان ۱۳۵۷؛ کشور در آستانهٔ تغییر است',e84:'تابستان ۱۳۸۴؛ پرونده‌ها روی میز توست',e01:'۱۴۰۱؛ جامعه منتظر تصمیم توست',free:'فروردین ۱۴۰۵؛ جهانی تازه پس از توافق',load:'بازگشت به بازی ذخیره‌شده'};
 U.loadGame=function(fn, era){ const L=document.createElement('div'); L.id='loading';
-  L.innerHTML='<div class="box"><b>'+words('در حال آماده‌سازی بازی','w',0,90)+'</b><p>'+words(MSG[era]||'جهان در حال ساخته شدن است','w',380,70)+'</p><div class="bar"><i></i></div></div>';
+  const MI={e57:'1357',e84:'1384',e01:'1401',free:'1401'}[era];
+  L.innerHTML=(MI?'<div class="lmap" style="background-image:url(mapimg/iran-'+MI+'.webp)"></div>':'')+'<div class="box"><b>'+words('در حال آماده‌سازی بازی','w',0,90)+'</b><p>'+words(MSG[era]||'جهان در حال ساخته شدن است','w',380,70)+'</p><div class="bar"><i></i></div></div>';
   document.body.appendChild(L); U.orient('p');
   setTimeout(()=>{ try{ fn(); }finally{ setTimeout(()=>{ L.classList.add('out'); setTimeout(()=>L.remove(),450); }, 120); } }, RM?300:1150); };
 })();

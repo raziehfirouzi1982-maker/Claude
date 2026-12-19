@@ -18,7 +18,15 @@ const RP = M.r.map(r=>{ const p=new Path2D();
       if(first){ p.moveTo(xs[0],ys[0]); first=false; } smoothTo(p,xs,ys); }
     p.closePath(); }
   return p; });
-const ALLB = new Path2D(); ARCP.forEach(p=>ALLB.addPath(p));
+let ALLB = new Path2D(); ARCP.forEach(p=>ALLB.addPath(p));
+// مرز استان‌ها؛ میان بخش‌های یک استانِ ادغام‌شده خطی کشیده نمی‌شود
+UI.rebuildProvBorders=function(){ ALLB=new Path2D(); ARCP.forEach((p,a)=>{ const u=M.au[a]; if(u&&u.length===2&&REG[u[0]].grp&&REG[u[0]].grp===REG[u[1]].grp) return; ALLB.addPath(p); }); try{ dirty=true; }catch(e){} };
+// تصویر زمین زیر نقشه
+const TER={w:new Image(), m:new Image()}; TER.w.src='mapimg/terrain-world.webp'; TER.m.src='mapimg/terrain-mideast.webp';
+TER.w.onload=TER.m.onload=()=>{ try{ dirty=true; }catch(e){} };
+const TERM=[2266.67,723.89,2888.89,1073.89];
+const terOK=i=>i.complete&&i.naturalWidth>0;
+function grpSat(g){ let a=0,n=0; for(let i=0;i<NR;i++){ if(REG[i].grp===g){ a+=S.R[i].sat*S.R[i].pop; n+=S.R[i].pop; } } return n?a/n:0; }
 let CTRYB = null; // مرز کشورها (بر اساس کنترل)
 function buildCountryBorders(){ CTRYB=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; if(u.length===1 || S.R[u[0]].c!==S.R[u[1]].c) CTRYB.addPath(ARCP[a]); }); }
 
@@ -53,7 +61,7 @@ function centerOn(i){ cam.x=REG[i].lx; cam.y=REG[i].ly; cam.z=Math.max(cam.z,6);
 /* ───── رنگ هر منطقه در هر حالت ───── */
 function fillOf(i){ const x=S.R[i], c=x.c;
   if(mode===1){ return tagColor(c); }
-  if(mode===2){ const col=satColor(x.sat); return col; }
+  if(mode===2){ const col=satColor(REG[i].grp? grpSat(REG[i].grp) : x.sat); return col; }
   if(mode===3){ if(c==='IRN'){ const v=(x.dev+x.inf)/10; return mix('#20384f','#3aa0e0',v); }
     if(E.enemy(c)) return '#5a2626'; const st=E.status(c); if(st==='ally') return '#24466e'; return '#2b3038'; }
   if(mode===4){ const st=E.status(c); if(st!=='neutral'&&st!=='hostile') return ST_COL[st]; return relColor(S.C[c]?S.C[c].rel:0); }
@@ -88,8 +96,8 @@ function drawLabels(){
       let txt=E.name(L.t); if(mode===4 && L.t!=='IRN'){ const st=E.status(L.t); if(st!=='neutral') txt+=' · '+ST_NAME[st]; }
       put(txt,sx,sy,size,L.t==='IRN'?'#ffe9a8':'#f1f3f6',700,L.t==='IRN'); } }
   for(const [i,sx,sy,lr] of regs){ const x=S.R[i]; const own=x.c==='IRN'||x.o==='IRN'; const size=Math.max(9,Math.min(15,lr/5));
-    let t=REG[i].n;
-    if(mode===2) t+=' '+fa(x.sat)+'٪';
+    let t=REG[i].lab!=null? REG[i].lab : REG[i].n; if(!t) continue;
+    if(mode===2) t+=' '+fa(REG[i].grp? grpSat(REG[i].grp) : x.sat)+'٪';
     if(!put(t,sx,sy-(mode===3&&own?7:0),size,own?'#fff4d6':'#d9dde3',own?600:400)) continue;
     if(mode===3 && own && z>3.2){ const eb=x.eb.length, mb=x.mb.length; put('اقتصادی '+fa(eb)+'/'+fa(E.econSlots(i))+' · نظامی '+fa(mb)+'/'+fa(D.MIL_SLOTS)+' · راه '+fa(x.inf),sx,sy+8,Math.max(8,size-3),'#9fd3ff',400,true); }
   }
@@ -176,6 +184,7 @@ function drawSeaVec(){ const V=D.SEAV;
     V.l.forEach(a=>SEAVP.l.addPath(mk(a))); }
   const W=D.SEA.w*D.SEA.sc, H=D.SEA.h*D.SEA.sc, g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0f2840'); g.addColorStop(1,'#0a1c2e');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  if(terOK(TER.w)){ ctx.imageSmoothingEnabled=true; ctx.drawImage(TER.w,0,0,W,H); if(cam.z>2.2 && terOK(TER.m)) ctx.drawImage(TER.m,TERM[0],TERM[1],TERM[2]-TERM[0],TERM[3]-TERM[1]); }
   const hs=UI.seaHi; if(hs&&hs.size) SEAVP.f.forEach((p,z)=>{ if(hs.has(z)){ ctx.fillStyle='rgba(80,170,240,.28)'; ctx.fill(p); } });
   ctx.save(); ctx.lineWidth=1.3/cam.z; ctx.setLineDash([5/cam.z,4/cam.z]); ctx.strokeStyle='rgba(120,185,235,.55)'; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke(SEAVP.l); ctx.restore(); }
 function seaAt(wx,wy){ const SE=D.SEA; if(!seaZ) return -1; const x=Math.floor(wx/SE.sc), y=Math.floor(wy/SE.sc); if(x<0||y<0||x>=SE.w||y>=SE.h) return -1; return seaZ[y*SE.w+x]; }
@@ -190,7 +199,7 @@ function draw(){
   if(D.SEA){ if(!SEAC) buildSea(); if(D.SEAV) drawSeaVec(); else if(SEAC){ ctx.imageSmoothingEnabled=true; ctx.drawImage(SEAC,0,0,D.SEA.w*D.SEA.sc,D.SEA.h*D.SEA.sc); } }
   const tgts = target? target.set : null;
   for(let i=0;i<NR;i++){ const b=REG[i].bb; if(b[2]<wx0||b[0]>wx1||b[3]<wy0||b[1]>wy1) continue;
-    ctx.globalAlpha=alphaOf(i); ctx.fillStyle=fillOf(i); ctx.fill(RP[i]);
+    ctx.globalAlpha=alphaOf(i)*(terOK(TER.w)? (mode===1?0.55:mode===4?0.62:mode===3?0.72:0.85) : 1); ctx.fillStyle=fillOf(i); ctx.fill(RP[i]);
     const x=S.R[i]; if(x.c!==x.o && (mode===1||mode===4||mode===3)){ ctx.globalAlpha=0.55; ctx.fillStyle=hatch(ctx, mode===4? ST_COL[E.status(x.o)] : tagColor(x.o)); ctx.fill(RP[i]); }
     if(tgts && tgts.has(i)){ ctx.globalAlpha=0.45; ctx.fillStyle='#ff3b3b'; ctx.fill(RP[i]); }
   }
