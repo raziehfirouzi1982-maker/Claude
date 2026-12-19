@@ -18,7 +18,7 @@ D.TYEAR=Object.assign(D.TYEAR||{},{s4:1370,s5:1375,s6:1381,s7:1385,s10:1380,i4:1
   nv3:1388,en4:1390,m6:1365,x_s4:1390,x_s6:1400,x_m8:1400,x_n3:1395,x_n7:1405,x_i7:1400,x_i9:1400,x_e5:1385,x_e8:1400,x_c7:1392,x_c10:1398,
   x_d9:1400,x_l6:1385,x_a3:1385,x_a4:1385,x_a6:1395,x_r1:1385,x_r2:1394,x_r4:1395,x_v1:1388,x_sp0:1383,x_sp3:1390,x_sp4:1400,x_y2:1395,
   x_y8:1400,x_ml6:1400,x_o9:1402,x_p9:1405,x_i2:1380,x_d6:1395,x_d8:1400});
-E.techLock=T=>{ const Y=E.techYear(T); if(Y-yf()>42) return 'هنوز زود است؛ از سال '+E.fy(Math.ceil(Y-42))+' شروع می‌شود'; return null; };
+E.techLock=T=>{ const Y=E.techYear(T); if(Y-yf()>46) return 'هنوز زود است؛ از سال '+E.fy(Math.ceil(Y-46))+' شروع می‌شود'; return null; };
 E.techFloor=id=>{ const T=E.TECH[id]; if(!T) return 0; const g=E.techYear(T)-yf(); return g>1? Math.round((g-0.5)*365) : 0; };
 E.resLabel=id=>{ const d=E.resDays(id); return d>500? 'حدود '+fa(Math.round(d/365))+' سال' : fa(d)+' روز'; };
 // شروع دوره‌های بعدی: فناوری‌هایی که پیش از آن سال در ایران به دست آمده بودند، از اول انجام‌شده‌اند

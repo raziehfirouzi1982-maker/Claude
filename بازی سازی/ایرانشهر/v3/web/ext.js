@@ -413,7 +413,7 @@ E.hooks.month.push(()=>{ S=E.S();
   (S.bonds||[]).forEach(b=>{ if(b.due<=S.day && !b.paid){ b.paid=1; S.cash-=b.m; log('بازپرداخت اوراق: '+E.bigT(toT(b.m)),'eco'); } }); if(S.bonds) S.bonds=S.bonds.filter(b=>!b.paid);
   if(S.stat.net<0 && S.cash<0) S.liq+=toT(-S.stat.net*30)*0.6;
   S.liqH=(S.liqH||[]).concat([S.liq]); if(S.liqH.length>13) S.liqH.shift();
-  const extra=clamp((E.liqG()-(base+0.08))*0.5,-0.12,0.5); S.infl=clamp(S.infl+extra,0.01,0.95); S.rate*=1+Math.max(0,extra)/12*0.85;
+  const extra=clamp((E.liqG()-(base+0.08))*0.35,-0.12,0.25); S.infl=clamp(S.infl+extra,0.01,0.95); S.rate*=1+Math.max(0,extra)/12*0.85;
   // نفت جهانی پس از سال‌های داده
   S.oilW = clamp(S.oilW*Math.exp((rnd()-0.5)*0.12)+(75-S.oilW)*0.03, 25, 160);
   // ارتش پنهان کشورها

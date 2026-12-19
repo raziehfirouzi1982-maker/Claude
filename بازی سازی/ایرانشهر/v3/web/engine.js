@@ -222,10 +222,10 @@ E.recalc = function(){
   px *= S.oilPxMul;
   // سهم کنترل استان‌های نفتی و آسیب
   let oilW=0, oilC=0, refs=0;
-  S.R.forEach((x,i)=>{ if(x.o===S.me && x.oil){ oilW+=x.oil; if(x.c===S.me) oilC+=x.oil*(1-x.dmg*0.5); }
+  S.R.forEach((x,i)=>{ if(x.o===S.me && x.oil){ oilW+=x.oil; oilC += x.c===S.me? x.oil*(1-x.dmg*0.5) : x.oil*0.4; } // استان اشغال‌شده: بیشتر میدان‌ها پشت خط جبهه می‌مانند
     if(x.c===S.me) x.eb.forEach(b=>{ if(b==='ref') refs++; }); });
   const ctrlF = oilW? oilC/oilW : 1;
-  const sancF = Math.min(1,[1,0.8,0.55,0.45][S.sanc]+(S.sanc?mod('sancRelief'):0));
+  const sancF = Math.min(1,(E.jdate()[0]<1390?[1,0.9,0.8,0.7]:[1,0.8,0.55,0.45])[S.sanc]+(S.sanc?mod('sancRelief'):0)); // پیش از ۱۳۹۰ تحریم‌ها فروش نفت را کمتر می‌بستند
   const block = blockadeLevel();
   const exp = ec.oilCap*S.oilPerm*(1+mod('oilCap')+(S.oilExp||0))*sancF*ctrlF*(1-block)*(1-S.oilShock)*(S.hzFull&&E.hormuzClosed&&E.hormuzClosed()?0.3:1);
   const oilInc = exp*px*ec.oilGov*(1+mod('oil')+refs*0.06);
@@ -764,12 +764,14 @@ function monthTick(){
   // تورم و ارز
   const st=S.stat; const def = Math.max(0, -st.net)/Math.max(1,st.spend);
   const debt = S.cash<0 ? -S.cash/(st.spend*365)*0.8 : 0;
-  S.infl = clamp(D.ERAS[S.era].eco.infl*(1+mod('infl')) + def*0.35 + Math.min(0.15,debt*0.4) + (S.sanc-D.ERAS[S.era].eco.sanc)*0.03 + (Object.keys(S.C).some(t=>S.C[t].st==='war'&&t!=='REB'&&t!=='ISIS')?0.04:0), 0.01, 0.95);
+  S.infl = clamp(D.ERAS[S.era].eco.infl*(1+mod('infl')) + def*0.2 + Math.min(0.08,debt*0.25) + (S.sanc-D.ERAS[S.era].eco.sanc)*0.03 + (Object.keys(S.C).some(t=>S.C[t].st==='war'&&t!=='REB'&&t!=='ISIS')?0.04:0), 0.01, 0.95);
   S.rate *= 1 + Math.max(0,S.infl-0.04)/12*0.85;
   // جنگ و فرسودگی
   const atWar = Object.keys(S.C).filter(t=>S.C[t].st==='war' && t!=='REB' && t!=='ISIS').length;
   if(atWar){ S.weary = Math.min(20, S.weary+0.5); S.warDays+=30; } else S.weary=Math.max(0,S.weary-1);
   if(S.oilShockDays>0){ S.oilShockDays-=30; if(S.oilShockDays<=0) S.oilShock=0; }
+  // ریاضت خودکار: با خزانهٔ منفی، دولت هزینهٔ جاری را کم‌کم کم می‌کند (تا نصف)
+  if(S.cash<0 && st.net<0){ S.baseSpend0=S.baseSpend0||S.baseSpend; if(S.baseSpend>S.baseSpend0*0.5){ S.baseSpend*=0.975; if(!S._austLog||S.day-S._austLog>365){ S._austLog=S.day; log('کسری بودجه: دولت هزینه‌های جاری را کاهش داد','eco'); } } }
   if(S.cash < -st.spend*365*0.25 && S.day%90<31){ E.onAlert&&E.onAlert('بحران مالی', 'بدهی دولت سنگین شده و تورم بالا می‌رود.'); }
   // تاریخچه برای نمودار
   E.hooks.month.forEach(f=>f());
@@ -853,7 +855,7 @@ function applyFx(fx){
      break; }
    case 'cabinet57': S.cab.head=null; log('دولت موقت استعفا داد؛ شورای انقلاب کشور را اداره می‌کند','pol'); break;
    case 'newLeader89': S.cab.lead='سید علی خامنه‌ای'; S.cab.pres='اکبر هاشمی رفسنجانی'; assignTrait('head','اکبر هاشمی رفسنجانی'); S.cab.head=null; break;
-   case 'cabinet03': Object.assign(S.cab, D.CABINET.free); for(const s in S.cab) if(S.cab[s]) assignTrait(s,S.cab[s]); break;
+   case 'cabinet03': Object.assign(S.cab, D.CABINET.c03||D.CABINET.free); for(const s in S.cab) if(S.cab[s]) assignTrait(s,S.cab[s]); break;
    case 'leader': if(S.C[a]) S.C[a].leader=b; break;
    case 'rebel': { const i=IRIDX[a]; if(i!=null && S.R[i].c===S.me){ S.R[i].un=clamp(S.R[i].un+30,0,100); const n=+b||1; S.C.REB.st='war'; S.R[i].c='REB'; S.R[i]._rebT=200; evacuate(i); E.onMapChange&&E.onMapChange(); log('شورشیان کنترل '+REG[i].n+' را گرفتند؛ لشکر بفرست.','mil',i); for(let q=0;q<n;q++){ const u=addUnit('div','REB',i,60); u.org=70; u.q=0.6; } } break; }
    case 'sanc+': S.sanc=clamp(S.sanc+1,0,3); break;
