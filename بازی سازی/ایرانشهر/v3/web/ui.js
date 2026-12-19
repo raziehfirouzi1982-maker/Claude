@@ -145,7 +145,7 @@ function drawUnits(){ tokens=[]; if(mode===2) return;
   // ناوگروه‌ها روی دریا
   if(D.SEA){ const SE=D.SEA, grp={}; const pos=u=>{ const a=SE.lab[u.sz]; if(!(u.sp&&u.sp.length)) return a; const b=SE.lab[u.sp[0]]; let bx=b[0]; if(Math.abs(bx-a[0])>2000) bx+= bx<a[0]?4000:-4000; const t=1-Math.max(0,u.sleg-0.5)/Math.max(1,u.slegT); const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; return [a[0]+(bx-a[0])*e, a[1]+(b[1]-a[1])*e]; };
     S.U.forEach(u=>{ if(u.k!=='nv'||u.sz==null||u.o!=='IRN') return; const mv=u.sp&&u.sp.length; const key=mv?'mv|'+S.U.indexOf(u):'sea|'+u.sz; (grp[key]=grp[key]||{key,o:'IRN',k:'nv',r:null,sz:u.sz,u:[],p:pos(u)}).u.push(u); });
-    const list=Object.values(grp); (E.enemyFleets?E.enemyFleets():[]).filter(f=>!E.seaSee||E.seaSee(f.z)).forEach(f=>list.push({key:'en|'+f.t,o:f.t,k:'nv',r:null,sz:f.z,u:[{str:Math.min(100,f.n*10),org:60}],n:Math.max(1,Math.round(f.n)),p:[SE.lab[f.z][0]+18,SE.lab[f.z][1]+10],enemy:1}));
+    const list=Object.values(grp); (E.enemyFleets?E.enemyFleets():[]).filter(f=>(!E.seaSee||E.seaSee(f.z)) && !(S.wf||[]).some(w=>w.t===f.t)).forEach(f=>list.push({key:'en|'+f.t,o:f.t,k:'nv',r:null,sz:f.z,u:[{str:Math.min(100,f.n*10),org:60}],n:Math.max(1,Math.round(f.n)),p:[SE.lab[f.z][0]+18,SE.lab[f.z][1]+10],enemy:1}));
     // مسیر
     ctx.setLineDash([4,5]); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(140,210,255,.8)';
     S.U.forEach(u=>{ if(u.k!=='nv'||u.o!=='IRN'||u.sz==null||!(u.sp&&u.sp.length)) return; ctx.beginPath(); let [x,y]=toS(...pos(u)); ctx.moveTo(x,y); u.sp.forEach(z=>{ const [a,b]=toS(SE.lab[z][0],SE.lab[z][1]); ctx.lineTo(a,b); }); if(u.dockAt!=null){ const [a,b]=toS(REG[u.dockAt].lx,REG[u.dockAt].ly); ctx.lineTo(a,b); } ctx.stroke(); });

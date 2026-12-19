@@ -133,7 +133,7 @@ function worldDiplo(){ const tags=Object.keys(S.C).filter(t=>t!==S.me&&t!=='REB'
   S.ten=S.ten||{}; const pick=()=>{ const i=Math.floor(rnd()*NR); const a=S.R[i].c; const nb=REG[i].nb.map(j=>S.R[j].c).filter(b=>b!==a&&tags.includes(b)&&b!==S.me); return (tags.includes(a)&&nb.length)?[a,nb[Math.floor(rnd()*nb.length)]]:null; };
   for(let k=0;k<4;k++){ const p=pick(); if(!p) continue; const [a,b]=p.sort(); const key=a+'|'+b; const d=(rnd()-0.48)*18; S.ten[key]=clamp((S.ten[key]||20)+d,0,100);
     const T=S.ten[key];
-    if(T>85 && (S.aiw||[]).length<5 && S.C[a].pow>=4 && S.C[b].pow>=4 && !E.enemy(a) && !E.enemy(b) && !isAlly(a) && !isAlly(b)){ _.startAIWar(a,b,60+Math.floor(rnd()*240)); S.ten[key]=50; log('تنش مرزی به جنگ کشید: '+E.name(a)+' و '+E.name(b),'int'); }
+    if(T>85 && (!E.isRival||E.isRival(a,b)) && (S.aiw||[]).length<5 && S.C[a].pow>=4 && S.C[b].pow>=4 && !E.enemy(a) && !E.enemy(b) && !isAlly(a) && !isAlly(b)){ _.startAIWar(a,b,60+Math.floor(rnd()*240)); S.ten[key]=50; log('تنش مرزی به جنگ کشید: '+E.name(a)+' و '+E.name(b),'int'); }
     else if(T>65 && rnd()<0.3) log('تنش میان '+E.name(a)+' و '+E.name(b)+' بالا گرفت','int');
     else if(T<10 && rnd()<0.25) log(E.name(a)+' و '+E.name(b)+' پیمان همکاری بستند','int'); } }
 

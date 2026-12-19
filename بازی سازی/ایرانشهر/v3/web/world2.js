@@ -62,19 +62,32 @@ E.closeHormuz=function(){ const e=E.hzCan(); if(e) return e;
   S.pp-=80; S.hzUntil=S.day+99999; S.hzFull=1; S.hzDay=S.day;
   GULF.forEach(t=>_.relAdd(t,-25)); BUY.forEach(t=>_.relAdd(t,-10)); _.relSpec({west:-25}); S.usT=clamp((S.usT||0)+35,0,100);
   log('ایران تنگهٔ هرمز را بست؛ قیمت نفت جهش کرد و صادرات خلیج فارس متوقف شد','mil');
-  alert('تنگهٔ هرمز بسته شد','قیمت جهانی نفت بالا رفت، ولی صادرات نفت خود ایران هم بیشترش متوقف می‌شود. کشورهای خلیج فارس، غرب و خریداران آسیایی ناراضی‌اند و احتمال حملهٔ آمریکا برای بازگشایی تنگه بالاست.');
+  alert('تنگهٔ هرمز بسته شد','قیمت جهانی نفت در چند هفته تا حدود دو برابر بالا می‌رود، ولی صادرات نفت خود ایران هم نزدیک نصف می‌شود. کشورهای خلیج فارس، غرب و خریداران آسیایی ناراضی‌اند و احتمال حملهٔ آمریکا برای بازگشایی تنگه بالاست.');
   E.recalc(); return null; };
 E.openHormuz=function(){ st(); if(!E.hormuzClosed()) return 'تنگه باز است'; const was=S.hzFull;
   S.hzUntil=0; S.hzFull=0; if(S.oilAct&&S.oilAct.k==='hormuz') S.oilAct.until=S.day;
   GULF.forEach(t=>_.relAdd(t,8)); S.usT=clamp((S.usT||0)-10,0,100);
   log('تنگهٔ هرمز بازگشایی شد'+(was?'':' و کشتیرانی از سر گرفته شد'),'mil'); E.recalc(); return null; };
 // قیمت نفت هنگام بسته بودن تنگه
-const op=E.oilPx; E.oilPx=function(yr){ const p=op(yr); return E.hzReal&&S&&S.hzFull&&E.hormuzClosed()? p*1.8 : p; };
+// قیمت نفت: با بستن تنگه کم‌کم تا حدود دو برابر بالا می‌رود و با بازگشایی کم‌کم برمی‌گردد
+const op=E.oilPx; E.oilPx=function(yr){ const p=op(yr); return p*((S&&S.hzPx)||1); };
+E.hooks.day.push(()=>{ st(); const tg=E.hzReal()? 2.0 : 1; S.hzPx=(S.hzPx||1)+(tg-(S.hzPx||1))*(tg>1?0.06:0.04); if(Math.abs(S.hzPx-tg)<0.003) S.hzPx=tg; });
+E.hooks.newGame.push(s=>{ S=s; s.hzPx=1; if(s.era==='free'){ s.hzFull=1; s.hzDay=s.day; s.hzCalm=s.day+150; s.hzPx=1.7; } });
 E.hooks.week.push(()=>{ st(); if(!S.hzFull) return;
-  if(!E.hormuzClosed() || (HRM>=0 && S.R[HRM].c!==S.me)){ S.hzFull=0; S.hzUntil=0; log('تنگهٔ هرمز دوباره باز شد','mil'); E.recalc(); return; }
+  if(!E.hormuzClosed() || (HRM>=0 && S.R[HRM].c!==S.me)){ S.hzFull=0; S.hzUntil=0; S.hzMonths=0; log('تنگهٔ هرمز دوباره باز شد','mil'); E.recalc(); return; }
   S.usT=clamp(S.usT+3,0,100); GULF.forEach(t=>_.relAdd(t,-2)); BUY.forEach(t=>_.relAdd(t,-1));
-  const us=S.C.USA; if(us && us.st!=='war' && !us.dead && S.day-S.hzDay>14 && rnd()<0.2){
+  const wk=(S.day-S.hzDay)/7, pr=Math.min(0.2, 0.03+wk*0.006);
+  const us=S.C.USA; if(us && us.st!=='war' && !us.dead && S.day-S.hzDay>14 && !(S.hzCalm>S.day) && rnd()<pr){
     E.applyFx('airWar:USA:40'); alert('آمریکا برای بازگشایی هرمز حمله کرد','نیروی دریایی و هوایی آمریکا به سواحل جنوب ایران حمله کرد تا تنگه را باز کند.'); } });
+// ضربه به اقتصاد جهان: خریداران نفت و صادرکنندگان خلیج فارس هر ماه آسیب می‌بینند
+const IMP=['USA','CHN','JPN','KOR','IND','DEU','FRA','GBR','ITA','TUR','PAK'];
+E.hooks.month.push(()=>{ st(); for(const t in S.C){ const c=S.C[t]; if(c.gdp0==null) c.gdp0=c.gdp; }
+  if(E.hzReal()){ S.hzMonths=(S.hzMonths||0)+1;
+    IMP.forEach(t=>{ const c=S.C[t]; if(!c||c.dead) return; c.gdp*=0.985; c.stab=clamp((c.stab||60)-1,0,100); });
+    GULF.forEach(t=>{ const c=S.C[t]; if(!c||c.dead||t==='IRQ') return; c.gdp*=0.96; c.pow=Math.max(1,c.pow*0.99); });
+    if(S.C.USA) S.C.USA.pow=Math.max(1,S.C.USA.pow*0.995);
+    if(S.hzMonths===2){ log('بسته ماندن هرمز اقتصاد جهان را به رکود کشاند','eco'); alert('رکود جهانی','دو ماه بسته ماندن تنگهٔ هرمز اقتصاد آمریکا، چین، اروپا و همسایه‌های جنوبی را زمین زده است. فشار برای بازگشایی تنگه بالا رفته.'); } }
+  else { for(const t in S.C){ const c=S.C[t]; if(c.gdp0 && c.gdp<c.gdp0) c.gdp=Math.min(c.gdp0, c.gdp*1.02); } } });
 
 /* ───── ۴. ناوگان کشورهای بزرگ در دریاها ───── */
 const FL=[['USA','ناوگان پنجم آمریکا',[0,1,2,3,4,5,55],3],['USA','ناوگان ششم آمریکا',[11,12,13,14],2],['USA','ناوگان هفتم آمریکا',[22,23,25,26,29],3],
@@ -98,7 +111,52 @@ function fleetDay(){ if(!SEA) return; if(!S.wf) initFleets();
 E.hooks.day.push(()=>{ st(); fleetDay(); });
 E.hooks.newGame.push(s=>{ S=s; initFleets(); });
 E.hooks.load&&E.hooks.load.push(s=>{ S=s; if(!s.wf) initFleets(); });
-E.worldFleets=()=>{ st(); return (S.wf||[]).filter(f=>!E.enemy(f.t)); };
+E.worldFleets=()=>{ st(); return (S.wf||[]); };
+
+/* ───── ۷. نبرد با ناوگان کشورهای در جنگ ───── */
+const unproj=(x,y)=>{ const m=Y0-y/R; return [x/R*180/Math.PI-180, (Math.atan(Math.exp(m/1.25))-Math.PI/4)/0.4*180/Math.PI]; };
+const km=(lon1,lat1,lon2,lat2)=>{ const r=Math.PI/180, a=Math.sin((lat2-lat1)*r/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin((lon2-lon1)*r/2)**2; return 12742*Math.asin(Math.sqrt(a)); };
+const fPos=f=>SEA.lab[f.z];
+const fKm=(f,i)=>{ const L=fPos(f), [lo,la]=unproj(L[0],L[1]); return km(lo,la,REG[i].lon,REG[i].lat); };
+const hpOf=f=>{ if(f.hp==null) f.hp=f.sz*100; return f.hp; };
+E.fleetAD=f=>f.t==='USA'?0.6:['GBR','FRA','RUS','SUN','CHN'].includes(f.t)?0.45:0.3;
+E.fleetInfo=function(k){ st(); const f=S.wf[k]; if(!f) return null; const rng=E.mslRange?E.mslRange():0;
+  const ship=!!(S.techs.ms3||S.techs.x_r6||S.techs.m7);
+  const msl=ship && rng>0 && S.msl>=6 && S.R.some((x,i)=>x.c===S.me && x.mb.includes('msl') && fKm(f,i)<=rng);
+  const sq=S.U.filter(u=>u.o===S.me && u.k==='sq' && fKm(f,u.home)<=D.U.sq.range);
+  const nv=S.U.filter(u=>u.o===S.me && u.k==='nv' && u.sz!=null && (u.sz===f.z || (SEA.adj[f.z]||[]).includes(u.sz)));
+  return {f, msl, ship, sq, nv, hp:hpOf(f)}; };
+function hitFleet(f, dmg){ hpOf(f); f.hp=Math.max(0,f.hp-dmg); const c=S.C[f.t];
+  if(f.hp<=0){ S.wf.splice(S.wf.indexOf(f),1); if(c){ c.pow=Math.max(1,c.pow-3); c.navy=Math.max(0,(c.navy||0)-1); c.weary=(c.weary||0)+3; }
+    log(f.n+' در '+SEA.n[f.z]+' در هم شکست','mil'); alert('پیروزی دریایی', f.n+' نابود شد.'); return true; }
+  f.sz=Math.max(1,Math.ceil(f.hp/100)); return false; }
+E.strikeFleet=function(k,how){ st(); const I=E.fleetInfo(k); if(!I) return 'این ناوگان دیگر نیست'; const f=I.f;
+  if(!E.enemy(f.t)) return 'فقط ناوگان کشوری که با آن در جنگی'; if(S.pp<15) return 'قدرت سیاسی کافی نیست (۱۵)';
+  let hit=0,n=0,lost=0; const ad=E.fleetAD(f);
+  if(how==='msl'){ if(!I.msl) return I.ship? 'ناوگان بیرون از برد موشک‌هاست یا موشک کم داری' : 'اول پژوهش موشک ضدکشتی لازم است'; n=Math.min(S.msl,12); S.msl-=n; for(let q=0;q<n;q++) if(rnd()>ad) hit++; hitFleet(f,hit*9); }
+  else if(how==='air'){ if(!I.sq.length) return 'هیچ اسکادرانی در برد این ناوگان نیست'; n=I.sq.length; I.sq.forEach(u=>{ if(rnd()>ad) hit++; else { u.str-=30; u.org=Math.max(0,u.org-25); } }); const b=S.U.length; S.U=S.U.filter(u=>u.str>3); lost=b-S.U.length; hitFleet(f,hit*12); }
+  else { if(!I.nv.length) return 'ناوگروهی در همین دریا یا دریای کنارش نداری'; n=I.nv.length; I.nv.forEach(u=>{ const p=u.str/100*(1+(E.mod('naval')||0)); if(rnd()<0.55+p*0.2) hit++; u.str=Math.max(5,u.str-(10+f.sz*8)*(0.6+rnd()*0.6)); u._bat=2; }); hitFleet(f,hit*15); }
+  S.pp-=15; log('حمله به '+f.n+': '+fa(hit)+' اصابت','mil'); E.onFx&&E.onFx(how==='msl'?'msl':'naval',{to:null,side:S.me,hit,n});
+  return {hit,n,lost,sunk:!S.wf.includes(f)}; };
+// پاسخ ناوگان دشمن: به ساحل و ناوگروه‌های ایران حمله می‌کند
+let _ftAlert=-99;
+E.hooks.day.push(()=>{ st(); if(!S.wf) return; const near=new Set(); S.R.forEach((x,i)=>{ if(x.c===S.me) (SEA.port[i]||[]).forEach(z=>near.add(z)); });
+  S.wf.forEach(f=>{ if(!E.enemy(f.t)) return; const nz=[f.z].concat(SEA.adj[f.z]||[]); if(!nz.some(z=>near.has(z))) return;
+    if(rnd()>(f.t==='USA'?0.12:0.07)*f.sz/2) return;
+    const myN=S.U.filter(u=>u.o===S.me&&u.k==='nv'&&u.sz!=null&&nz.includes(u.sz));
+    if(myN.length && rnd()<0.5){ const u=myN[Math.floor(rnd()*myN.length)]; const ar=(E.adCover?0:0); u.str=Math.max(5,u.str-(8+f.sz*6)*(0.6+rnd()*0.6)); u._bat=2; log(f.n+' به ناوگروه ایران در '+SEA.n[u.sz]+' حمله کرد','mil'); return; }
+    const cs=[]; S.R.forEach((x,i)=>{ if(x.c===S.me && (SEA.port[i]||[]).some(z=>nz.includes(z))) cs.push(i); }); if(!cs.length) return;
+    const i=cs[Math.floor(rnd()*cs.length)], x=S.R[i]; x.dmg=Math.min(1,x.dmg+0.04*f.sz); x.un=clamp(x.un+3,0,100);
+    if(x.mb.length && rnd()<0.15){ const b=x.mb.splice(Math.floor(rnd()*x.mb.length),1)[0]; log(f.n+' '+D.B[b].n+' در '+REG[i].n+' را منهدم کرد','mil',i); }
+    else log(f.n+' سواحل '+REG[i].n+' را با موشک و جنگنده زد','mil',i);
+    E.onFx&&E.onFx('bomb',{to:i,side:f.t,hit:2,n:2});
+    if(S.day-_ftAlert>12){ _ftAlert=S.day; alert('حملهٔ دریایی دشمن', f.n+' سواحل جنوب را هدف گرفته است. با موشک ضدکشتی، جنگنده یا ناوگروه می‌توانی به آن حمله کنی.'); } }); });
+
+/* ───── ۸. رقابت‌های واقعی هر دوره: جنگ میان کشورها فقط میان رقیبان همان سال ───── */
+D.RIVAL_Y={'IRQ|KWT':[1340,1370],'GRC|TUR':[1350,1354],'RUS|UKR':[1392,9999],'ARM|AZE':[1366,1403],'ETH|ERI':[1376,1380],'SDN|SSD':[1390,9999],'SAU|YEM':[1393,9999],
+  'SRB|XKX':[1376,1378],'CHN|TWN':[1395,9999],'AFG|PAK':[1395,9999],'RWA|COD':[1375,9999],'EGY|ETH':[1399,9999],'VEN|COL':[1394,1402],'IND|CHN':[1398,9999]};
+E.rivalOk=(a,b)=>{ const k=[a,b].sort().join('|'); const r=D.RIVAL_Y[k]; if(!r) return true; const y=E.jdate()[0]; return y>=r[0]&&y<=r[1]; };
+E.isRival=(a,b)=>(D.RIVALS||[]).some(p=>(p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a)) && E.rivalOk(a,b);
 /* ───── ۵. گذر زمان در بخش اطلاعات ─────
    سازمان اطلاعات در هر دوره به اندازهٔ همان سال ساخته شده است؛ عملیات‌ها زمان می‌برند؛ مأموران با گذر زمان کارکشته‌تر می‌شوند. */
 const INT0={e57:{lv:0,nets:{}}, e84:{lv:2,nets:{IRQ:2,LBN:2,AFG:1}}, e01:{lv:3,nets:{IRQ:3,SYR:3,LBN:3,YEM:2,AFG:2,ISR:1}}, free:{lv:3,nets:{IRQ:3,LBN:3,YEM:2,AFG:2,ISR:1,SYR:1}}};
@@ -159,6 +217,17 @@ function shBase(id){ const s=S(), b=E.BASES[id], I=E.baseInfo(id); const lv=Math
   h+='<div class="mut">حمله به پایگاه آمریکا تنش با آمریکا را بسیار بالا می‌برد، رابطه با '+E.name(b.t)+' و غرب را خراب می‌کند و ممکن است آمریکا فوراً حملهٔ تلافی‌جویانه کند. پایگاه آسیب‌دیده چند ماه از کار می‌افتد.</div></div>';
   return ['پایگاه آمریکایی «'+b.n+'»', h]; }
 U.openBase=id=>U.openSheet('usb', ()=>shBase(id));
+// برگهٔ حمله به ناوگان دشمن
+function shFleet(k){ const I=E.fleetInfo(k); if(!I) return ['ناوگان','<div class="card mut">این ناوگان دیگر در دریا نیست.</div>']; const f=I.f;
+  let h='<div class="card"><div class="row"><b>'+f.n+'</b><span>'+E.name(f.t)+' · '+SEA.n[f.z]+'</span></div>'+U.bar(I.hp/Math.max(1,f.sz*100)*100,'#e0433a')+'<div class="mut">توان باقی‌مانده '+fa(Math.round(I.hp))+' · پدافند '+fa(Math.round(E.fleetAD(f)*100))+'٪</div>';
+  h+='<div class="actc">'+U.btn('flt:msl:'+k,'🚀 موشک ضدکشتی (۱۲ موشک · ۱۵ قدرت)','danger',!I.msl)+'<div class="ad">'+(I.msl?'موشک‌های ضدکشتی از پایگاه‌های ساحلی شلیک می‌شوند؛ پدافند ناوها بخشی را می‌زند.':!I.ship?'اول پژوهش موشک ضدکشتی یا نیروی دریایی ساحلی لازم است.':'ناوگان بیرون از برد موشک‌هاست یا کمتر از ۶ موشک داری.')+'</div></div>';
+  h+='<div class="actc">'+U.btn('flt:air:'+k,'✈ حملهٔ هوایی ('+fa(I.sq.length)+' اسکادران · ۱۵ قدرت)','danger',!I.sq.length)+'<div class="ad">'+(I.sq.length?'جنگنده‌ها ناوها را هدف می‌گیرند؛ پدافند ناوگان ممکن است چند فروند را بزند.':'هیچ اسکادرانی در برد ۱۵۰۰ کیلومتری این ناوگان نیست.')+'</div></div>';
+  h+='<div class="actc">'+U.btn('flt:nav:'+k,'⚓ نبرد دریایی ('+fa(I.nv.length)+' ناوگروه · ۱۵ قدرت)','danger',!I.nv.length)+'<div class="ad">'+(I.nv.length?'ناوگروه‌های تو در همین دریا یا دریای کنارش درگیر می‌شوند و خودشان هم آسیب می‌بینند.':'ناوگروهی در همین دریا یا دریای کنارش نداری؛ از برگهٔ نظامی آن‌ها را به این دریا بفرست.')+'</div></div>';
+  h+='<div class="mut">ناوگان دشمن تا وقتی نزدیک سواحل ایران است، به بندرها، پایگاه‌ها و ناوگروه‌های تو حمله می‌کند.</div></div>';
+  return ['حمله به '+f.n, h]; }
+U.openFleet=k=>U.openSheet('flt', ()=>shFleet(k));
+U.acts.flt=p=>{ const r=E.strikeFleet(+p[2],p[1]); if(typeof r==='string') return r;
+  U.toast(r.sunk? 'ناوگان دشمن نابود شد' : fa(r.hit)+' اصابت به ناوگان دشمن'+(r.lost?' · '+fa(r.lost)+' اسکادران از دست رفت':'')); U.topbar(); U.setDirty(); if(r.sunk){ U.closeSheet(); return true; } };
 U.acts.usb=p=>{ const r=E.strikeBase(+p[2],p[1]); if(typeof r==='string') return r;
   U.toast((p[1]==='msl'?fa(r.hit)+' از '+fa(r.n)+' موشک به هدف خورد':'بمباران انجام شد')+(r.dmg?'؛ پایگاه از کار افتاد':'')+(r.lost?' · '+fa(r.lost)+' اسکادران از دست رفت':''));
   if(U.fxStrike && p[1]==='air'){ const b=E.BASES[+p[2]]; U.fxStrike('air', b.r, []); }
@@ -168,10 +237,10 @@ U.acts.usb=p=>{ const r=E.strikeBase(+p[2],p[1]); if(typeof r==='string') return
 U.acts.hzc=()=>{ const e=E.closeHormuz(); if(!e) U.toast('تنگهٔ هرمز بسته شد'); return e; };
 U.acts.hzo=()=>{ const e=E.openHormuz(); if(!e) U.toast('تنگهٔ هرمز باز شد'); return e; };
 const om=U.sheets.mil; if(om) U.sheets.mil=function(){ const r=om(); const s=S(); if(!s) return r; const cl=E.hormuzClosed();
-  const can=E.hzCan(); const px=E.oilPx? E.oilPx(E.gyear()) : 0;
+  const can=E.hzCan(); const px=s.stat&&s.stat.px? s.stat.px : 0;
   const card='<div class="card"><div class="row"><b>تنگهٔ هرمز</b><span>'+(cl?'<b style="color:#ff8a6a">بسته</b>':'باز')+' · نفت '+fa(Math.round(px))+' دلار</span></div>'+
     (cl? '<div class="actc">'+U.btn('hzo','بازگشایی تنگه','')+'<div class="ad">کشتیرانی از سر گرفته می‌شود، صادرات نفت برمی‌گردد و تنش با آمریکا و همسایه‌های جنوبی کمتر می‌شود.</div></div>'
-       : '<div class="actc">'+U.btn('hzc','بستن تنگهٔ هرمز (۸۰ قدرت)','danger',!!can)+'<div class="ad">'+(can?can+'. ':'')+'قیمت جهانی نفت حدود ۸۰٪ بالا می‌رود، ولی بیشتر صادرات نفت خود ایران هم متوقف می‌شود. رابطه با کشورهای خلیج فارس، غرب و خریداران آسیایی افت می‌کند، تنش با آمریکا تند بالا می‌رود و احتمال حملهٔ آمریکا برای بازگشایی تنگه زیاد است.</div></div>')+'</div>';
+       : '<div class="actc">'+U.btn('hzc','بستن تنگهٔ هرمز (۸۰ قدرت)','danger',!!can)+'<div class="ad">'+(can?can+'. ':'')+'قیمت جهانی نفت در چند هفته تا حدود دو برابر بالا می‌رود، ولی صادرات نفت خود ایران هم نزدیک نصف می‌شود. اقتصاد آمریکا، چین، اروپا و همسایه‌های جنوبی ماه‌به‌ماه آسیب می‌بیند. رابطه با کشورهای خلیج فارس، غرب و خریداران آسیایی افت می‌کند، تنش با آمریکا تند بالا می‌رود و احتمال حملهٔ آمریکا برای بازگشایی تنگه زیاد است.</div></div>')+'</div>';
   const h=r[1], i=h.indexOf('<div class="seg'); if(i>=0){ const j=h.indexOf('</div>',i)+6; return [r[0], h.slice(0,j)+card+h.slice(j)]; }
   return [r[0], h+card]; };
 
@@ -195,13 +264,14 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
   if(mode!==3 || !s.wf || !SEA) return; c.save(); c.textAlign='center'; c.textBaseline='middle';
   E.worldFleets().forEach((f,k)=>{ if(E.seaSee && !E.seaSee(f.to!=null&&f.lg<f.lt/2?f.to:f.z) && s.C[f.t].st!=='ally') return;
     let [wx,wy,ang]=fleetPos(f); if(U.seaAt && U.seaAt(wx,wy)<0){ const L=SEA.lab[f.to!=null&&f.lg<f.lt/2?f.to:f.z]; wx=L[0]; wy=L[1]; } const ox=((k%3)-1)*10, oy=10+((k>>1)%2)*8; const [sx0,sy0]=U.toS(U.seaAt&&U.seaAt(wx+ox,wy+oy)>=0?wx+ox:wx, U.seaAt&&U.seaAt(wx+ox,wy+oy)>=0?wy+oy:wy); if(sx0<-40||sy0<-40||sx0>innerWidth+40||sy0>innerHeight+40) return;
-    const bob=Math.sin(t/420+k)*1.6, sx=sx0, sy=sy0+bob; const ally=s.C[f.t].st==='ally'; const col=ally?'#2f7fe0':(U.tagColor?U.tagColor(f.t):'#8a8f98');
+    const bob=Math.sin(t/420+k)*1.6, sx=sx0, sy=sy0+bob; const ally=s.C[f.t].st==='ally', hos=E.enemy(f.t); const col=hos?'#e0433a':ally?'#2f7fe0':(U.tagColor?U.tagColor(f.t):'#8a8f98');
+    if(hos){ c.globalAlpha=0.35+0.25*Math.sin(t/260); c.strokeStyle='#ff5a46'; c.lineWidth=2; c.beginPath(); c.arc(sx,sy,19,0,7); c.stroke(); c.globalAlpha=1; }
     // ردّ موج پشت کشتی
     if(f.to!=null){ const dx=Math.cos(ang), dy=Math.sin(ang); for(let w=1;w<=4;w++){ const ph=((t/300)+w*0.25)%1; c.globalAlpha=0.45*(1-ph); c.strokeStyle='#cfe8ff'; c.lineWidth=1.2;
       c.beginPath(); const bx=sx-dx*(10+ph*18), by=sy-dy*(10+ph*18); c.moveTo(bx-dy*(3+ph*6),by+dx*(3+ph*6)); c.lineTo(sx-dx*8,sy-dy*8); c.lineTo(bx+dy*(3+ph*6),by-dx*(3+ph*6)); c.stroke(); } c.globalAlpha=1; }
     c.fillStyle='rgba(8,22,38,.9)'; c.beginPath(); c.arc(sx,sy,14,0,7); c.fill(); c.lineWidth=2; c.strokeStyle=col; c.stroke();
     if(U.drawIcon){ c.save(); c.translate(sx,sy); c.scale(0.9,0.9); U.drawIcon(c,'nv',0,0,col,false); c.restore(); }
     const known=!E.seaCnt||E.seaCnt(f.z)||ally; c.fillStyle=col; c.beginPath(); c.arc(sx+12,sy+10,7,0,7); c.fill(); c.font='700 9.5px Vazirmatn, Tahoma'; c.fillStyle='#fff'; c.fillText(known?fa(f.sz):'؟',sx+12,sy+10.5);
-    U.extraTaps.push({x:sx,y:sy,msg:f.n+' · '+E.name(f.t)+(known?' · '+fa(f.sz)+' ناوگروه':'')+' · '+SEA.n[f.z]}); });
+    U.extraTaps.push({x:sx,y:sy,msg:f.n+' · '+E.name(f.t)+(known?' · '+fa(f.sz)+' ناوگروه':'')+' · '+SEA.n[f.z], fn: hos? ()=>U.openFleet(k) : null}); });
   c.restore(); });
 })();

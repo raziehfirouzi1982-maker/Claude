@@ -227,7 +227,7 @@ E.recalc = function(){
   const ctrlF = oilW? oilC/oilW : 1;
   const sancF = Math.min(1,(E.jdate()[0]<1390?[1,0.9,0.8,0.7]:[1,0.8,0.55,0.45])[S.sanc]+(S.sanc?mod('sancRelief'):0)); // پیش از ۱۳۹۰ تحریم‌ها فروش نفت را کمتر می‌بستند
   const block = blockadeLevel();
-  const exp = ec.oilCap*S.oilPerm*(1+mod('oilCap')+(S.oilExp||0))*sancF*ctrlF*(1-block)*(1-S.oilShock)*(S.hzFull&&E.hormuzClosed&&E.hormuzClosed()?0.3:1);
+  const exp = ec.oilCap*S.oilPerm*(1+mod('oilCap')+(S.oilExp||0))*sancF*ctrlF*(1-block)*(1-S.oilShock)*(S.hzFull&&E.hormuzClosed&&E.hormuzClosed()?0.55:1);
   const oilInc = exp*px*ec.oilGov*(1+mod('oil')+refs*0.06);
   // مالیات
   let taxBase=0, taxAll=0;
@@ -802,7 +802,7 @@ function worldWar(){ // جنگ تصادفی میان دو همسایه
   const popOf=t=>S.R.reduce((a,x)=>a+(x.o===t?x.pop:0),0);
   const tags=Object.keys(S.C).filter(t=>S.C[t].pow>=5 && S.C[t].gdp>15 && popOf(t)>3 && t!=='ISIS' && t!=='REB' && S.C[t].st!=='war' && S.C[t].st!=='ally');
   // فقط میان رقیبان واقعی (فهرست D.RIVALS)، نه دو همسایهٔ آرام
-  const pairs=(D.RIVALS||[]).filter(([a,b])=>tags.includes(a)&&tags.includes(b)&&a!==S.me&&b!==S.me);
+  const pairs=(D.RIVALS||[]).filter(([a,b])=>tags.includes(a)&&tags.includes(b)&&a!==S.me&&b!==S.me&&(!E.rivalOk||E.rivalOk(a,b)));
   for(let tries=0;tries<10;tries++){ if(!pairs.length) return; const pr=pairs[Math.floor(rnd()*pairs.length)]; const [a,b]=rnd()<0.5?pr:[pr[1],pr[0]];
     startAIWar(a,b,60+Math.floor(rnd()*300)); log('جنگ میان '+E.name(a)+' و '+E.name(b)+' درگرفت','int');
     E.onAlert&&E.onAlert('جنگ در جهان', E.name(a)+' و '+E.name(b)+' وارد جنگ شدند.'); return; }
