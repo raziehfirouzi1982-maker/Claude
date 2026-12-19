@@ -227,7 +227,7 @@ E.recalc = function(){
   const ctrlF = oilW? oilC/oilW : 1;
   const sancF = Math.min(1,[1,0.8,0.55,0.45][S.sanc]+(S.sanc?mod('sancRelief'):0));
   const block = blockadeLevel();
-  const exp = ec.oilCap*S.oilPerm*(1+mod('oilCap')+(S.oilExp||0))*sancF*ctrlF*(1-block)*(1-S.oilShock);
+  const exp = ec.oilCap*S.oilPerm*(1+mod('oilCap')+(S.oilExp||0))*sancF*ctrlF*(1-block)*(1-S.oilShock)*(S.hzFull&&E.hormuzClosed&&E.hormuzClosed()?0.3:1);
   const oilInc = exp*px*ec.oilGov*(1+mod('oil')+refs*0.06);
   // مالیات
   let taxBase=0, taxAll=0;
@@ -331,11 +331,11 @@ E.canBuild = function(i,k){
   if(S.cash < B.cost && S.cash < 0) return 'خزانه خالی است';
   return null; };
 E.build = function(i,k){ const err=E.canBuild(i,k); if(err) return err;
-  const B=D.B[k]; S.cash -= B.cost; S.R[i].q.push({k, t:Math.round(B.t/(1+mod('build')))}); return null; };
+  const B=D.B[k]; S.cash -= B.cost; const tt=Math.round(B.t/(1+mod('build'))); S.R[i].q.push({k, t:tt, t0:tt}); return null; };
 E.infraCost = i=>D.INFRA.cost*(1+S.R[i].inf*0.6)*(1-mod('infra'));
 E.buildInfra = function(i){ const x=S.R[i]; if(x.c!==S.me) return 'فقط در استان‌های خودت';
   if(x.inf + x.q.filter(q=>q.k==='inf').length >= D.INFRA.max) return 'راه این استان در بالاترین سطح است';
-  const c=E.infraCost(i); S.cash-=c; x.q.push({k:'inf', t:Math.round(D.INFRA.t/(1+mod('build')))}); return null; };
+  const c=E.infraCost(i); S.cash-=c; const tt=Math.round(D.INFRA.t/(1+mod('build'))); x.q.push({k:'inf', t:tt, t0:tt}); return null; };
 E.demolish = function(i,k){ const x=S.R[i]; const arr=D.B[k].k==='mil'?x.mb:x.eb; const j=arr.indexOf(k); if(j<0) return;
   if(k==='air'){ const cap=(arr.filter(b=>b==='air').length-1)*3; const sqs=S.U.filter(u=>u.o===S.me&&u.k==='sq'&&u.home===i); if(sqs.length>cap) return 'اول اسکادران‌ها را جابه‌جا کن'; }
   if(k==='nav'){ const cap=(arr.filter(b=>b==='nav').length-1)*2; const nvs=S.U.filter(u=>u.o===S.me&&u.k==='nv'&&u.home===i); if(nvs.length>cap) return 'اول ناوگروه‌ها را جابه‌جا کن'; }

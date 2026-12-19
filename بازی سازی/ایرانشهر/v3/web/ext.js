@@ -191,17 +191,17 @@ E.canStart = function(id){ const T=E.TECH[id]; if(!T) return 'نامعتبر'; i
   if(S.rs.some(r=>r.id===id)) return 'در حال پژوهش';
   if(T.q){ const ok=T.any? T.q.some(q=>S.techs[q]) : T.q.every(q=>S.techs[q]); if(!ok) return 'پیش‌نیاز: '+T.q.map(q=>E.TECH[q]?E.TECH[q].n:q).join(T.any?' یا ':' و '); }
   if(T.g && D.TECH.some(o=>o.g===T.g && (S.techs[o.id]||S.rs.some(r=>r.id===o.id)))) return 'یک گزینه از این گروه انتخاب شده';
-  if(T.y && E.jdate()[0]<T.y) return 'از سال '+E.fy(T.y)+' به بعد';
+  { const lk=E.techLock&&E.techLock(T); if(lk) return lk; }
   if(T.t==='nuc' && S.nucFreeze>S.day && id!=='n6' && id!=='n2' && id!=='n4') return 'تفاهم‌نامه غنی‌سازی را متوقف کرده';
   if(S.rs.length>=E.rSlots()) return 'همهٔ '+fa(E.rSlots())+' جایگاه پژوهش پر است';
   return null; };
-E.startRes = function(id){ const e=E.canStart(id); if(e) return e; S.rs.push({id}); return null; };
+E.startRes = function(id){ const e=E.canStart(id); if(e) return e; S.rs.push({id, fl:E.techFloor?E.techFloor(id):0}); return null; };
 E.stopRes = function(id){ S.rs=S.rs.filter(r=>r.id!==id); return null; };
 /* هرچه سال بازی از زمان پیدایش یک فناوری بگذرد، دسترسی به آن آسان‌تر و ارزان‌تر می‌شود */
-E.techYear = T=> T.y || (1345 + (T.r||0)*6);
+E.techYear = T=> (D.TYEAR&&D.TYEAR[T.id]) || T.y || (1350 + (T.r||0)*5);
 E.techDisc = id=>{ const T=E.TECH[id]; const yrs=E.jdate()[0]-E.techYear(T); return Math.max(0.45, Math.min(1, 1-0.025*Math.max(0,yrs))); };
 E.tcost = id=>Math.round(E.TECH[id].c*E.techDisc(id));
-E.resDays = id=>{ const T=E.TECH[id]; const left=E.tcost(id)-(S.rprog[id]||0); return Math.ceil(left/Math.max(0.05,resRate())); };
+E.resDays = id=>{ const T=E.TECH[id]; const left=E.tcost(id)-(S.rprog[id]||0); const r=S.rs.find(x=>x.id===id); const cap=r&&r.fl? E.tcost(id)/r.fl : 1e9; return Math.ceil(left/Math.max(1e-4,Math.min(cap,Math.max(0.05,resRate())))); };
 function resRate(){ return (S.stat.rpd||0.3)*1.6; }
 function finishTech(id){ const T=E.TECH[id]; S.techs[id]=1; delete S.rprog[id]; S.rs=S.rs.filter(r=>r.id!==id);
   if(T.fx) _.relSpec(groupFx(T.fx)); if(T.us) S.usT=clamp(S.usT+T.us,0,100); if(T.sanc) S.sanc=clamp(S.sanc+T.sanc,0,3);
@@ -389,7 +389,7 @@ E.fxExt = function(k,a){
 E.hooks.day.push(()=>{ S=E.S();
   // پژوهش
   S.rp=Math.max(0,S.rp-(S.stat.rpd||0));
-  const rate=resRate(); S.rs.slice().forEach(r=>{ const bonus=Math.min(S.rp, rate*0.6); S.rp-=bonus; S.rprog[r.id]=(S.rprog[r.id]||0)+rate+bonus; if(S.rprog[r.id]>=E.tcost(r.id)) finishTech(r.id); });
+  const rate=resRate(); S.rs.slice().forEach(r=>{ const cap=r.fl? E.tcost(r.id)/r.fl : 1e9; const bonus=cap>rate? Math.min(S.rp, rate*0.6, cap-rate) : 0; S.rp-=bonus; S.rprog[r.id]=(S.rprog[r.id]||0)+Math.min(cap,rate)+bonus; if(S.rprog[r.id]>=E.tcost(r.id)) finishTech(r.id); });
   // سیاست
   if(S.pol.cur){ S.pol.cur.p++; if(S.pol.cur.p>=E.POL[S.pol.cur.id].d) finishPol(S.pol.cur.id); }
   // تولید ادوات

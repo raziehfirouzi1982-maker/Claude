@@ -228,7 +228,7 @@ cv.addEventListener('pointerup',endP); cv.addEventListener('pointercancel',e=>{ 
 cv.addEventListener('wheel',e=>{ e.preventDefault(); const m=toW(e.offsetX,e.offsetY); cam.z*=Math.exp(-e.deltaY*0.0015); clampCam(); cam.x=m[0]-(e.offsetX-VW/2)/cam.z; cam.y=m[1]-(e.offsetY-VH/2)/cam.z; clampCam(); dirty=true; },{passive:false});
 function regionAt(sx,sy){ const [wx,wy]=toW(sx,sy); for(let i=0;i<NR;i++){ const b=REG[i].bb; if(wx<b[0]||wx>b[2]||wy<b[1]||wy>b[3]) continue; if(ctx.isPointInPath(RP[i],wx,wy)) return i; } return -1; }
 function tap(sx,sy){
-  for(const t of (UI.extraTaps||[])){ if(Math.hypot(sx-t.x,sy-t.y)<15){ toast(t.msg); return; } }
+  for(const t of (UI.extraTaps||[])){ if(Math.hypot(sx-t.x,sy-t.y)<16){ if(t.fn) t.fn(); else toast(t.msg); return; } }
   // ابتدا ژتون یگان
   for(const t of (UI.mvTokens||[])){ if(sx>=t.x0-6&&sx<=t.x0+t.w+6&&sy>=t.y0-6&&sy<=t.y0+t.h+6){ selectStack(t.s); return; } }
   for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.cluster){ const [wx,wy]=toW(t.cluster.x,t.cluster.y); cam.x=wx; cam.y=wy; cam.z=Math.max(CLZ+0.4,cam.z*1.9); clampCam(); dirty=true; return; } if(t.s.o==='IRN'){ selectStack(t.s); return; } } }

@@ -31,8 +31,9 @@ const BASES=[['اینجرلیک','TUR',35.43,37.0,1334,9999],['ناوگان پن
  ['ثمریت','OMN',54.02,17.67,1359,9999],['کمپ لمونیه','DJI',43.15,11.55,1381,9999],['بگرام','AFG',69.27,34.95,1380.6,1400.4],['قندهار','AFG',65.85,31.5,1380.7,1393],
  ['عین‌الاسد','IRQ',42.44,33.79,1382.1,1390.8],['بلد','IRQ',44.36,33.94,1382.1,1390.8],['عین‌الاسد','IRQ',42.44,33.79,1393.5,9999],['حریر','IRQ',44.36,36.53,1393.5,9999],
  ['التنف','SYR',38.62,33.5,1395,9999],['موفق السلطی','JOR',36.78,32.36,1392,9999],['ماناس','KGZ',74.48,43.06,1380.7,1393.3],['خان‌آباد','UZB',65.92,38.83,1380.7,1384.6]]
- .map(b=>({n:b[0],t:b[1],r:near(b[1],b[2],b[3]),a:b[4],z:b[5]}));
-E.usBases=function(){ st(); const y=jy(); return BASES.filter(b=>b.r>=0 && y>=b.a && y<b.z && S.R[b.r].c!==S.me).map(b=>Object.assign({lv:Math.min(3,1+Math.floor((y-b.a)/6))},b)); };
+ .map((b,id)=>({id,n:b[0],t:b[1],lon:b[2],lat:b[3],r:near(b[1],b[2],b[3]),a:b[4],z:b[5]}));
+E.BASES=BASES;
+E.usBases=function(){ st(); const y=jy(); return BASES.filter(b=>b.r>=0 && y>=b.a && y<b.z && S.R[b.r].c!==S.me).map(b=>Object.assign({lv:Math.min(3,1+Math.floor((y-b.a)/6)), off:!!(S.baseOff&&S.baseOff[b.id]>S.day)},b)); };
 
 /* ───── ۳. اشغال عراق و افغانستان ───── */
 function occupy(tag, quick){ if(!S.C[tag]) return; if(S.C[tag].st==='war' && E.enemy(tag)) return; if(S.R.filter(x=>x.o===tag&&x.c===S.me).length>S.R.filter(x=>x.o===tag).length/2) return;
@@ -167,10 +168,11 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
     if(hz){ const p=L[2]; if(p){ const [x,y]=U.toS(p[0],p[1]); c.fillStyle='rgba(200,40,40,.92)'; c.beginPath(); c.arc(x,y,11,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=2.4; c.beginPath(); c.moveTo(x-5,y-5); c.lineTo(x+5,y+5); c.moveTo(x+5,y-5); c.lineTo(x-5,y+5); c.stroke();
       c.font='700 11px Vazirmatn, Tahoma'; c.textAlign='center'; c.fillStyle='#ffd2cc'; c.fillText('هرمز بسته است',x,y+24); U.extraTaps.push({x,y,msg:'تنگهٔ هرمز بسته است و مسیرهای تجارت دریایی از خلیج فارس مختل شده‌اند.'}); } }
     c.restore(); }
-  if(mode===3 && E.usBases){ E.usBases().forEach(b=>{ const r=REG[b.r]; const [x,y]=U.toS(r.lx+10,r.ly-12); const R=7+b.lv*2.2*Math.min(1.4,Math.max(.8,z/2));
-    c.save(); c.fillStyle='#16335c'; c.strokeStyle='#e9eef7'; c.lineWidth=1.6; c.beginPath(); c.arc(x,y,R,0,7); c.fill(); c.stroke();
+  if(mode===3 && E.usBases){ E.usBases().forEach(b=>{ const p=E.proj? E.proj(b.lon,b.lat) : [REG[b.r].lx,REG[b.r].ly]; const [x,y]=U.toS(p[0],p[1]); const R=(5+b.lv*1.6)*Math.min(1.5,Math.max(.75,z/2));
+    if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30) return;
+    c.save(); if(b.off) c.globalAlpha=0.55; c.fillStyle=b.off?'#4a4f57':'#16335c'; c.strokeStyle=b.off?'#ff8a6a':'#e9eef7'; c.lineWidth=1.6; c.beginPath(); c.arc(x,y,R,0,7); c.fill(); c.stroke();
     c.fillStyle='#fff'; c.beginPath(); for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?R*0.38:R*0.8; c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } c.closePath(); c.fill(); c.restore();
-    U.extraTaps.push({x,y,msg:'پایگاه آمریکایی «'+b.n+'» در '+E.name(b.t)+' · سطح '+fa(b.lv)}); }); }
+    U.extraTaps.push({x,y,msg:'پایگاه آمریکایی «'+b.n+'» در '+E.name(b.t)+' · سطح '+fa(b.lv), fn:()=>U.openBase&&U.openBase(b.id)}); }); }
 });
 // دکمه‌ها
 U.acts.manv=()=>E.maneuver();

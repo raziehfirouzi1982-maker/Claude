@@ -133,14 +133,14 @@ U.acts.rt=p=>{ tree=p[1]; };
 U.acts.rstop=p=>E.stopRes(p[1]);
 U.sheets.res=function(){ const s=S(); const n=E.rSlots(); let h='<div class="card"><div class="row"><b>جایگاه‌های پژوهش</b><span>'+fa(s.rs.length)+' از '+fa(n)+' (حداکثر ۵)</span></div>';
   for(let k=0;k<n;k++){ const r=s.rs[k]; if(!r){ h+='<div class="rslot empty">جایگاه خالی؛ از درخت‌ها انتخاب کن</div>'; continue; } const T0=E.TECH[r.id]; const pr=(s.rprog[r.id]||0)/E.tcost(r.id)*100;
-    h+='<div class="rslot"><div class="row"><b><img class="ic" src="'+D.techIcon(T0)+'" alt=""> '+T0.n+'</b><span>'+fa(E.resDays(r.id))+' روز</span></div>'+bar(pr,'#3fb7a3')+btn('rstop:'+r.id,'توقف','sm ghost')+'</div>'; }
+    h+='<div class="rslot"><div class="row"><b><img class="ic" src="'+D.techIcon(T0)+'" alt=""> '+T0.n+'</b><span>'+(E.resLabel?E.resLabel(r.id):fa(E.resDays(r.id))+' روز')+'</span></div>'+bar(pr,'#3fb7a3')+btn('rstop:'+r.id,'توقف','sm ghost')+'</div>'; }
   h+='<p class="mut">سرعت: '+fa(s.stat.rpd*1.6,2)+' در روز برای هر جایگاه. دانشگاه، پژوهش‌های علمی و جاسوسی فناوری سریع‌ترش می‌کنند. ذخیرهٔ امتیاز: '+fa(s.rp)+'.</p></div>';
   h+='<div class="seg scroll">'+D.TREES.map(t=>'<button class="'+(tree===t.id?'on':'')+'" data-act="rt:'+t.id+'" style="'+(tree===t.id?'background:'+t.c+';border-color:'+t.c:'')+'"><img class="ic" src="'+t.ic+'" alt="">'+t.n+'</button>').join('')+'</div>';
   const list=D.TECH.filter(t=>t.t===tree).sort((a,b)=>(a.r||0)-(b.r||0)); let lastR=-1;
   list.forEach(t=>{ if((t.r||0)!==lastR){ lastR=t.r||0; h+='<div class="tier">ردهٔ '+fa(lastR+1)+'</div>'; }
     const done=s.techs[t.id], act=s.rs.some(r=>r.id===t.id), err=done||act?null:E.canStart(t.id);
-    const days=Math.ceil(E.tcost(t.id)/Math.max(0.05,s.stat.rpd*1.6)); const dsc=Math.round((1-E.techDisc(t.id))*100);
-    h+='<div class="card tech '+(done?'done':act?'act':err?'lock':'')+'"><img class="tic" src="'+D.techIcon(t)+'" alt=""><div class="row"><b>'+t.n+'</b><span>'+(done?'✓ انجام شد':act?'در جریان':'≈'+fa(days)+' روز'+(dsc>0?' <em class="dsc">'+fa(dsc)+'٪ آسان‌تر</em>':''))+'</span></div><div class="mut">'+t.d+'</div>'+
+    const days=Math.max(Math.ceil(E.tcost(t.id)/Math.max(0.05,s.stat.rpd*1.6)), E.techFloor?E.techFloor(t.id):0); const dsc=Math.round((1-E.techDisc(t.id))*100);
+    h+='<div class="card tech '+(done?'done':act?'act':err?'lock':'')+'"><img class="tic" src="'+D.techIcon(t)+'" alt=""><div class="row"><b>'+t.n+'</b><span>'+(done?'✓ انجام شد':act?'در جریان':'≈'+(days>500?fa(Math.round(days/365))+' سال':fa(days)+' روز')+(dsc>0?' <em class="dsc">'+fa(dsc)+'٪ آسان‌تر</em>':''))+'</span></div><div class="mut">'+t.d+'</div>'+
       (done||act?'':btn('res:'+t.id, err||'شروع پژوهش', err?'ghost':'', !!err))+'</div>'; });
   return ['پژوهش و فناوری', h]; };
 
