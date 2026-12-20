@@ -344,3 +344,60 @@ E.hooks.month.push(()=>{ st(); if(!S.C.USA) return;
   const m=h.f(); if(m){ log(m,'int'); alert(h.n+' دشمن', m); }
 });
 })();
+
+/* ───── ۱۰. اقتصاد زندهٔ کشورهای دیگر و رویدادهای تصادفی آن‌ها (۱.۲) ─────
+   هر کشور خزانه و بودجهٔ محدود دارد و آن را میان توسعهٔ اقتصاد، ارتش و لجستیک تقسیم می‌کند.
+   اقتصاد با سرمایه‌گذاری و ثبات رشد می‌کند؛ ارتش فقط تا جایی که خزانه اجازه دهد بازسازی و بزرگ می‌شود.
+   زمین از دست‌رفته، درآمد را هم کم می‌کند. کشورها گرفتار زلزله، رکود، کودتا، اعتراض و رونق هم می‌شوند. */
+(function(){
+const E=window.ENG, D=window.GD, _=E._; const clamp=_.clamp, rnd=()=>_.rnd();
+let S=null; const st=()=>(S=E.S()); const log=(t,c)=>_.log(t,c||'int'); const alert=(a,b)=>E.onAlert&&E.onAlert(a,b);
+const live=t=>t!==S.me && t!=='REB' && t!=='ISIS' && S.C[t] && !S.C[t].dead;
+function init(){ const n={}; S.R.forEach(x=>{ n[x.c]=(n[x.c]||0)+1; });
+  for(const t in S.C){ const c=S.C[t]; if(c.tr!=null) continue; c.tr=c.gdp*0.04; c.gdp0=c.gdp0||c.gdp; c.pb=c.pow0; c.lg=clamp(Math.round(Math.log10(c.gdp+1)),1,5); c.nR=n[t]||0; c.gr=0.02; } }
+E.ctyEco=t=>{ st(); const c=S.C[t]; if(!c||c.tr==null) return null; return {gdp:c.gdp, tr:c.tr, gr:c.gr, lg:c.lg, sh:shares(c)}; };
+function shares(c){ if(c.st==='war'||c.war) return {e:0.25,m:0.55,l:0.2}; if((c.stab||60)<40) return {e:0.3,m:0.4,l:0.3}; return c.bloc==='W'? {e:0.5,m:0.3,l:0.2} : {e:0.45,m:0.35,l:0.2}; }
+const EV=[
+ {w:3, n:'زلزله', f:c=>{ c.gdp*=0.97; c.tr-=c.gdp*0.01; c.stab-=3; }, m:t=>'زلزلهٔ ویرانگر در '+E.name(t)},
+ {w:3, n:'سیل', f:c=>{ c.gdp*=0.985; c.tr-=c.gdp*0.006; c.stab-=2; }, m:t=>'سیل گسترده در '+E.name(t)},
+ {w:4, n:'رکود', f:c=>{ c.gdp*=0.96; c.stab-=4; c.gr-=0.01; }, m:t=>'رکود اقتصادی در '+E.name(t)},
+ {w:3, n:'رونق', f:c=>{ c.gdp*=1.03; c.tr+=c.gdp*0.02; c.gr+=0.008; }, m:t=>'رونق اقتصادی در '+E.name(t)},
+ {w:2, n:'کشف منابع', f:c=>{ c.gdp*=1.05; c.tr+=c.gdp*0.03; }, m:t=>'کشف ذخایر بزرگ نفت و گاز در '+E.name(t)},
+ {w:3, n:'اعتراض', f:c=>{ c.stab-=10; c.gdp*=0.99; }, m:t=>'اعتراض‌های گسترده در '+E.name(t)},
+ {w:1, n:'کودتا', f:c=>{ c.stab=Math.min(c.stab,40)-10; c.pow*=0.85; c.pow0*=0.95; c.rel=Math.round(c.rel*0.5); c.tr*=0.8; }, m:t=>'کودتای نظامی در '+E.name(t), big:1},
+ {w:2, n:'همه‌گیری', f:c=>{ c.gdp*=0.97; c.stab-=3; }, m:t=>'همه‌گیری بیماری در '+E.name(t)},
+ {w:3, n:'اصلاحات', f:c=>{ c.stab+=5; c.gr+=0.005; }, m:t=>'اصلاحات اقتصادی در '+E.name(t)},
+ {w:2, n:'انتخابات', f:c=>{ c.rel=clamp(c.rel+Math.round((rnd()-0.5)*24),-100,100); c.stab+=2; }, m:t=>'دولت تازه در '+E.name(t)+' روی کار آمد'}
+];
+const EVW=EV.reduce((a,e)=>a+e.w,0);
+function notable(t){ const c=S.C[t]; if(c.st==='war'||c.st==='ally'||c.st==='aligned'||c.gdp>1500) return true;
+  return S.R.some((x,i)=>x.c===t && E.REG[i].nb.some(j=>S.R[j].c===S.me)); }
+function month(){ st(); if(!S||!S.C) return; init();
+  const n={}; S.R.forEach(x=>{ n[x.c]=(n[x.c]||0)+1; });
+  for(const t in S.C){ if(!live(t)) continue; const c=S.C[t]; const nr=n[t]||0;
+    if(!nr){ c.nR=0; continue; }
+    if(c.nR && nr!==c.nR){ c.gdp*=Math.max(0.2,nr/c.nR); c.tr*=Math.max(0.2,nr/c.nR); } c.nR=nr; // زمین کمتر، درآمد کمتر
+    const sh=shares(c), rev=c.gdp*0.22/12, stab=clamp(c.stab||60,0,100);
+    // خزانه: پس‌انداز سهم توسعه منهای هزینهٔ جنگ و بازسازی
+    let cost=0; if(c.st==='war'||c.war) cost+=c.gdp*0.004; if(c.pow<c.pow0) cost+=(c.pow0-c.pow)/Math.max(1,c.pow0)*rev*0.6;
+    c.tr+=rev*0.1-cost; const broke=c.tr<0;
+    if(c.tr>c.gdp*0.15){ const ex=c.tr-c.gdp*0.15; c.tr-=ex; c.gdp+=ex*0.25; } // مازاد خزانه به سرمایه‌گذاری می‌رود
+    // رشد اقتصاد
+    const tg=0.012+0.03*sh.e*(stab/80)-(c.st==='war'||c.war?0.03:0)-(broke?0.02:0); c.gr+=(tg-c.gr)*0.15;
+    c.gdp=Math.min(Math.max(1,c.gdp0||c.gdp)*6, c.gdp*(1+c.gr/12));
+    // ارتش: فقط با پول بزرگ می‌شود؛ ورشکسته نمی‌تواند ارتشش را نگه دارد
+    c.pb=c.pb||c.pow0||1; if(!isFinite(c.pow0)) c.pow0=c.pb; if(!isFinite(c.gr)) c.gr=0.01; const tgt=Math.min(100, c.pb*Math.sqrt(Math.max(0.1,c.gdp)/Math.max(0.1,c.gdp0||c.gdp||1))*(0.75+sh.m*0.8));
+    if(broke){ c.pow0=Math.max(1,c.pow0*0.985); c.stab=clamp(stab-1,0,100); }
+    else c.pow0+= (tgt-c.pow0)*0.03;
+    // لجستیک
+    if(!broke) c.lg=Math.min(5, c.lg+sh.l*0.015); else c.lg=Math.max(1,c.lg-0.01);
+    c.stab=clamp(stab+(stab<60?0.4:-0.1),0,100);
+    // رویداد تصادفی
+    if(rnd()<0.012){ let r=rnd()*EVW, e=EV[0]; for(const v of EV){ r-=v.w; if(r<=0){ e=v; break; } }
+      e.f(c); c.stab=clamp(c.stab,0,100); c.gdp=Math.max((c.gdp0||1)*0.2,c.gdp);
+      if(notable(t)){ log(e.m(t),'int'); if(e.big && S.R.some((x,i)=>x.c===t && E.REG[i].nb.some(j=>S.R[j].c===S.me))) alert('رویداد جهانی', e.m(t)); } }
+  } }
+E.hooks.month.push(month);
+E.hooks.newGame.push(s=>{ S=s; init(); });
+E.hooks.load.push(s=>{ S=s; init(); });
+})();
