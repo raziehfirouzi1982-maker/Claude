@@ -300,3 +300,47 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
 (function(){ const D=window.GD; if(!D.SEA||!D.SEA.port) return;
   const add={879:[29,25], 426:[8], 16:[11], 303:[13], 17:[11], 130:[15], 1:[40], 503:[41]};
   for(const i in add) if(!(D.SEA.port[i]||[]).length) D.SEA.port[i]=add[i]; })();
+
+/* ───── ۹. دشمنی همیشگی آمریکا و اسرائیل (۱.۲) ─────
+   آمریکا و اسرائیل در همهٔ دوره‌ها دنبال ضربه زدن به ایران‌اند؛ مگر حکومتی وابسته به آمریکا روی کار بیاید.
+   در آن صورت دشمنی می‌خوابد، ولی ایران استقلالش را می‌بازد: سهم نفت به آمریکا می‌رود، جنگ با متحدان آمریکا،
+   برنامهٔ هسته‌ای و پایگاه موشکی بسته می‌شود و حامیان نظام آب می‌روند. */
+(function(){
+const E=window.ENG, D=window.GD, _=E._, REG=E.REG; const clamp=_.clamp, rnd=()=>_.rnd();
+let S=null; const st=()=>(S=E.S()); const log=(t,c)=>_.log(t,c||'int'); const alert=(a,b)=>E.onAlert&&E.onAlert(a,b);
+const US_FRIENDS=['ISR','SAU','ARE','KWT','QAT','BHR','JOR','GBR','FRA','DEU','TUR','EGY'];
+E.isClient=()=>{ st(); return !!(S.regime && ['sec','cmon'].includes(S.regime) && S.C.USA && !S.C.USA.dead && S.C.USA.rel>=40); };
+const decW0=E.declareWar; E.declareWar=function(a,b,cb){ st(); if(a===S.me && E.isClient && E.isClient() && (b==='USA'||US_FRIENDS.includes(b))){ log('آمریکا اجازهٔ جنگ با '+E.name(b)+' را نداد','int'); alert('دولت وابسته','حکومت وابسته به آمریکا نمی‌تواند با آمریکا و متحدانش بجنگد.'); return; } return decW0(a,b,cb); };
+const canB0=E.canBuild; E.canBuild=function(i,k){ st(); if(k==='msl' && E.isClient()) return 'آمریکا ساخت پایگاه موشکی را ممنوع کرده است'; return canB0(i,k); };
+const canS0=E.canStart; E.canStart=function(id){ st(); const T=E.TECH[id]; if(T && T.t==='nuc' && E.isClient()) return 'آمریکا برنامهٔ هسته‌ای را متوقف کرده است'; return canS0(id); };
+const HOSTILE=[
+ {k:'sab', n:'خرابکاری', f(){ const c=[]; S.R.forEach((x,i)=>{ if(x.c===S.me && x.o===S.me) x.eb.concat(x.mb).forEach(b=>{ if(['milf','uni','msl','ad','ref'].includes(b)) c.push([i,b]); }); }); if(!c.length) return null;
+   const [i,b]=c[Math.floor(rnd()*c.length)], x=S.R[i]; const arr=D.B[b].k==='mil'?x.mb:x.eb; arr.splice(arr.indexOf(b),1); return 'انفجار مشکوک '+D.B[b].n+' '+REG[i].n+' را ویران کرد'; }},
+ {k:'ass', n:'ترور', f(){ const r=S.rs[Math.floor(rnd()*S.rs.length)]; if(!r) return null; S.rprog[r.id]=(S.rprog[r.id]||0)*0.7; S.satAdj-=0.5; return 'یک دانشمند ترور شد؛ پژوهش «'+E.TECH[r.id].n+'» عقب افتاد'; }},
+ {k:'cyb', n:'حملهٔ سایبری', f(){ for(const k in (S.leff||{})) S.leff[k]=Math.min(S.leff[k],0.35); S.cash-=Math.abs(S.stat&&S.stat.inc||0)*6; return 'حملهٔ سایبری زیرساخت صنعتی و بانکی را مختل کرد'; }},
+ {k:'unr', n:'تحریک ناآرامی', f(){ const c=S.R.map((x,i)=>i).filter(i=>S.R[i].c===S.me && S.R[i].o===S.me); if(!c.length) return null; const i=c[Math.floor(rnd()*c.length)]; S.R[i].un=clamp(S.R[i].un+20,0,100); return 'شبکه‌های وابسته به بیگانه در '+REG[i].n+' ناآرامی به راه انداختند'; }},
+ {k:'air', n:'حملهٔ هوایی', f(){ const t=rnd()<0.6?'ISR':'USA'; if(!S.C[t]||S.C[t].st==='war'||!S.R.some(x=>x.c===t)) return null; E.applyFx('airWar:'+t+':'+(15+Math.floor(rnd()*15))); return E.name(t)+' به تأسیسات ایران حملهٔ هوایی کرد'; }}
+];
+E.hooks.month.push(()=>{ st(); if(!S.C.USA) return;
+  const cl=E.isClient();
+  if(cl){ // بهای وابستگی
+    if(!S.clientSince){ S.clientSince=S.day; ['USA','ISR'].forEach(t=>{ const c=S.C[t]; if(c&&c.st==='war') E.endWar(t,'white',true); });
+      log('حکومت وابسته روی کار آمد؛ آمریکا دست از دشمنی کشید، اما استقلال ایران از دست رفت','int'); alert('دولت وابسته','آمریکا دیگر به ایران حمله نمی‌کند، اما بخشی از درآمد نفت را برمی‌دارد و ارتش و دیپلماسی ایران را محدود می‌کند.'); }
+    const take=Math.max(0,(S.stat&&S.stat.oilInc||0)*30*0.35); S.cash-=take; S.cTaken=(S.cTaken||0)+take;
+    S.supAdj-=0.6; S.pp=Math.max(0,S.pp-4); S.usT=Math.min(S.usT,30); _.relSpec({east:-2, shia:-2});
+    for(const t of ['USA','ISR']) if(S.C[t]) S.C[t].rel=Math.max(S.C[t].rel,20);
+    return; }
+  if(S.clientSince){ S.clientSince=0; log('ایران از وابستگی به آمریکا بیرون آمد؛ دشمنی آمریکا و اسرائیل دوباره آغاز شد','int'); }
+  // دشمنی پایدار
+  for(const t of ['USA','ISR']){ const c=S.C[t]; if(c && !c.dead) c.rel=Math.min(c.rel,-50); }
+  S.usT=Math.max(S.usT||0,58);
+  if(!S.R.some(x=>x.c==='ISR'||x.c==='USA')) return;
+  S.hostNext=S.hostNext||S.day+45+Math.floor(rnd()*60); if(S.day<S.hostNext) return;
+  S.hostNext=S.day+50+Math.floor(rnd()*70);
+  const w=HOSTILE.filter(h=>h.k!=='air' || (!(S.hzCalm>S.day) && (S.usT>=75 || rnd()<0.2)));
+  const h=w[Math.floor(rnd()*w.length)];
+  const def=Math.min(0.7,(E.mod('counter')||0)+((S.intel&&S.intel.lv)||0)*0.05);
+  if(rnd()<def){ log('ضداطلاعات ایران یک '+h.n+' دشمن را خنثی کرد','int'); return; }
+  const m=h.f(); if(m){ log(m,'int'); alert(h.n+' دشمن', m); }
+});
+})();

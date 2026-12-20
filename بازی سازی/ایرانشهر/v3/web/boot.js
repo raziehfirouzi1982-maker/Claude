@@ -5,12 +5,14 @@ const words=(s,cls,d0,st)=>s.split(' ').map((w,i)=>'<span class="'+cls+'" style=
 U.orient=function(o){ try{ if(window.IranBridge&&IranBridge.orient){ IranBridge.orient(o); return; } }catch(e){}
   try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock(o==='p'?'portrait':'landscape').catch(()=>{}); }catch(e){} };
 // موشن آغاز
-const intro=document.createElement('div'); intro.id='intro';
-intro.innerHTML='<div class="glow"></div><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="84"/><circle class="r2" cx="100" cy="100" r="72"/></svg>'+
-  '<div class="ttl"><h1>ایرانشهر</h1><i class="ln"></i><p>'+words('سرنوشت ایران در دستان توست','w',1350,110)+'</p></div><div class="skip">برای ورود لمس کن</div>';
-document.body.appendChild(intro); U.orient('p');
+// لایهٔ آغاز از اول در خود صفحه است تا پیش از بارگذاری اسکریپت‌ها هیچ فریمی از منو دیده نشود
+let intro=document.getElementById('intro'); if(!intro){ intro=document.createElement('div'); intro.id='intro';
+  intro.innerHTML='<div class="glow"></div><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="84"/><circle class="r2" cx="100" cy="100" r="72"/></svg><div class="ttl"><h1>ایرانشهر</h1><i class="ln"></i><p></p></div><div class="skip">برای ورود لمس کن</div>';
+  document.body.appendChild(intro); }
+intro.querySelector('p').innerHTML=words('سرنوشت ایران در دستان توست','w',1350,110); U.orient('p');
 // تا فونت و تصویر ورود آماده نشده، انیمیشن شروع نشود تا متن نپرد
-const sp=new Image(); sp.src='ic/splash.webp'; const ready=Promise.race([Promise.all([document.fonts?document.fonts.ready:0, sp.decode?sp.decode().catch(()=>0):0]), new Promise(r=>setTimeout(r,1500))]);
+const sp=new Image(); sp.src='ic/splash.webp'; sp.decode&&sp.decode().catch(()=>0); // تصویر منو در پس‌زمینه آماده می‌شود
+const ready=Promise.race([document.fonts?document.fonts.load('900 40px Vazirmatn','ایرانشهر').catch(()=>0):Promise.resolve(), new Promise(r=>setTimeout(r,700))]);
 ready.then(()=>{ intro.classList.add('go'); setTimeout(end, RM?1400:4600); setTimeout(()=>intro.classList.add('ready'), 900); });
 const stEl=document.getElementById('start'); if(stEl) stEl.classList.add('pre');
 let gone=false; const end=()=>{ if(gone) return; gone=true; intro.classList.add('out'); setTimeout(()=>{ intro.remove(); if(stEl){ stEl.scrollTop=0; stEl.classList.remove('pre'); stEl.classList.add('enter'); setTimeout(()=>stEl.classList.remove('enter'),1400); } },460); };

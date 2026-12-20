@@ -74,8 +74,9 @@ U.drawHooks.push(function(c){ const t=now(); const s=S(); if(!s) return; const Z
 
 /* ───────── چهره‌ها ───────── */
 function hash(s){ let h=0; for(const ch of s) h=(h*31+ch.charCodeAt(0))|0; return Math.abs(h); }
-function face(name, sz, ring){ sz=sz||46; const src=(D.FACEDATA&&D.FACEDATA[D.FACES[name]])||D.FACES[name];
-  if(src) return '<img class="face" loading="lazy" src="'+esc(src)+'" alt="'+esc(name)+'" style="width:'+sz+'px;height:'+sz+'px;object-position:50% 20%;'+(ring?'box-shadow:0 0 0 2px '+ring:'')+'">';
+function face(name, sz, ring){ sz=Math.round((sz||46)*1.3); /* چهره‌ها ۳۰٪ بزرگ‌تر */ const src=(D.FACEDATA&&D.FACEDATA[D.FACES[name]])||D.FACES[name];
+  if(src){ const e=esc(src); // چهرهٔ بی‌پس‌زمینه روی دایرهٔ خاکستری روشن؛ سر کمی از لبهٔ بالای دایره بیرون می‌زند
+    return '<span class="face fw" role="img" aria-label="'+esc(name)+'" style="width:'+sz+'px;height:'+sz+'px;'+(ring?'--ring:'+ring:'')+'"><i class="fc"><img loading="lazy" src="'+e+'" alt=""></i><img class="fh" loading="lazy" src="'+e+'" alt=""></span>'; }
   const h=hash(name)%360; const parts=name.replace(/^(سید|سرلشکر|سرتیپ|دریادار|امیر|سردار|شاه|سپهبد|ژنرال)\s+/,'').split(/\s+/); const ini=(parts[0]||'')[0]+'‌'+((parts[1]||'')[0]||'');
   return '<span class="face ph" style="width:'+sz+'px;height:'+sz+'px;background:linear-gradient(160deg,hsl('+h+',35%,38%),hsl('+((h+40)%360)+',40%,18%));'+(ring?'box-shadow:0 0 0 2px '+ring:'')+'">'+
     '<svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="7.5" fill="rgba(255,255,255,.22)"/><path d="M5 40c1-10 7-14 15-14s14 4 15 14z" fill="rgba(255,255,255,.18)"/></svg><b>'+esc(ini)+'</b></span>'; }
@@ -230,4 +231,4 @@ U.sheets.country=function(t){ const base=U.base.country(t); const s=S(), c=s.C[t
 /* ───────── برگه‌ها را تازه نگه دار ───────── */
 let lastDay=-1;
 setInterval(()=>{ const s=S(); if(!s) return; if(s.day!==lastDay){ lastDay=s.day; const k=U.sheetKey(); if(k==='res'||k==='int'||(k==='mil'&&milSeg!=='cmd')) U.renderSheet(); } }, 500);
-})();
+})(
