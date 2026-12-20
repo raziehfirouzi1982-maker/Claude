@@ -34,29 +34,85 @@ async function loadLayer(base, name){
   const ht=new T.DataTexture(HF,h.width,h.height,T.RGFormat,T.HalfFloatType); ht.magFilter=ht.minFilter=T.LinearFilter; ht.needsUpdate=true;
   return {meta, box:meta.box, w:h.width, h:h.height, F, LM, alb:texFromImg(a), ht};
 }
+function decode8(img, w, h){ const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(img,0,0,w,h); const d=g.getImageData(0,0,w,h).data, n=w*h, F=new Float32Array(n), LM=new Uint8Array(n);
+  for(let i=0;i<n;i++){ const r=d[i*4]/255; F[i]=r*r*8800; LM[i]=d[i*4+1]; } return {F,LM,c}; }
 function sampleLayer(l, x, y){ const b=l.box; const u=(x-b[0])/(b[2]-b[0])*l.w-0.5, v=(y-b[1])/(b[3]-b[1])*l.h-0.5;
   if(u<0||v<0||u>l.w-1.001||v>l.h-1.001) return null;
   const i=u|0, j=v|0, fx=u-i, fy=v-j, k=j*l.w+i, F=l.F;
   return F[k]*(1-fx)*(1-fy)+F[k+1]*fx*(1-fy)+F[k+l.w]*(1-fx)*fy+F[k+l.w+1]*fx*fy; }
 function edgeW(b,x,y,m){ return Math.max(0,Math.min(1,(x-b[0])/m,(b[2]-x)/m,(y-b[1])/m,(b[3]-y)/m)); }
+function samp8(l, x, y){ // لایهٔ ۸بیتی (ریشهٔ دوم) → متر
+  const b=l.box; const u=(x-b[0])/(b[2]-b[0])*l.w-0.5, v=(y-b[1])/(b[3]-b[1])*l.h-0.5;
+  if(u<0||v<0||u>l.w-1.001||v>l.h-1.001) return null; const i=u|0, j=v|0, fx=u-i, fy=v-j, k=j*l.w+i, F=l.F;
+  return F[k]*(1-fx)*(1-fy)+F[k+1]*fx*(1-fy)+F[k+l.w]*(1-fx)*fy+F[k+l.w+1]*fx*fy; }
 M3.heightAt = function(x,y){
-  let h=0, w=0; if(L.ir){ const v=sampleLayer(L.ir,x,y); if(v!==null){ w=edgeW(L.ir.box,x,y,3); h=v*w; } }
-  if(w<1 && L.me){ const v=sampleLayer(L.me,x,y); if(v!==null) h+=v*(1-w)*edgeW(L.me.box,x,y,6); }
+  let h = L.w0? (samp8(L.w0,x,y)||0) : 0;
+  if(WIN.ok){ const v=samp8(WIN,x,y); if(v!==null){ const w=edgeW(WIN.box,x,y,4); h=h*(1-w)+v*w; } }
+  if(WF.ok){ const v=samp8(WF,x,y); if(v!==null){ const w=edgeW(WF.box,x,y,3); h=h*(1-w)+v*w; } }
+  if(L.ir){ const v=sampleLayer(L.ir,x,y); if(v!==null){ const w=edgeW(L.ir.box,x,y,3); h=h*(1-w)+v*w; } }
   return h; };
-M3.isLand = function(x,y){ const l=(L.ir && edgeW(L.ir.box,x,y,0.5)>0)? L.ir : L.me; if(!l) return true; const b=l.box;
+M3.isLand = function(x,y){ let l=null;
+  if(L.ir && edgeW(L.ir.box,x,y,0.5)>0) l=L.ir; else if(WF.ok && edgeW(WF.box,x,y,0.5)>0) l=WF; else if(WIN.ok && edgeW(WIN.box,x,y,0.5)>0) l=WIN; else l=L.w0; if(!l) return true; const b=l.box;
   const i=Math.floor((x-b[0])/(b[2]-b[0])*l.w), j=Math.floor((y-b[1])/(b[3]-b[1])*l.h); if(i<0||j<0||i>=l.w||j>=l.h) return true; return l.LM[j*l.w+i]>127; };
 M3.slopeAt = function(x,y){ const e=0.15, a=M3.heightAt(x-e,y), b=M3.heightAt(x+e,y), c=M3.heightAt(x,y-e), d=M3.heightAt(x,y+e);
   return Math.hypot(b-a,d-c)/(2*e*8500); };
 
+/* ───── پنجره‌های کاشی: میانی (۴ پیکسل در واحد) و ریز (۸ پیکسل در واحد) ───── */
+const WN=3;
+function mkWin(dir, TU, AP, HP, nx, ny, maxFp){ return {dir, TU, AP, HP, nx, ny, maxFp, ok:false, box:[0,0,1,1], w:WN*TU*HP, h:WN*TU*HP, F:null, LM:null, tx:-99, ty:-99, busy:false, idx:new Set()}; }
+const WIN=mkWin('t', 256, 4, 2, 16, 8, 700), WF=mkWin('f', 128, 8, 4, 32, 16, 330);
+const TILE=new Map(); let BASE='';
+let PACK=null; const ATL=new Map();
+function atlas(name){ if(!ATL.has(name)){ ATL.set(name, loadImg(BASE+name+'.webp').catch(()=>null)); if(ATL.size>40) ATL.delete(ATL.keys().next().value); } return ATL.get(name); }
+// کاشی از اطلس ۴×۴: {img, sx, sy}
+function tileImg(k){ const [d,rest]=k.split('/'), ah=rest[0], key=rest.slice(1), e=PACK&&PACK[d]&&PACK[d][key];
+  if(!e) return Promise.resolve(null); const W_= d==='t'? WIN : WF; const sz = W_.TU*(ah==='a'? W_.AP : W_.HP);
+  return atlas(ah+e[0]).then(img=> img? {img, sx:e[1]*sz, sy:e[2]*sz, s:sz} : null); }
+async function buildWindow(W_,tx,ty,uA,uH,uB,uOn){
+  W_.busy=true; const ks=[], TU=W_.TU;
+  for(let j=0;j<WN;j++) for(let i=0;i<WN;i++){ const k=(tx+i)+'_'+(ty+j); ks.push([i,j,W_.idx.has(k)?k:null]); }
+  const imgs=await Promise.all(ks.map(([i,j,k])=>k? Promise.all([tileImg(W_.dir+'/a'+k),tileImg(W_.dir+'/h'+k)]) : null));
+  const ca=W_.ca, ga=ca.getContext('2d'), ch=W_.ch, gh=ch.getContext('2d',{willReadFrequently:true});
+  const x0=tx*TU, y0=ty*TU, S=WN*TU;
+  // زمینه از لایهٔ زیرین، بعد کاشی‌ها
+  const under = (W_===WF && WIN.ok && x0>=WIN.box[0] && y0>=WIN.box[1] && x0+S<=WIN.box[2] && y0+S<=WIN.box[3]) ? WIN : null;
+  if(under){ const k=under.ca.width/(under.box[2]-under.box[0]), kh=under.ch.width/(under.box[2]-under.box[0]);
+    ga.drawImage(under.ca,(x0-under.box[0])*k,(y0-under.box[1])*k,S*k,S*k,0,0,ca.width,ca.height);
+    gh.drawImage(under.ch,(x0-under.box[0])*kh,(y0-under.box[1])*kh,S*kh,S*kh,0,0,ch.width,ch.height); }
+  else { ga.drawImage(L.w0.img, x0, y0, S, S, 0, 0, ca.width, ca.height); gh.drawImage(L.w0.himg, x0, y0, S, S, 0, 0, ch.width, ch.height); }
+  ks.forEach(([i,j,k],n)=>{ const im=imgs[n]; if(!im||!im[0]||!im[1]) return; const A=im[0], Hh=im[1];
+    ga.drawImage(A.img, A.sx, A.sy, A.s, A.s, i*TU*W_.AP, j*TU*W_.AP, TU*W_.AP, TU*W_.AP); gh.drawImage(Hh.img, Hh.sx, Hh.sy, Hh.s, Hh.s, i*TU*W_.HP, j*TU*W_.HP, TU*W_.HP, TU*W_.HP); });
+  const d=gh.getImageData(0,0,ch.width,ch.height).data, n=ch.width*ch.height; const F=new Float32Array(n), LM=new Uint8Array(n);
+  for(let i=0;i<n;i++){ const r=d[i*4]/255; F[i]=r*r*8800; LM[i]=d[i*4+1]; }
+  W_.F=F; W_.LM=LM; W_.box=[x0,y0,x0+S,y0+S]; W_.tx=tx; W_.ty=ty; W_.ok=true;
+  W_.ta.needsUpdate=true; W_.th.needsUpdate=true;
+  mat.uniforms[uB].value.set(...W_.box); mat.uniforms[uOn].value=1;
+  W_.busy=false; dirty=true; ovDirty=true;
+}
+function updateWin(W_,fp,uA,uH,uB,uOn){
+  const w=fp[2]-fp[0], h=fp[3]-fp[1], TU=W_.TU;
+  if(w>W_.maxFp || h>W_.maxFp){ if(W_===WF && mat.uniforms[uOn].value){ mat.uniforms[uOn].value=0; W_.ok=false; W_.tx=-99; } return; }
+  const cx=(fp[0]+fp[2])/2, cy=(fp[1]+fp[3])/2;
+  const tx=Math.max(0,Math.min(W_.nx-WN,Math.round(cx/TU-WN/2))), ty=Math.max(0,Math.min(W_.ny-WN,Math.round(cy/TU-WN/2)));
+  if(W_.busy || (tx===W_.tx && ty===W_.ty && W_.ok)) return;
+  if(W_.ok){ const b=W_.box, m=TU*0.06; if(fp[0]>b[0]+m&&fp[1]>b[1]+m&&fp[2]<b[2]-m&&fp[3]<b[3]-m) return; }
+  if(W_===WF && WIN.busy) return;
+  buildWindow(W_,tx,ty,uA,uH,uB,uOn);
+}
+function updateWindow(fp){ updateWin(WIN,fp,'aWin','hWin','bWin','winOn'); updateWin(WF,fp,'aWf','hWf','bWf','wfOn'); }
 /* ───── شیدر زمین ───── */
 const VS = `
-uniform vec4 gridRect; uniform sampler2D hIr, hMe; uniform vec4 bIr, bMe; uniform float hs;
+uniform vec4 gridRect; uniform sampler2D hIr, hW, hWin, hWf; uniform vec4 bIr, bWin, bWf; uniform float hs, winOn, wfOn;
 varying vec2 vW; varying float vH; varying float vDist;
 float ew(vec4 b, vec2 p, float m){ vec4 d=vec4(p.x-b.x, b.z-p.x, p.y-b.y, b.w-p.y)/m; return clamp(min(min(d.x,d.y),min(d.z,d.w)),0.,1.); }
+float d8(float r){ return r*r*8800.; }
 float hgt(vec2 p){
-  float wi=ew(bIr,p,3.), wm=ew(bMe,p,6.);
-  float a=texture2D(hIr,(p-bIr.xy)/(bIr.zw-bIr.xy)).r, b=texture2D(hMe,(p-bMe.xy)/(bMe.zw-bMe.xy)).r;
-  return (a*wi + b*(1.-wi)*wm)*1000.; }
+  float wi=ew(bIr,p,3.), ww=ew(bWin,p,4.)*winOn;
+  float h=d8(texture2D(hW,p/vec2(4000.,1987.)).r)*step(0.,p.x)*step(p.x,4000.)*step(0.,p.y)*step(p.y,1987.);
+  h=mix(h, d8(texture2D(hWin,(p-bWin.xy)/(bWin.zw-bWin.xy)).r), ww);
+  h=mix(h, d8(texture2D(hWf,(p-bWf.xy)/(bWf.zw-bWf.xy)).r), ew(bWf,p,3.)*wfOn);
+  return mix(h, texture2D(hIr,(p-bIr.xy)/(bIr.zw-bIr.xy)).r*1000., wi); }
 void main(){
   vec2 p = gridRect.xy + position.xz*(gridRect.zw-gridRect.xy);
   float h = hgt(p);
@@ -66,23 +122,26 @@ void main(){
   gl_Position = projectionMatrix*mv;
 }`;
 const FS = `
-uniform sampler2D aIr, aMe, aW, hIr, hMe, ov; uniform vec4 bIr, bMe, ovRect; uniform float zoom, tilt, time, hs, ovOn;
+uniform sampler2D aIr, aW, aWin, aWf, hIr, hW, hWin, hWf, ov; uniform vec4 bIr, bWin, bWf, ovRect; uniform float winOn, wfOn; uniform float zoom, tilt, time, hs, ovOn;
 uniform vec3 fogC; uniform float fogN, fogF;
 varying vec2 vW; varying float vH; varying float vDist;
 float ew(vec4 b, vec2 p, float m){ vec4 d=vec4(p.x-b.x, b.z-p.x, p.y-b.y, b.w-p.y)/m; return clamp(min(min(d.x,d.y),min(d.z,d.w)),0.,1.); }
 float hash(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 float vn(vec2 p){ p=mod(p,4096.); vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
-vec2 land(vec2 p){ float wi=ew(bIr,p,3.), wm=ew(bMe,p,6.);
-  vec2 a=texture2D(hIr,(p-bIr.xy)/(bIr.zw-bIr.xy)).rg, b=texture2D(hMe,(p-bMe.xy)/(bMe.zw-bMe.xy)).rg;
-  return vec2((a.r*wi + b.r*(1.-wi)*wm)*1000., mix(mix(1., b.g, wm), a.g, wi)); }
+vec2 land(vec2 p){ float wi=ew(bIr,p,3.), ww=ew(bWin,p,4.)*winOn;
+  vec2 b=texture2D(hW,p/vec2(4000.,1987.)).rg*step(0.,p.x)*step(p.x,4000.)*step(0.,p.y)*step(p.y,1987.); vec2 c=texture2D(hWin,(p-bWin.xy)/(bWin.zw-bWin.xy)).rg; vec2 a=texture2D(hIr,(p-bIr.xy)/(bIr.zw-bIr.xy)).rg;
+  vec2 f=texture2D(hWf,(p-bWf.xy)/(bWf.zw-bWf.xy)).rg;
+  vec2 r=vec2(b.r*b.r*8800., b.g); r=mix(r, vec2(c.r*c.r*8800., c.g), ww); r=mix(r, vec2(f.r*f.r*8800., f.g), ew(bWf,p,3.)*wfOn); return mix(r, vec2(a.r*1000., a.g), wi); }
 void main(){
   vec2 p = vW; vec2 pl = vW - floor(vW/16.)*16.;
-  float wi=ew(bIr,p,3.), wm=ew(bMe,p,6.);
-  vec3 cw = texture2D(aW, p/vec2(4000.,1987.)).rgb;
-  vec3 cm = texture2D(aMe,(p-bMe.xy)/(bMe.zw-bMe.xy)).rgb;
-  vec3 ci = texture2D(aIr,(p-bIr.xy)/(bIr.zw-bIr.xy)).rgb;
-  vec3 col = mix(mix(cw, cm, wm), ci, wi);
+  float wi=ew(bIr,p,3.), ww=ew(bWin,p,4.)*winOn;
+  vec3 col = texture2D(aW, p/vec2(4000.,1987.)).rgb;
+  float outM = 1.-clamp(min(min(p.x, 4000.-p.x), min(p.y, 1987.-p.y))+1.,0.,1.);
+  col = mix(col, vec3(0.09,0.24,0.39), outM);
+  col = mix(col, texture2D(aWin,(p-bWin.xy)/(bWin.zw-bWin.xy)).rgb, ww);
+  col = mix(col, texture2D(aWf,(p-bWf.xy)/(bWf.zw-bWf.xy)).rgb, ew(bWf,p,3.)*wfOn);
+  col = mix(col, texture2D(aIr,(p-bIr.xy)/(bIr.zw-bIr.xy)).rgb, wi);
   vec2 lh = land(p); float isW = 1.-smoothstep(0.35,0.65,lh.y);
   // جزئیات ریز در زوم زیاد
   float dz = smoothstep(14., 80., zoom);
@@ -190,22 +249,25 @@ M3.project = function(x,y,hm){ _p.set(x,(hm==null?M3.heightAt(x,y):hm)*HSCALE,y)
 M3.hs = HSCALE;
 
 /* ───── ساختمان‌ها ───── */
-const SITES = new Map(); let siteRoot, matB, matScaf, radarGeo;
+const SITES = new Map(); let siteRoot, matB, matD, radarGeo;
 const SITE_W = 0.46;  // اندازهٔ جهانی یک مجموعه (حدود ۳ کیلومتر)
 function siteScale(){ return Math.max(SITE_W, 9/view.z); }
 M3.siteMinZ = 9;
 M3.site = function(id, o){
   let s=SITES.get(id);
-  if(!s){ s={id, g:new T.Group(), k:null, st:null}; s.g.userData.id=id; siteRoot.add(s.g); SITES.set(id,s); }
+  if(!s){ s={id, g:new T.Group(), k:null, st:'ok', dmg:0}; s.g.userData.id=id; siteRoot.add(s.g); SITES.set(id,s); }
   Object.assign(s, o);
-  if(s._k!==s.k || s._st!==s.st){
+  const lv = s.st==='build'? 'b' : (s.dmg>=60? 'r' : s.dmg>=12? 'd' : 'o');
+  const key = s.k+lv+(s.rep?'s':'');
+  if(s._key!==key){
     s.g.clear(); const md=MODELS3D.get(s.k);
-    s.mesh=new T.Mesh(s.st==='ruin'?md.ruin:md.ok, matB); s.mesh.userData.id=id; s.g.add(s.mesh);
-    s.em=s.st==='ruin'? [{t:'fire',x:0,y:0.08,z:0,r:1},{t:'fire',x:0.25,y:0.05,z:-0.2,r:0.6}] : (s.st==='ok'? md.em : []);
-    s.radar=null; if(s.st!=='ruin') for(const a of md.anim){ if(a.t==='radar'){ const r=new T.Mesh(radarGeo,matB); r.position.set(a.x,a.y,a.z); s.g.add(r); s.radar=r; } }
-    s.scaf=null; if(s.st==='build'){ s.scaf=new T.Mesh(MODELS3D.scaffold(), matB); s.g.add(s.scaf); }
-    if(s._st && s._st!==s.st && s.st!=='build'){ s.pop=1; }   // تغییر حالت → جهش کوچک
-    s._k=s.k; s._st=s.st;
+    s.mesh=new T.Mesh(lv==='r'?md.ruin:md.ok, lv==='d'?matD:matB); s.mesh.userData.id=id; s.g.add(s.mesh);
+    const f = lv==='r'? 1 : lv==='d'? 0.35+s.dmg/100 : 0;
+    s.em = f? [{t:'fire',x:0,y:0.08,z:0,r:f},{t:'fire',x:0.25,y:0.05,z:-0.2,r:f*0.6}].concat(lv==='d'? md.em.filter(e=>e.t!=='flame') : []) : (lv==='o'? md.em : []);
+    s.radar=null; if(lv!=='r') for(const a of md.anim){ if(a.t==='radar'){ const r=new T.Mesh(radarGeo,matB); r.position.set(a.x,a.y,a.z); s.g.add(r); s.radar=r; } }
+    s.scaf=null; if(lv==='b'||s.rep){ s.scaf=new T.Mesh(MODELS3D.scaffold(), matB); s.g.add(s.scaf); }
+    if(s._key && s._key[s._key.length-1]!==key[key.length-1]) s.pop=1; else if(s._key && lv!=='b') s.pop=1;
+    s._key=key;
   }
   s.ry = s.ry ?? ((id.length*37 + (s.x*13|0))%4)*Math.PI/2*0.25;
   dirty=true; return s; };
@@ -265,11 +327,11 @@ function frustum(){ _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldIn
 
 /* ───── موشک و انفجار ───── */
 const FL = []; let missileGeo, matM;
-M3.strike = function(from, to, kind, onHit){
+M3.strike = function(from, to, kind, onHit, icpt){
   const g=new T.Mesh(missileGeo, matM); scene.add(g);
   const h0=M3.heightAt(from[0],from[1])*HSCALE, h1=M3.heightAt(to[0],to[1])*HSCALE;
   const dist=Math.hypot(to[0]-from[0],to[1]-from[1]);
-  FL.push({g, a:from, b:to, h0, h1, t:0, dur:Math.min(4.2, 1.6+dist*0.05), arc:Math.max(0.6, dist*0.28), kind, onHit});
+  FL.push({g, a:from, b:to, h0, h1, t:0, dur:Math.min(4.2, 1.6+dist*0.05), arc:Math.max(0.6, dist*0.28), kind, onHit, icpt});
   dirty=true; };
 function updateFlights(dt){
   const sc=siteScale();
@@ -278,8 +340,12 @@ function updateFlights(dt){
     const px=f.g.position.clone(); f.g.position.set(x,y,z); f.g.scale.setScalar(sc*0.9); if(u>0.01) f.g.lookAt(px.lerp(f.g.position,2));
     emit(x,y,z,(Math.random()-0.5)*0.02*sc,0.01*sc,(Math.random()-0.5)*0.02*sc, 1.6, 0.06*sc,0.35*sc,5);
     emit(x,y,z,0,0,0, 0.12, 0.08*sc,0.02*sc,1);
+    if(f.icpt && u>=0.82){ scene.remove(f.g); FL.splice(i,1); airBurst(x,y,z,sc); f.icpt(); continue; }
     if(u>=1){ scene.remove(f.g); FL.splice(i,1); M3.boom(f.b[0],f.b[1],true); f.onHit&&f.onHit(); } }
   return FL.length>0; }
+function airBurst(x,y,z,sc){ for(let i=0;i<50;i++){ const a=Math.random()*6.28, b=Math.random()*3.14, v=(0.3+Math.random()*0.5)*sc;
+  emit(x,y,z,Math.cos(a)*Math.sin(b)*v,Math.cos(b)*v,Math.sin(a)*Math.sin(b)*v, 0.4+Math.random()*0.4, 0.2*sc,0.05*sc, i%2?4:2); }
+  for(let i=0;i<10;i++) emit(x,y,z,(Math.random()-0.5)*0.1*sc,0.03*sc,(Math.random()-0.5)*0.1*sc, 2.5, 0.15*sc,0.6*sc,5); shake=Math.min(1,shake+0.2); }
 const RINGS=[]; let ringGeo;
 M3.boom = function(x,y,big){ const sc=siteScale()*(big?1:0.6); const h=M3.heightAt(x,y)*HSCALE;
   for(let i=0;i<70;i++){ const a=Math.random()*6.28, v=Math.random(); emit(x,h+0.05*sc,y,Math.cos(a)*v*0.9*sc,(0.3+Math.random()*0.9)*sc,Math.sin(a)*v*0.9*sc, 0.5+Math.random()*0.6, 0.25*sc,0.06*sc, i%3?2:4); }
@@ -316,18 +382,24 @@ M3.init = async function(o){
   scene=new T.Scene(); scene.background=new T.Color('#b9cbd6');
   cam=new T.PerspectiveCamera(FOV,1,0.01,1000);
   const base=o.base||'map3d/data/';
-  const [ir, me, wim] = await Promise.all([loadLayer(base,'iran'), loadLayer(base,'mideast'), loadImg(o.worldImg||'mapimg/terrain-world.webp')]);
-  L.ir=ir; L.me=me; const wt=texFromImg(wim);
+  BASE=base;
+  const [ir, wim, whi, tix] = await Promise.all([loadLayer(base,'iran'), loadImg(base+'world-albedo.webp'), loadImg(base+'world-height.webp'), fetch(base+'tiles.json').then(r=>r.json())]);
+  PACK=tix; WIN.idx=new Set(Object.keys(tix.t)); WF.idx=new Set(Object.keys(tix.f)); L.ir=ir; const wt=texFromImg(wim);
+  const w0=decode8(whi, whi.width, whi.height); L.w0={box:[0,0,4000,1987], w:whi.width, h:whi.height, F:w0.F, LM:w0.LM, img:wim, himg:whi};
+  const hwT=new T.Texture(whi); hwT.flipY=false; hwT.minFilter=T.LinearFilter; hwT.generateMipmaps=false; hwT.needsUpdate=true;
+  for(const W_ of [WIN,WF]){ W_.ca=document.createElement('canvas'); W_.ca.width=W_.ca.height=WN*W_.TU*W_.AP; W_.ch=document.createElement('canvas'); W_.ch.width=W_.ch.height=WN*W_.TU*W_.HP;
+    W_.ta=new T.CanvasTexture(W_.ca); W_.ta.flipY=false; W_.ta.minFilter=T.LinearMipmapLinearFilter; W_.ta.anisotropy=4;
+    W_.th=new T.CanvasTexture(W_.ch); W_.th.flipY=false; W_.th.minFilter=T.LinearFilter; W_.th.generateMipmaps=false; }
   OV.cv=document.createElement('canvas'); OV.cv.width=OV.cv.height=16; OV.g=OV.cv.getContext('2d'); OV.tex=new T.CanvasTexture(OV.cv); OV.tex.flipY=false;
-  const u = { gridRect:{value:new T.Vector4()}, hIr:{value:ir.ht}, hMe:{value:me.ht}, aIr:{value:ir.alb}, aMe:{value:me.alb}, aW:{value:wt},
-    bIr:{value:new T.Vector4(...ir.box)}, bMe:{value:new T.Vector4(...me.box)}, hs:{value:HSCALE}, zoom:{value:1}, tilt:{value:0}, time:{value:0},
+  const u = { gridRect:{value:new T.Vector4()}, hIr:{value:ir.ht}, aIr:{value:ir.alb}, aW:{value:wt}, hW:{value:hwT}, aWin:{value:WIN.ta}, hWin:{value:WIN.th}, bWin:{value:new T.Vector4(-9,-9,-8,-8)}, winOn:{value:0}, aWf:{value:WF.ta}, hWf:{value:WF.th}, bWf:{value:new T.Vector4(-9,-9,-8,-8)}, wfOn:{value:0},
+    bIr:{value:new T.Vector4(...ir.box)}, hs:{value:HSCALE}, zoom:{value:1}, tilt:{value:0}, time:{value:0},
     ov:{value:OV.tex}, ovRect:{value:new T.Vector4(0,0,1,1)}, ovOn:{value:0}, fogC:{value:new T.Color('#c4d3dc')}, fogN:{value:10}, fogF:{value:40} };
   mat=new T.ShaderMaterial({vertexShader:VS, fragmentShader:FS, uniforms:u});
   const g=new T.PlaneGeometry(1,1,gridN,gridN); g.rotateX(-Math.PI/2); g.translate(0.5,0,0.5);
   terr=new T.Mesh(g,mat); terr.frustumCulled=false; scene.add(terr);
   // نور مدل‌ها
   scene.add(new T.HemisphereLight(0xfff4e0, 0x6a6050, 2.1)); const sun=new T.DirectionalLight(0xffffff, 2.3); sun.position.set(-0.5,0.8,-0.4); scene.add(sun);
-  matB=new T.MeshLambertMaterial({vertexColors:true, flatShading:true});
+  matB=new T.MeshLambertMaterial({vertexColors:true, flatShading:true}); matD=new T.MeshLambertMaterial({vertexColors:true, flatShading:true, color:0x8a7c70});
   siteRoot=new T.Group(); scene.add(siteRoot);
   radarGeo=(()=>{ const a=new T.CylinderGeometry(0.07,0.07,0.012,10,1,false,0,Math.PI); a.rotateZ(Math.PI/2); a.rotateY(Math.PI/2); a.translate(0,0.04,0); const c=a.toNonIndexed(); const col=new Float32Array(c.attributes.position.count*3).fill(0.85); c.setAttribute('color',new T.BufferAttribute(col,3)); c.computeVertexNormals(); return c; })();
   missileGeo=(()=>{ const b=new T.CylinderGeometry(0.018,0.018,0.2,8); b.rotateX(Math.PI/2); const c=new T.ConeGeometry(0.018,0.06,8); c.rotateX(Math.PI/2); c.translate(0,0,0.13); return mergeSimple([b,c]); })();
@@ -341,7 +413,7 @@ M3.init = async function(o){
 function mergeSimple(gs){ const p=[]; gs.forEach(g=>{ const n=g.index?g.toNonIndexed():g; p.push(...n.attributes.position.array); }); const G=new T.BufferGeometry(); G.setAttribute('position',new T.Float32BufferAttribute(p,3)); G.computeVertexNormals(); return G; }
 M3.resize = function(){ W=el.clientWidth||innerWidth; H=el.clientHeight||innerHeight; R.setSize(W,H); cam.aspect=W/H; cam.updateProjectionMatrix(); PM.uniforms.ps.value=H*DPR/(2*Math.tan(FOV*Math.PI/360)); dirty=true; ovDirty=true; };
 M3.isBusy = ()=> FL.length>0;
-M3._dbg = ()=>({p:pAlive, sites:SITES.size, z:view.z});
+M3._dbg = ()=>({p:pAlive, sites:SITES.size, z:view.z, win:[WIN.ok,WIN.tx,WIN.ty],wf:[WF.ok,WF.tx,WF.ty,WF.box], grid:gridRect});
 
 let acc=0;
 function loop(now){
@@ -356,6 +428,7 @@ function loop(now){
   const need = !contains(gridRect, [fp[0]+ (fp[2]-fp[0])*0.08, fp[1]+(fp[3]-fp[1])*0.08, fp[2]-(fp[2]-fp[0])*0.08, fp[3]-(fp[3]-fp[1])*0.08]) || (gridRect[2]-gridRect[0]) > (fp[2]-fp[0])*1.9;
   if(need){ const cx=(fp[0]+fp[2])/2, cy=(fp[1]+fp[3])/2, hw=(fp[2]-fp[0])*0.62, hh=(fp[3]-fp[1])*0.62; gridRect=[cx-hw,cy-hh,cx+hw,cy+hh];
     mat.uniforms.gridRect.value.set(...gridRect); ovDirty=true; }
+  updateWindow(fp);
   if(ovDirty){ ovDirty=false; updateOverlay(gridRect); }
   const a1=updateSites(dt), a2=updateFlights(dt), a3=updateRings(dt);
   siteEmitters(dt); updateParticles(dt); const a4=updateLabels(dt);
