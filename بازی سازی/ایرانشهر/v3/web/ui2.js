@@ -231,4 +231,4 @@ U.sheets.country=function(t){ const base=U.base.country(t); const s=S(), c=s.C[t
 /* ───────── برگه‌ها را تازه نگه دار ───────── */
 let lastDay=-1;
 setInterval(()=>{ const s=S(); if(!s) return; if(s.day!==lastDay){ lastDay=s.day; const k=U.sheetKey(); if(k==='res'||k==='int'||(k==='mil'&&milSeg!=='cmd')) U.renderSheet(); } }, 500);
-})(
+})();
