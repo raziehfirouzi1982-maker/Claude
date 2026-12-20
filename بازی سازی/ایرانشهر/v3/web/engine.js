@@ -211,7 +211,8 @@ E.mslRange = ()=> S.techs.m10?2000 : S.techs.m6?1300 : (S.msl>0?300:0);
 E.econSlots = i=>{ const p=S.R[i].pop; for(const [lim,n] of D.ECON_SLOTS) if(p<lim) return n; return 6; };
 E.isOil = i=>S.R[i].oil>0 || (S.R[i].o!==S.me && false);
 
-function upkeep(){ let u=0; S.U.forEach(x=>{ if(x.o===S.me) u+=D.U[x.k].up; });
+function upkeep(){ let u=0, nd=0; S.U.forEach(x=>{ if(x.o===S.me){ u+=D.U[x.k].up; if(x.k==='div') nd++; } });
+  if(nd>200) u+=D.U.div.up*(nd-200)*((nd-200)/200); // ارتش بسیار بزرگ: هزینهٔ فرماندهی و لجستیک تصاعدی
   S.R.forEach(x=>{ if(x.o===S.me){ x.eb.forEach(b=>u+=D.B[b].up); x.mb.forEach(b=>u+=D.B[b].up); } }); return u; }
 
 // درآمد و هزینهٔ روزانه
@@ -425,11 +426,11 @@ E.peace = function(tag, kind){
   const occ = S.R.filter(x=>x.o===tag).length, occBy = S.R.filter(x=>x.o===tag&&x.c===S.me).length;
   if(tag==='REB'||tag==='ISIS') return 'با این گروه صلح ممکن نیست؛ باید شکستش دهی';
   if(kind==='white'){ if(!(sc>-3 && days>45) && !(c.weary>40)) return E.name(tag)+' صلح سفید را نمی‌پذیرد (امتیاز جنگ '+E.fa(sc,1)+')'; }
-  if(kind==='annex'){ if(occBy===0) return 'منطقه‌ای را اشغال نکرده‌ای'; if(sc<3+occBy*0.5) return 'امتیاز جنگ کافی نیست ('+E.fa(sc,1)+')'; }
+  if(kind==='annex'){ if(occBy===0) return 'منطقه‌ای را اشغال نکرده‌ای'; if(sc<3+occBy*0.5 && !(c.weary>=60 && sc>0)) return 'امتیاز جنگ کافی نیست ('+E.fa(sc,1)+')'; }
   if(kind==='puppet'){ if(occBy<occ*0.55) return 'باید دست‌کم ‎۵۵٪ خاکش را گرفته باشی'; }
   endWar(tag, kind); return null; };
-function endWar(tag, kind){
-  const c=S.C[tag]; c.st='neutral'; c.war=0;
+function endWar(tag, kind, quiet){
+  const c=S.C[tag]; c.st='neutral'; c.war=0; c.airWar=0; c.noLand=0;
   S.R.forEach((x,i)=>{
     if(x.o===tag && x.c===S.me){ if(kind==='annex'){ x.o=S.me; x.sat=25; x.un=55; } else x.c=tag; }
     if(x.o===S.me && x.c===tag){ x.c=S.me; }
@@ -440,7 +441,7 @@ function endWar(tag, kind){
   if(kind==='puppet'){ c.st='aligned'; c.inf=85; c.rel=Math.max(c.rel,30); }
   c.rel = Math.max(c.rel,-40);
   log('صلح با '+E.name(tag)+(kind==='annex'?'؛ مناطق اشغالی به ایران پیوست':kind==='puppet'?'؛ دولت همسو روی کار آمد':''),'int');
-  E.onAlert&&E.onAlert('صلح', 'جنگ با '+E.name(tag)+' پایان یافت.');
+  if(!quiet) E.onAlert&&E.onAlert('صلح', 'جنگ با '+E.name(tag)+' پایان یافت.');
 }
 E.endWar = endWar;
 function nearestOwn(i){ let best=-1,bd=1e9; S.R.forEach((x,j)=>{ if(x.c===S.me){ const d=E.dist(i,j); if(d<bd){bd=d;best=j;} } }); return best; }
@@ -454,7 +455,8 @@ function declareWar(a, b, cb){
   log((a===S.me?'ایران به '+E.name(b)+' اعلان جنگ داد':E.name(a)+' به ایران حمله کرد'),'mil');
   E.onAlert&&E.onAlert('جنگ', a===S.me? 'جنگ با '+E.name(b)+' آغاز شد.' : E.name(a)+' به ایران اعلان جنگ کرد.');
   if(a===S.me){ // هم‌پیمانان دفاعی
-    E.allies(tag).forEach(t=>{ const z=S.C[t]; if(z && z.st!=='war' && z.st!=='ally' && z.rel<25 && z.pow>=8){ z.st='war'; z.war=1; z.warStart=S.day; z.weary=0; z.rel=Math.min(z.rel,-60); deployAI(t); log(E.name(t)+' به پشتیبانی '+E.name(tag)+' وارد جنگ شد','mil'); } });
+    const near=t=>S.R.some((x,i)=>x.c===t && REG[i].nb.some(j=>{ const c=S.R[j].c; return c===S.me||c===tag; })); // فقط همسایه‌ها یا قدرت‌های بزرگ به یاری متحد می‌آیند
+    E.allies(tag).forEach(t=>{ const z=S.C[t]; if(z && z.st!=='war' && z.st!=='ally' && z.rel<25 && z.pow>=8 && (near(t)||z.pow>=60)){ z.st='war'; z.war=1; z.warStart=S.day; z.weary=0; z.rel=Math.min(z.rel,-60); deployAI(t); log(E.name(t)+' به پشتیبانی '+E.name(tag)+' وارد جنگ شد','mil'); } });
   } else {
     S.supAdj += 3; // بسیج ملی در جنگ دفاعی
     for(const t in S.C){ const z=S.C[t]; if(z.st==='ally' && z.pow>=5 && z.rel>=55){ startAIWar(t, tag, 9999); log(E.name(t)+' به یاری ایران آمد','int'); } }
@@ -867,6 +869,7 @@ function applyFx(fx){
      break; }
    case 'offerPeace': { const c=S.C[a]; if(c&&c.st==='war'){ if(E.warScore(a)>0) E.peace(a,'white'); else log(E.name(a)+' آتش‌بس را نپذیرفت','int'); } break; }
    case 'peace': if(S.C[a]&&S.C[a].st==='war') endWar(a,'white'); break;
+   case 'peaceA': if(S.C[a]&&S.C[a].st==='war') endWar(a,'annex'); break;
    case 'tankerWar': if(S.C.IRQ&&S.C.IRQ.st==='war') S.C.IRQ.navy=Math.max(S.C.IRQ.navy,6); break;
    case 'oilShock': S.oilShock=+a; S.oilShockDays=365; break;
    case 'sovietAfghan': if(S.C.AFG){ S.C.AFG.leader='ببرک کارمل'; } startAIWar('SUN','AFG',3300,false); break;
@@ -892,7 +895,7 @@ function applyFx(fx){
    case 'unrestWide': S.R.forEach(x=>{ if(x.o===S.me) x.un=clamp(x.un+(+a)*(0.5+rnd()),0,100); }); break;
    case 'pandemic': S.satAdj -= mod('medic')? 1:3; S.mp=Math.max(0,S.mp-30); break;
    case 'drought': if(!mod('water')) S.satAdj-=2; break;
-   case 'airWar': { const t=a; const c=S.C[t]; if(!c) break; c.st='war'; c.war=1; c.warStart=S.day; c.airWar=+b; c.weary=0; c.noLand=1;
+   case 'airWar': { const t=a; const c=S.C[t]; if(!c || c.dead || !S.R.some(x=>x.c===t)) break; c.st='war'; c.war=1; c.warStart=S.day; c.airWar=+b; c.weary=0; c.noLand=1;
      log(E.name(t)+' حملات هوایی و موشکی را آغاز کرد','mil'); E.onAlert&&E.onAlert('جنگ هوایی', E.name(t)+' به ایران حمله کرد. پدافند را تقویت کن و با موشک پاسخ بده.'); break; }
    case 'retaliate': { const t=a; const tgt=S.R.findIndex((x,i)=>x.c===t); if(tgt>=0 && S.msl>0){ const n=Math.min(S.msl,150); S.msl-=n; const ad=enemyAD(t); let hit=0; for(let q=0;q<n;q++) if(rnd()>ad) hit++; S.C[t].pow=Math.max(1,S.C[t].pow-hit*0.05); log('پاسخ موشکی: '+E.fa(hit)+' از '+E.fa(n)+' موشک به هدف خورد','mil',tgt); } break; }
    case 'freeCiv': freeCiv(); break;
@@ -933,7 +936,7 @@ E.tick = function(){
   S.t += 86400000; S.day++;
   const st=S.stat;
   S.cash += st.net;
-  S.eq += st.eqd; S.rp += st.rpd; S.pp = Math.min(999, S.pp + (st.ppd>0 ? st.ppd*Math.max(0.1, 1-S.pp/500) : st.ppd)); // بازده نزولی: هرچه قدرت سیاسی انباشته‌تر، رشدش کندتر
+  S.eq = Math.min(Math.max(S.eq,600000), S.eq + st.eqd); S.rp += st.rpd; S.pp = Math.min(999, S.pp + (st.ppd>0 ? st.ppd*Math.max(0.1, 1-S.pp/500) : st.ppd)); // بازده نزولی: هرچه قدرت سیاسی انباشته‌تر، رشدش کندتر
   if(S._pxDecay>0){ S._pxDecay--; if(S._pxDecay===0) S.oilPxMul=1; }
   buildTick(); trainTick(); moveTick(); battleTick(); airTick(); navalTick(); recoverTick(); unrestTick();
   if(S.day%3===0) aiTick();

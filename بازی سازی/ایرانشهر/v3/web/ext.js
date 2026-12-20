@@ -99,6 +99,7 @@ E.setLine = function(k, dv){ const cur=S.lines[k]||0; const nv=Math.max(0,cur+dv
   if(k==='fighter' && !(S.techs.id5||S.techs.a4) && dv>0 && (S.lines[k]||0)>=1) return 'ساخت جنگنده به پژوهش صنایع هوایی یا جنگندهٔ بومی نیاز دارد';
   if((k==='ship'||k==='sub') && dv>0 && !S.R.some(x=>x.c==='IRN'&&x.mb.includes('nav'))) return 'برای کشتی‌سازی پایگاه دریایی لازم است';
   S.lines[k]=nv; S.leff[k]=Math.min(S.leff[k]||0.3, dv>0?0.3:1); E.recalc(); return null; };
+E.stCap=k=>({art:20000,tank:15000,apc:20000,truck:80000,heli:2500,fighter:1500,ship:300,sub:150,drone:60000})[k]||1e5;
 function prodRate(k){ return (S.lines[k]||0)*D.EQ[k].rate*(1+E.mod('eqp'))*(1+E.mod('eq_'+k))*(S.leff[k]||0.3); }
 E.prodRate = prodRate;
 
@@ -393,7 +394,7 @@ E.hooks.day.push(()=>{ S=E.S();
   // سیاست
   if(S.pol.cur){ S.pol.cur.p++; if(S.pol.cur.p>=E.POL[S.pol.cur.id].d) finishPol(S.pol.cur.id); }
   // تولید ادوات
-  for(const k in S.lines){ if(!S.lines[k]) continue; S.st[k]=(S.st[k]||0)+prodRate(k); S.leff[k]=Math.min(1,(S.leff[k]||0.3)+0.006); }
+  for(const k in S.lines){ if(!S.lines[k]) continue; const cap=E.stCap(k); if((S.st[k]||0)>=cap){ if(!(S.capLog||{})[k]){ (S.capLog=S.capLog||{})[k]=1; log('انبار '+D.EQ[k].n+' پر است؛ خط تولیدش کار نمی‌کند','mil'); } continue; } (S.capLog||{})[k]=0; S.st[k]=Math.min(cap,(S.st[k]||0)+prodRate(k)); S.leff[k]=Math.min(1,(S.leff[k]||0.3)+0.006); }
   // تحویل خرید
   for(let j=S.buys.length-1;j>=0;j--){ const b=S.buys[j]; if(--b.t<=0){ S.buys.splice(j,1); S.st[b.k]=(S.st[b.k]||0)+b.n; log(fa(b.n)+' '+D.EQ[b.k].n+' از '+E.name(b.from)+' تحویل شد','mil'); } }
   // ادوات لشکرها
@@ -413,7 +414,7 @@ E.hooks.month.push(()=>{ S=E.S();
   (S.bonds||[]).forEach(b=>{ if(b.due<=S.day && !b.paid){ b.paid=1; S.cash-=b.m; log('بازپرداخت اوراق: '+E.bigT(toT(b.m)),'eco'); } }); if(S.bonds) S.bonds=S.bonds.filter(b=>!b.paid);
   if(S.stat.net<0 && S.cash<0) S.liq+=toT(-S.stat.net*30)*0.6;
   S.liqH=(S.liqH||[]).concat([S.liq]); if(S.liqH.length>13) S.liqH.shift();
-  const extra=clamp((E.liqG()-(base+0.08))*0.35,-0.12,0.25); S.infl=clamp(S.infl+extra,0.01,0.95); S.rate*=1+Math.max(0,extra)/12*0.85;
+  const extra=clamp((E.liqG()-(base+0.08))*0.35,-0.12,0.25); S.infl=clamp(S.infl+extra,0.01,0.95); /* ارز از مسیر تورم بالا می‌رود؛ دوباره‌شماری نشود */
   // نفت جهانی پس از سال‌های داده
   S.oilW = clamp(S.oilW*Math.exp((rnd()-0.5)*0.12)+(75-S.oilW)*0.03, 25, 160);
   // ارتش پنهان کشورها

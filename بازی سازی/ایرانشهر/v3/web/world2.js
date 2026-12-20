@@ -30,24 +30,41 @@ E.hooks.newGame.push(s=>{ S=s; if(s.era==='e57') return; const y0=E.jdate()[0]; 
 E.baseInfo=function(id){ st(); const b=E.BASES[id]; const rng=E.mslRange? E.mslRange() : 0;
   const msl=!!rng && S.msl>=6 && S.R.some((x,i)=>x.c===S.me && x.mb.includes('msl') && E.dist(i,b.r)<=rng);
   const sq=S.U.filter(u=>u.o===S.me && u.k==='sq' && E.dist(u.home,b.r)<=D.U.sq.range*(1+(E.mod?E.mod('airRange')||0:0)));
-  return {msl, sq, off:!!(S.baseOff&&S.baseOff[id]>S.day)}; };
+  const sf=S.U.filter(u=>u.o===S.me && u.k==='div' && u.tpl==='sf' && u.atk<0 && !(u.path&&u.path.length) && (u.r===b.r || (REG[b.r].nb||[]).includes(u.r)));
+  const hostile=[b.t,'USA'].some(t=>S.C[t]&&S.C[t].st==='war');
+  return {msl, sq, sf, hostile, hp:E.baseHp(id), dead:!!(S.baseDead&&S.baseDead[id]), off:!!(S.baseOff&&S.baseOff[id]>S.day)}; };
+E.baseHp=id=>{ S.baseHp=S.baseHp||{}; return S.baseHp[id]==null?100:S.baseHp[id]; };
+function baseKill(id, how){ const b=E.BASES[id]; S.baseDead=S.baseDead||{}; S.baseDead[id]=how; S.baseHp[id]=0;
+  log('پایگاه آمریکایی «'+b.n+'» '+(how==='cap'?'به دست نیروی ویژهٔ ایران افتاد':'به‌کلی نابود شد'),'mil'); }
+// تصرف پایگاه با تیپ تکاور (نیروی ویژه)
+E.raidBase=function(id){ st(); const b=E.BASES[id], I=E.baseInfo(id); if(I.dead) return 'این پایگاه دیگر وجود ندارد';
+  if(!I.sf.length) return 'تیپ تکاور آماده‌ای در همان منطقه یا منطقهٔ کنار پایگاه نیست';
+  if(!I.hostile) return 'اول باید با آمریکا یا '+E.name(b.t)+' در جنگ باشی';
+  if(S.pp<25) return 'قدرت سیاسی کافی نیست (۲۵)';
+  S.pp-=25; const u=I.sf[0]; const ch=clamp(0.3+(100-I.hp)/160+(u.xp||0)/400+(I.off?0.15:0),0.1,0.9);
+  if(rnd()<ch){ baseKill(id,'cap'); S.eq+=4000; S.st=S.st||{}; S.st.truck=(S.st.truck||0)+150; S.st.heli=(S.st.heli||0)+4; S.msl=(S.msl||0)+10;
+    S.supAdj+=1; _.relAdd('USA',-25); S.usT=clamp((S.usT||0)+25,0,100); u.org=Math.max(0,u.org-30); E.onFx&&E.onFx('bomb',{to:b.r,side:S.me,hit:3,n:3}); return {ok:1}; }
+  u.str=Math.max(5,u.str-45); u.org=Math.max(0,u.org-60); S.baseHp[id]=Math.max(0,E.baseHp(id)-8);
+  log('یورش تکاوران به پایگاه «'+b.n+'» شکست خورد','mil'); return {ok:0}; };
+E.hooks.day.push(()=>{ st(); if(!S.baseHp) return; for(const k in S.baseHp){ if(!(S.baseDead&&S.baseDead[k]) && S.baseHp[k]<100) S.baseHp[k]=Math.min(100,S.baseHp[k]+0.25); } });
 E.strikeBase=function(id,k){ st(); const b=E.BASES[id], I=E.baseInfo(id);
-  if(I.off) return 'این پایگاه فعلاً از کار افتاده است';
+  if(I.dead) return 'این پایگاه دیگر وجود ندارد';
   if(S.pp<30) return 'قدرت سیاسی کافی نیست (۳۰)';
   let hit=0, n=0, lost=0;
   if(k==='msl'){ if(!I.msl) return 'پایگاه بیرون از برد موشک‌هاست یا موشک کافی نداری'; n=Math.min(S.msl,20); S.msl-=n; for(let q=0;q<n;q++) if(rnd()>0.55) hit++; }
   else { if(!I.sq.length) return 'هیچ اسکادرانی در برد این پایگاه نیست'; n=I.sq.length; I.sq.forEach(u=>{ if(rnd()>0.45) hit+=3; else { u.str-=30; u.org=Math.max(0,u.org-30); } });
     const before=S.U.length; S.U=S.U.filter(u=>u.str>3); lost=before-S.U.length; }
   S.pp-=30; const dmg=hit>=(k==='msl'?6:5);
-  S.baseOff=S.baseOff||{}; if(dmg) S.baseOff[id]=S.day+90+hit*8;
+  S.baseOff=S.baseOff||{}; if(dmg) S.baseOff[id]=Math.max(S.baseOff[id]||0,S.day)+90+hit*8;
+  S.baseHp=S.baseHp||{}; S.baseHp[id]=Math.max(0,E.baseHp(id)-hit*(k==='msl'?4.5:3.5)); const killed=S.baseHp[id]<=0; if(killed) baseKill(id,'kill');
   S.usT=clamp((S.usT||0)+30,0,100); _.relAdd('USA',-30); _.relAdd(b.t,-20); _.relSpec({west:-8});
   const us=S.C.USA; if(us && us.st==='war'){ us.pow=Math.max(1,us.pow-hit*0.04); us.air=Math.max(0,(us.air||0)-hit*0.02); }
-  log('حمله به پایگاه آمریکایی «'+b.n+'» در '+E.name(b.t)+(dmg?'؛ پایگاه از کار افتاد':'؛ پایگاه آسیب کمی دید'),'mil');
+  if(!killed) log('حمله به پایگاه آمریکایی «'+b.n+'» در '+E.name(b.t)+(dmg?'؛ پایگاه از کار افتاد':'؛ پایگاه آسیب کمی دید'),'mil');
   E.onFx&&E.onFx(k==='msl'?'msl':'bomb',{to:b.r, side:S.me, hit, n});
   // پاسخ آمریکا
   let resp=null; if(us && us.st!=='war' && !us.dead){ const pr=0.35+(dmg?0.3:0)+S.usT/400; if(rnd()<pr){ E.applyFx('airWar:USA:'+(dmg?45:25)); resp='آمریکا در پاسخ، حملهٔ هوایی به ایران را آغاز کرد.'; } }
   if(resp) alert('پاسخ آمریکا', resp);
-  return {hit, n, dmg, lost}; };
+  return {hit, n, dmg, lost, killed}; };
 
 /* ───── ۳. بستن تنگهٔ هرمز ───── */
 const GULF=['SAU','ARE','QAT','KWT','BHR','OMN','IRQ'], BUY=['CHN','IND','JPN','KOR'];
@@ -102,7 +119,7 @@ function initFleets(){ S.wf=[]; const y=E.jdate()[0];
   FL.forEach(f=>{ if(f[4] && y<f[4]) return; const t=tagOf(f[0]); if(!S.C[t]||S.C[t].dead) return; const zs=f[2].filter(z=>SEA.n[z]);
     S.wf.push({t, n:f[1].replace('روسیه','شوروی'), zs, sz:f[3], z:zs[Math.floor(rnd()*zs.length)], to:null, lg:0, lt:1}); }); }
 function fleetDay(){ if(!SEA) return; if(!S.wf) initFleets();
-  S.wf.forEach(f=>{ const c=S.C[f.t]; if(!c||c.dead){ f.gone=1; return; }
+  S.wf.forEach(f=>{ const c=S.C[f.t]; if(!c||c.dead||!S.R.some(x=>x.c===f.t)){ f.gone=1; return; }
     if(f.to!=null){ if(--f.lg<=0){ f.z=f.to; f.to=null; } return; }
     if(rnd()<0.12){ const nb=(SEA.adj[f.z]||[]).filter(z=>f.zs.includes(z) && !(E.straitShut&&E.straitShut(f.z,z))); if(nb.length){ f.to=nb[Math.floor(rnd()*nb.length)]; f.lt=f.lg=6+Math.floor(rnd()*7); } } });
   S.wf=S.wf.filter(f=>!f.gone);
@@ -141,7 +158,7 @@ E.strikeFleet=function(k,how){ st(); const I=E.fleetInfo(k); if(!I) return 'ای
 // پاسخ ناوگان دشمن: به ساحل و ناوگروه‌های ایران حمله می‌کند
 let _ftAlert=-99;
 E.hooks.day.push(()=>{ st(); if(!S.wf) return; const near=new Set(); S.R.forEach((x,i)=>{ if(x.c===S.me) (SEA.port[i]||[]).forEach(z=>near.add(z)); });
-  S.wf.forEach(f=>{ if(!E.enemy(f.t)) return; const nz=[f.z].concat(SEA.adj[f.z]||[]); if(!nz.some(z=>near.has(z))) return;
+  S.wf.forEach(f=>{ if(f.gone||!E.enemy(f.t)||!S.R.some(x=>x.c===f.t)) return; const nz=[f.z].concat(SEA.adj[f.z]||[]); if(!nz.some(z=>near.has(z))) return;
     if(rnd()>(f.t==='USA'?0.12:0.07)*f.sz/2) return;
     const myN=S.U.filter(u=>u.o===S.me&&u.k==='nv'&&u.sz!=null&&nz.includes(u.sz));
     if(myN.length && rnd()<0.5){ const u=myN[Math.floor(rnd()*myN.length)]; const ar=(E.adCover?0:0); u.str=Math.max(5,u.str-(8+f.sz*6)*(0.6+rnd()*0.6)); u._bat=2; log(f.n+' به ناوگروه ایران در '+SEA.n[u.sz]+' حمله کرد','mil'); return; }
@@ -212,8 +229,10 @@ const ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 // برگهٔ پایگاه آمریکا
 function shBase(id){ const s=S(), b=E.BASES[id], I=E.baseInfo(id); const lv=Math.min(3,1+Math.floor((E.jdate()[0]-b.a)/6));
   let h='<div class="card"><div class="row"><b>'+b.n+'</b><span>'+E.name(b.t)+'</span></div><div class="mut">پایگاه نظامی آمریکا · سطح '+fa(lv)+(I.off?' · <b>از کار افتاده؛ '+fa(s.baseOff[id]-s.day)+' روز دیگر</b>':'')+'</div>';
-  h+='<div class="actc">'+U.btn('usb:msl:'+id,'🚀 حملهٔ موشکی (تا ۲۰ موشک · ۳۰ قدرت)','danger',!I.msl||I.off)+'<div class="ad">'+(I.msl?'موشک‌های بالستیک به باند، آشیانه‌ها و انبارهای پایگاه شلیک می‌شوند. پدافند آمریکا حدود نیمی را می‌زند.':'پایگاه بیرون از برد موشک‌هاست یا کمتر از ۶ موشک داری.')+'</div></div>';
-  h+='<div class="actc">'+U.btn('usb:air:'+id,'✈ حملهٔ هوایی ('+fa(I.sq.length)+' اسکادران · ۳۰ قدرت)','danger',!I.sq.length||I.off)+'<div class="ad">'+(I.sq.length?'جنگنده‌ها پایگاه را بمباران می‌کنند؛ بخشی از آن‌ها ممکن است آسیب ببینند.':'هیچ اسکادرانی در برد این پایگاه نیست.')+'</div></div>';
+  h+=U.bar(I.hp,'#e0433a')+'<div class="mut">استحکام پایگاه '+fa(Math.round(I.hp))+' از ۱۰۰؛ با رسیدن به صفر به‌کلی نابود می‌شود.</div>';
+  h+='<div class="actc">'+U.btn('usb:msl:'+id,'🚀 حملهٔ موشکی (تا ۲۰ موشک · ۳۰ قدرت)','danger',!I.msl)+'<div class="ad">'+(I.msl?'موشک‌های بالستیک به باند، آشیانه‌ها و انبارهای پایگاه شلیک می‌شوند. پدافند آمریکا حدود نیمی را می‌زند.':'پایگاه بیرون از برد موشک‌هاست یا کمتر از ۶ موشک داری.')+'</div></div>';
+  h+='<div class="actc">'+U.btn('usb:air:'+id,'✈ حملهٔ هوایی ('+fa(I.sq.length)+' اسکادران · ۳۰ قدرت)','danger',!I.sq.length)+'<div class="ad">'+(I.sq.length?'جنگنده‌ها پایگاه را بمباران می‌کنند؛ بخشی از آن‌ها ممکن است آسیب ببینند.':'هیچ اسکادرانی در برد این پایگاه نیست.')+'</div></div>';
+  h+='<div class="actc">'+U.btn('usb:sf:'+id,'🪂 تصرف با نیروی ویژه ('+fa(I.sf.length)+' تیپ تکاور · ۲۵ قدرت)','danger',!I.sf.length||!I.hostile)+'<div class="ad">'+(!I.sf.length?'یک تیپ تکاور و هوابرد را به همان منطقه یا منطقهٔ کنار پایگاه ببر.':!I.hostile?'تصرف فقط در جنگ با آمریکا یا '+E.name(b.t)+' ممکن است.':'هرچه پایگاه آسیب‌دیده‌تر باشد، شانس تصرف بیشتر است. غنیمت: سلاح، کامیون، بالگرد و موشک.')+'</div></div>';
   h+='<div class="mut">حمله به پایگاه آمریکا تنش با آمریکا را بسیار بالا می‌برد، رابطه با '+E.name(b.t)+' و غرب را خراب می‌کند و ممکن است آمریکا فوراً حملهٔ تلافی‌جویانه کند. پایگاه آسیب‌دیده چند ماه از کار می‌افتد.</div></div>';
   return ['پایگاه آمریکایی «'+b.n+'»', h]; }
 U.openBase=id=>U.openSheet('usb', ()=>shBase(id));
@@ -228,8 +247,9 @@ function shFleet(k){ const I=E.fleetInfo(k); if(!I) return ['ناوگان','<div
 U.openFleet=k=>U.openSheet('flt', ()=>shFleet(k));
 U.acts.flt=p=>{ const r=E.strikeFleet(+p[2],p[1]); if(typeof r==='string') return r;
   U.toast(r.sunk? 'ناوگان دشمن نابود شد' : fa(r.hit)+' اصابت به ناوگان دشمن'+(r.lost?' · '+fa(r.lost)+' اسکادران از دست رفت':'')); U.topbar(); U.setDirty(); if(r.sunk){ U.closeSheet(); return true; } };
-U.acts.usb=p=>{ const r=E.strikeBase(+p[2],p[1]); if(typeof r==='string') return r;
-  U.toast((p[1]==='msl'?fa(r.hit)+' از '+fa(r.n)+' موشک به هدف خورد':'بمباران انجام شد')+(r.dmg?'؛ پایگاه از کار افتاد':'')+(r.lost?' · '+fa(r.lost)+' اسکادران از دست رفت':''));
+U.acts.usb=p=>{ if(p[1]==='sf'){ const r=E.raidBase(+p[2]); if(typeof r==='string') return r; U.toast(r.ok?'پایگاه تصرف شد و غنیمت به انبار آمد':'یورش تکاوران شکست خورد'); U.closeSheet(); U.topbar(); U.setDirty(); return true; }
+  const r=E.strikeBase(+p[2],p[1]); if(typeof r==='string') return r;
+  U.toast((p[1]==='msl'?fa(r.hit)+' از '+fa(r.n)+' موشک به هدف خورد':'بمباران انجام شد')+(r.killed?'؛ پایگاه به‌کلی نابود شد':r.dmg?'؛ پایگاه از کار افتاد':'')+(r.lost?' · '+fa(r.lost)+' اسکادران از دست رفت':''));
   if(U.fxStrike && p[1]==='air'){ const b=E.BASES[+p[2]]; U.fxStrike('air', b.r, []); }
   U.closeSheet(); U.topbar(); U.setDirty(); return true; };
 
@@ -275,3 +295,8 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
     U.extraTaps.push({x:sx,y:sy,msg:f.n+' · '+E.name(f.t)+(known?' · '+fa(f.sz)+' ناوگروه':'')+' · '+SEA.n[f.z], fn: hos? ()=>U.openFleet(k) : null}); });
   c.restore(); });
 })();
+
+/* ───── ۸. بندرهای جاافتاده (۱.۲) ───── */
+(function(){ const D=window.GD; if(!D.SEA||!D.SEA.port) return;
+  const add={879:[29,25], 426:[8], 16:[11], 303:[13], 17:[11], 130:[15], 1:[40], 503:[41]};
+  for(const i in add) if(!(D.SEA.port[i]||[]).length) D.SEA.port[i]=add[i]; })();

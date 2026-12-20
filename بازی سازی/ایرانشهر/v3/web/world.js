@@ -33,7 +33,7 @@ const BASES=[['اینجرلیک','TUR',35.43,37.0,1334,9999],['ناوگان پن
  ['التنف','SYR',38.62,33.5,1395,9999],['موفق السلطی','JOR',36.78,32.36,1392,9999],['ماناس','KGZ',74.48,43.06,1380.7,1393.3],['خان‌آباد','UZB',65.92,38.83,1380.7,1384.6]]
  .map((b,id)=>({id,n:b[0],t:b[1],lon:b[2],lat:b[3],r:near(b[1],b[2],b[3]),a:b[4],z:b[5]}));
 E.BASES=BASES;
-E.usBases=function(){ st(); const y=jy(); return BASES.filter(b=>b.r>=0 && y>=b.a && y<b.z && S.R[b.r].c!==S.me).map(b=>Object.assign({lv:Math.min(3,1+Math.floor((y-b.a)/6)), off:!!(S.baseOff&&S.baseOff[b.id]>S.day)},b)); };
+E.usBases=function(){ st(); const y=jy(); return BASES.filter(b=>b.r>=0 && y>=b.a && y<b.z && S.R[b.r].c!==S.me && !(S.baseDead&&S.baseDead[b.id])).map(b=>Object.assign({lv:Math.min(3,1+Math.floor((y-b.a)/6)), off:!!(S.baseOff&&S.baseOff[b.id]>S.day)},b)); };
 
 /* ───── ۳. اشغال عراق و افغانستان ───── */
 function occupy(tag, quick){ if(!S.C[tag]) return; if(S.C[tag].st==='war' && E.enemy(tag)) return; if(S.R.filter(x=>x.o===tag&&x.c===S.me).length>S.R.filter(x=>x.o===tag).length/2) return;
@@ -145,12 +145,14 @@ const oldFx=E.fxExt; E.fxExt=function(k,a,b,c2){ st();
 E.hooks.newGame.push(s=>{ S=s; if(s.era==='free'){ s.hzUntil=s.day+150; } });
 E.hooks.load.push(s=>{ S=s; VC=null; });
 let first=true;
-function fallTick(){ S.fall=S.fall||{}; for(const t in S.C){ const c=S.C[t]; if(c.st!=='war'||t==='REB'||t==='ISIS'||c.airWar>0){ delete S.fall[t]; continue; }
+function checkWin(){ if(!S.won && S.R.every(x=>x.c===S.me)){ S.won=1; log('همهٔ جهان زیر پرچم ایران است','mil'); alert('پیروزی', 'همهٔ کشورهای جهان زیر فرمان ایران درآمدند. می‌توانی بازی را ادامه دهی.'); } }
+function fallTick(){ S.fall=S.fall||{}; const gone=[]; for(const t in S.C){ const c=S.C[t]; if(c.st!=='war'||t==='REB'||t==='ISIS'){ delete S.fall[t]; continue; }
     if(S.R.some(x=>x.c===t)){ delete S.fall[t]; continue; } S.fall[t]=(S.fall[t]||0)+1;
-    if(S.fall[t]>=5){ delete S.fall[t]; E.endWar(t,'annex'); c.dead=S.R.some(x=>x.o===t)?0:1; log(E.name(t)+' تسلیم شد؛ همهٔ خاکش در دست دیگران است','mil'); alert('تسلیم', E.name(t)+' دیگر خاکی ندارد و تسلیم شد.'); } } }
+    if(S.fall[t]>=5){ delete S.fall[t]; E.endWar(t,'annex',true); c.dead=S.R.some(x=>x.o===t)?0:1; log(E.name(t)+' تسلیم شد؛ همهٔ خاکش در دست دیگران است','mil'); gone.push(E.name(t)); } }
+  if(gone.length) alert('تسلیم', gone.length===1? gone[0]+' دیگر خاکی ندارد و تسلیم شد.' : gone.join('، ')+' تسلیم شدند.');
+  checkWin(); }
 E.hooks.day.push(()=>{ st(); VC=null; histTick(first); first=false; fallTick(); allyTick();
   S.U.forEach(u=>{ if(u.o!==S.me && !isAlly(u.o)) return; if(u.k==='div'){ u.xp=(u.xp||0)+(u.atk>=0?0.4:(Object.values(S.C).some(c=>c.st==='war')?0.02:0.05)); } else u.xp=(u.xp||0)+0.03; u.xp=Math.min(120,u.xp); applyRank(u); });
-  if(!S.won && S.day%5===0 && S.R.every(x=>x.c===S.me)){ S.won=1; log('همهٔ جهان زیر پرچم ایران است','mil'); alert('پیروزی', 'همهٔ کشورهای جهان زیر فرمان ایران درآمدند. می‌توانی بازی را ادامه دهی.'); }
   if(S.era==='free' && !S.hzLog && E.hormuzClosed()){ S.hzLog=1; log('تنگهٔ هرمز بسته است؛ مسیرهای تجارت دریایی مختل شده‌اند','eco'); } });
 E.hooks.month.push(()=>{ st(); edevMonth(); worldDiplo(); });
 })();

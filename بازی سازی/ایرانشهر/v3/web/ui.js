@@ -536,7 +536,9 @@ function toast(t){ if(!t) return; const d=document.createElement('div'); d.class
 E.onAlert=(t,x)=>toast(t+': '+x);
 E.onLog=l=>{ if(sheetKey==='log') renderSheet(); };
 E.onRaid=(i,hit,int)=>{ flash=i; setTimeout(()=>{ flash=null; dirty=true; },900); dirty=true; };
-E.onPeaceOffer=t=>{ E.pendingEvent={ev:{t:E.name(t)+' پیشنهاد صلح می‌دهد', cat:'int', x:'دولت '+E.name(t)+' خواستار آتش‌بس و صلح سفید است. با پذیرش، نیروها به مرزهای پیشین برمی‌گردند.', o:[{t:'پذیرش صلح', e:{sat:3}, fx2:'peace:'+t},{t:'ادامهٔ جنگ', e:{sup:1}}]}}; };
+E.onPeaceOffer=t=>{ const occ=S.R.filter(x=>x.o===t&&x.c===S.me).length;
+  E.pendingEvent= occ? {ev:{t:E.name(t)+' پیشنهاد صلح می‌دهد', cat:'int', x:'دولت '+E.name(t)+' خسته از جنگ، حاضر است '+fa(occ)+' منطقهٔ اشغالی را به ایران واگذار کند و صلح کند.', o:[{t:'پذیرش و الحاق مناطق', e:{sat:2}, fx2:'peaceA:'+t},{t:'صلح سفید و بازگشت به مرزها', e:{sat:3}, fx2:'peace:'+t},{t:'ادامهٔ جنگ', e:{sup:1}}]}}
+  : {ev:{t:E.name(t)+' پیشنهاد صلح می‌دهد', cat:'int', x:'دولت '+E.name(t)+' خواستار آتش‌بس و صلح سفید است. با پذیرش، نیروها به مرزهای پیشین برمی‌گردند.', o:[{t:'پذیرش صلح', e:{sat:3}, fx2:'peace:'+t},{t:'ادامهٔ جنگ', e:{sup:1}}]}}; };
 function showEvent(){ const P=E.pendingEvent; if(!P) return; const ev=P.ev; pause(true);
   $('#ev .cat').textContent={pol:'سیاست',eco:'اقتصاد',mil:'نظامی',int:'بین‌الملل',sci:'علم',nat:'طبیعت'}[ev.cat]||'رویداد';
   $('#ev h2').textContent=ev.t; $('#ev .d').textContent=E.jstr(E.jdate())+(P.hist?' · رویداد تاریخی':P.rand?' · رویداد تصادفی':'');
