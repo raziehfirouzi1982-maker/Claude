@@ -1,0 +1,27 @@
+<!doctype html><html lang="fa"><head><meta charset="utf-8"><title>مدل‌های رساما</title>
+<style>html,body{margin:0;overflow:hidden;background:#e6eaef}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./source/node_modules/three/build/three.module.js","three/addons/":"./source/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+// viewer.html?m=station  — loads a GLB, plays its clip at ?p=0..1
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color('#e6eaef'); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.75;
+const k = new THREE.DirectionalLight('#fff7ee', 2.4); k.position.set(-6, 14, 9); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); Object.assign(k.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); k.shadow.normalBias = 0.02; s.add(k);
+const f = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.25 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 200);
+window.load = async (m, p = 0, az = 25, el = 14) => {
+  if (window.cur) s.remove(window.cur);
+  const g = await new GLTFLoader().loadAsync(`glb/${m}.glb`); window.cur = g.scene; s.add(g.scene);
+  g.scene.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
+  if (g.animations[0]) { const mx = new THREE.AnimationMixer(g.scene); const a = mx.clipAction(g.animations[0]); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play(); mx.setTime(g.animations[0].duration * p * 0.9999); }
+  g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true), c = b.getCenter(new THREE.Vector3()), R = b.getBoundingSphere(new THREE.Sphere()).radius * 1.08 / Math.sin(15 * Math.PI / 180) / Math.min(1, cam.aspect); f.position.y = b.min.y;
+  const A = az * Math.PI / 180, E = el * Math.PI / 180; cam.position.set(c.x + Math.sin(A) * Math.cos(E) * R, c.y + Math.sin(E) * R, c.z + Math.cos(A) * Math.cos(E) * R); cam.lookAt(c); window.ctl && ctl.target.copy(c); r.render(s, cam);
+  return { clips: g.animations.map(a => a.name), size: b.getSize(new THREE.Vector3()).toArray().map(x => +x.toFixed(2)) };
+};
+window.ctl = new OrbitControls(cam, r.domElement); ctl.addEventListener('change', () => r.render(s, cam));
+load(q.get('m') || 'station', +(q.get('p') || 0)).then(() => window.READY = true);
+</script></body></html>
