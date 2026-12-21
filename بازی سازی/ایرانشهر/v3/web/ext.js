@@ -91,7 +91,7 @@ E.tm = function(u, role){
   return role==='a'? 1+0.55*share : role==='d'? 1+0.2*share : 1+0.2*share; };
 
 /* ───────── تولید ادوات ───────── */
-E.milfN = ()=>{ let n=0; S.R.forEach(x=>{ if(x.c==='IRN') n+=x.eb.filter(b=>b==='milf').length; }); return n; };
+E.milfN = ()=>{ let n=0; S.R.forEach(x=>{ if(x.c==='IRN') n+=E.BW(x,'milf'); }); return Math.floor(n+0.001); };
 E.linesUsed = ()=>Object.values(S.lines).reduce((a,v)=>a+v,0);
 E.setLine = function(k, dv){ const cur=S.lines[k]||0; const nv=Math.max(0,cur+dv);
   if(dv>0 && E.linesUsed()+dv>E.milfN()) return 'کارخانهٔ نظامی آزاد نداری (همه '+fa(E.milfN())+' کارخانه مشغول‌اند)';
@@ -343,7 +343,7 @@ function intelMonth(){ const I=S.intel;
     const r=rnd();
     if(r<0.35 && S.rs.length){ const x=S.rs[Math.floor(rnd()*S.rs.length)]; S.rprog[x.id]=Math.max(0,(S.rprog[x.id]||0)*0.6); log('نفوذ اطلاعاتی '+E.name(t)+' پروژهٔ «'+E.TECH[x.id].n+'» را عقب انداخت','int'); }
     else if(r<0.6){ const cand=[]; S.R.forEach((x,i)=>{ if(x.c==='IRN') x.mb.forEach((b,k)=>{ if(b==='msl'||b==='ad') cand.push([i,k]); }); x.c==='IRN'&&x.eb.forEach((b,k)=>{ if(b==='milf'||b==='uni') cand.push([i,-k-1]); }); });
-      if(cand.length && rnd()<0.5){ const [i,k]=cand[Math.floor(rnd()*cand.length)]; const x=S.R[i]; const b = k>=0? x.mb.splice(k,1)[0] : x.eb.splice(-k-1,1)[0]; log('خرابکاری '+E.name(t)+': '+D.B[b].n+' در '+REG[i].n+' از کار افتاد','int',i); alert('خرابکاری', D.B[b].n+' در '+REG[i].n+' منفجر شد.'); } }
+      if(cand.length && rnd()<0.5){ const [i,k]=cand[Math.floor(rnd()*cand.length)]; const x=S.R[i]; const b = k>=0? x.mb[k] : x.eb[-k-1]; if(E.damageB) E.damageB(i, k>=0?'m':'e', k>=0?k:-k-1, 50+rnd()*40); log('خرابکاری '+E.name(t)+': '+D.B[b].n+' در '+REG[i].n+' آسیب جدی دید','int',i); alert('خرابکاری', D.B[b].n+' در '+REG[i].n+' منفجر شد.'); } }
     else if(r<0.8){ const own=S.R.map((x,i)=>i).filter(i=>S.R[i].o==='IRN'); const i=own[Math.floor(rnd()*own.length)]; S.R[i].un=clamp(S.R[i].un+15,0,100); log('شبکه‌های وابسته به '+E.name(t)+' در '+REG[i].n+' ناآرامی به راه انداختند','int',i); }
     else { S.rp=Math.max(0,S.rp-15); log('اطلاعات فنی به '+E.name(t)+' درز کرد','int'); }
   }

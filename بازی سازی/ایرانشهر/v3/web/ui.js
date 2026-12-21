@@ -49,10 +49,12 @@ let VW=0,VH=0,DPR=1; const cam={x:2650,y:640,z:1};
 let mode=1, dirty=true, sel=null, target=null, flash=null, hoverR=-1;
 function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); VW=cv.clientWidth; VH=cv.clientHeight; cv.width=VW*DPR; cv.height=VH*DPR; dirty=true; }
 const minZ=()=>Math.max(VW/M.w, VH/M.h)*0.98;
-function clampCam(){ cam.z=Math.max(minZ(),Math.min(40,cam.z)); const hw=VW/2/cam.z, hh=VH/2/cam.z;
+function clampCam(){ cam.z=Math.max(minZ(),Math.min(UI.maxZ||40,cam.z)); const hw=VW/2/cam.z, hh=VH/2/cam.z;
   cam.x=Math.max(hw,Math.min(M.w-hw,cam.x)); cam.y=Math.max(hh,Math.min(M.h-hh,cam.y)); }
-const toW=(sx,sy)=>[(sx-VW/2)/cam.z+cam.x,(sy-VH/2)/cam.z+cam.y];
-const toS=(wx,wy)=>[(wx-cam.x)*cam.z+VW/2,(wy-cam.y)*cam.z+VH/2];
+const toW0=(sx,sy)=>[(sx-VW/2)/cam.z+cam.x,(sy-VH/2)/cam.z+cam.y];
+const toS0=(wx,wy)=>[(wx-cam.x)*cam.z+VW/2,(wy-cam.y)*cam.z+VH/2];
+// نقشهٔ سه‌بعدی تبدیل صفحه↔نقشه را با دوربین کج خودش عوض می‌کند
+let toW=toW0, toS=toS0; UI.setProj=(s,w)=>{ toS=s||toS0; toW=w||toW0; dirty=true; };
 function focusIran(){ let bb=[1e9,1e9,-1e9,-1e9]; REG.forEach(r=>{ if(r.o0==='IRN'){ bb[0]=Math.min(bb[0],r.bb[0]); bb[1]=Math.min(bb[1],r.bb[1]); bb[2]=Math.max(bb[2],r.bb[2]); bb[3]=Math.max(bb[3],r.bb[3]); } });
   const side=VW<820?78:0; cam.z=Math.min((VW-side)*0.92/(bb[2]-bb[0]), (VH-260)/(bb[3]-bb[1])); cam.x=(bb[0]+bb[2])/2 + side/2/cam.z; cam.y=(bb[1]+bb[3])/2 + (VH>VW? 8:0); clampCam(); dirty=true; }
 E.focusIran=focusIran;
@@ -99,7 +101,7 @@ function drawLabels(){
     let t=REG[i].lab!=null? REG[i].lab : REG[i].n; if(!t) continue;
     if(mode===2) t+=' '+fa(REG[i].grp? grpSat(REG[i].grp) : x.sat)+'٪';
     if(!put(t,sx,sy-(mode===3&&own?7:0),size,own?'#fff4d6':'#d9dde3',own?600:400)) continue;
-    if(mode===3 && own && z>3.2){ const eb=x.eb.length, mb=x.mb.length; put('اقتصادی '+fa(eb)+'/'+fa(E.econSlots(i))+' · نظامی '+fa(mb)+'/'+fa(D.MIL_SLOTS)+' · راه '+fa(x.inf),sx,sy+8,Math.max(8,size-3),'#9fd3ff',400,true); }
+    if(mode===3 && own && z>3.2){ const eb=x.eb.length, mb=x.mb.length; put('اقتصادی '+fa(eb)+'/'+fa(E.econSlots(i))+' · نظامی '+fa(mb)+'/'+fa(E.milSlots?E.milSlots(i):D.MIL_SLOTS)+' · راه '+fa(x.inf),sx,sy+8,Math.max(8,size-3),'#9fd3ff',400,true); }
   }
 }
 
@@ -191,25 +193,29 @@ function seaAt(wx,wy){ const SE=D.SEA; if(!seaZ) return -1; const x=Math.floor(w
 UI.seaAt=seaAt;
 
 /* ───── رسم ───── */
-function draw(){
-  if(!S) return; dirty=false;
-  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#0d1a26'; ctx.fillRect(0,0,VW,VH);
-  ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(VW/2-cam.x*cam.z),DPR*(VH/2-cam.y*cam.z));
-  const [wx0,wy0]=toW(0,0),[wx1,wy1]=toW(VW,VH);
-  if(D.SEA){ if(!SEAC) buildSea(); if(D.SEAV) drawSeaVec(); else if(SEAC){ ctx.imageSmoothingEnabled=true; ctx.drawImage(SEAC,0,0,D.SEA.w*D.SEA.sc,D.SEA.h*D.SEA.sc); } }
+// لایهٔ زمین (رنگ مناطق، مرزها، انتخاب) در مختصات نقشه؛ px اندازهٔ یک پیکسل صفحه در واحد نقشه
+function drawLand(ctx,rect,px,on3d){ const [wx0,wy0,wx1,wy1]=rect; const zz=1/px;
+  if(!on3d && D.SEA){ if(!SEAC) buildSea(); if(D.SEAV) drawSeaVec(); else if(SEAC){ ctx.imageSmoothingEnabled=true; ctx.drawImage(SEAC,0,0,D.SEA.w*D.SEA.sc,D.SEA.h*D.SEA.sc); } }
   const tgts = target? target.set : null;
   for(let i=0;i<NR;i++){ const b=REG[i].bb; if(b[2]<wx0||b[0]>wx1||b[3]<wy0||b[1]>wy1) continue;
-    ctx.globalAlpha=alphaOf(i)*(terOK(TER.w)? (mode===1?0.55:mode===4?0.62:mode===3?0.72:0.85) : 1); ctx.fillStyle=fillOf(i); ctx.fill(RP[i]);
+    ctx.globalAlpha=alphaOf(i)*(on3d? (mode===1?0.22:mode===4?0.5:mode===3?0.38:0.62)*(zz<8?1:zz<30?0.6:0.35) : terOK(TER.w)? (mode===1?0.55:mode===4?0.62:mode===3?0.72:0.85) : 1); ctx.fillStyle=fillOf(i); ctx.fill(RP[i]);
     const x=S.R[i]; if(x.c!==x.o && (mode===1||mode===4||mode===3)){ ctx.globalAlpha=0.55; ctx.fillStyle=hatch(ctx, mode===4? ST_COL[E.status(x.o)] : tagColor(x.o)); ctx.fill(RP[i]); }
     if(tgts && tgts.has(i)){ ctx.globalAlpha=0.45; ctx.fillStyle='#ff3b3b'; ctx.fill(RP[i]); }
   }
   ctx.globalAlpha=1;
-  if(cam.z>1.6){ ctx.lineWidth=0.6/cam.z*Math.min(2,cam.z/1.6); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke(ALLB); }
-  ctx.lineWidth=1.3/cam.z; ctx.strokeStyle='rgba(8,10,14,.9)'; ctx.stroke(CTRYB);
+  if(zz>1.6){ ctx.lineWidth=0.6/zz*Math.min(2,zz/1.6); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke(ALLB); }
+  ctx.lineWidth=1.3/zz; ctx.strokeStyle='rgba(8,10,14,.9)'; ctx.stroke(CTRYB);
   // مرز ایران
-  if(S._irB){ ctx.lineWidth=2.2/cam.z; ctx.strokeStyle='#ffd766'; ctx.stroke(S._irB); }
-  if(sel && sel.r!=null){ ctx.lineWidth=2.5/cam.z; ctx.strokeStyle='#fff'; ctx.stroke(RP[sel.r]); }
-  if(flash!=null){ ctx.lineWidth=3/cam.z; ctx.strokeStyle='#ff5'; ctx.stroke(RP[flash]); }
+  if(S._irB){ ctx.lineWidth=2.2/zz; ctx.strokeStyle='#ffd766'; ctx.stroke(S._irB); }
+  if(sel && sel.r!=null){ ctx.lineWidth=2.5/zz; ctx.strokeStyle='#fff'; ctx.stroke(RP[sel.r]); }
+  if(flash!=null){ ctx.lineWidth=3/zz; ctx.strokeStyle='#ff5'; ctx.stroke(RP[flash]); }
+}
+function draw(){
+  if(!S) return; dirty=false;
+  if(UI.m3){ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); UI.m3.frame(); }
+  else { ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#0d1a26'; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(VW/2-cam.x*cam.z),DPR*(VH/2-cam.y*cam.z));
+    const [wx0,wy0]=toW(0,0),[wx1,wy1]=toW(VW,VH); drawLand(ctx,[wx0,wy0,wx1,wy1],1/cam.z,false); }
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawLabels(); drawSeaLabels(); drawUnits();
   if(UI.anim()){ if(!cache.c) cache.c=document.createElement('canvas'); if(cache.c.width!==cv.width||cache.c.height!==cv.height){ cache.c.width=cv.width; cache.c.height=cv.height; } const g=cache.c.getContext('2d'); g.clearRect(0,0,cv.width,cv.height); g.drawImage(cv,0,0); cache.ok=true; }
@@ -444,11 +450,11 @@ function shRegion0(i){ const x=S.R[i], r=REG[i]; const mine=x.c==='IRN'&&x.o==='
       '<p class="mut">راه بهتر حرکت لشکرها و تولید را سریع‌تر می‌کند.</p>'+btn('infra:'+i,'توسعهٔ راه ('+E.fmtT(E.infraCost(i))+' میلیارد تومان)','',x.inf>=D.INFRA.max)+'</div>';
     if(mine){
       const cap=E.econSlots(i); h+='<h3>جایگاه‌های اقتصادی ('+fa(x.eb.length)+' از '+fa(cap)+')</h3><div class="slots">';
-      for(let k=0;k<cap;k++){ const b=x.eb[k]; h+= b? '<div class="slot f"><b>'+D.B[b].n+'</b>'+btn('demo:'+i+':'+b,'تخریب','xs ghost')+'</div>' : '<div class="slot e">خالی</div>'; }
+      for(let k=0;k<Math.max(cap,x.eb.length);k++){ const b=x.eb[k]; h+= b? '<div class="slot f"><b>'+D.B[b].n+'</b>'+(d=>d>0? '<i class="bdm'+(d>=60?' bad':'')+'">آسیب '+fa(Math.round(d))+'٪</i>'+((x.rep||[]).some(r=>r.a==='e'&&r.j===k)?'<i class="bdm rp">بازسازی…</i>':btn('rep:'+i+':e:'+k,'بازسازی '+T(E.repCost(i,'e',k)),'xs')) : '')((x.ebd||[])[k]||0)+btn('demo:'+i+':'+b,'تخریب','xs ghost')+'</div>' : '<div class="slot e">خالی</div>'; }
       h+='</div><div class="card">'; ['civ','milf','uni','ref'].forEach(k=>{ const B=D.B[k]; const err=E.canBuild(i,k); h+='<div class="off"><div><b>'+B.n+'</b><em>'+B.d+'</em><small>'+T(B.cost)+' · '+fa(Math.round(B.t))+' روز</small></div>'+btn('build:'+i+':'+k,'ساخت','sm',!!err,err||'')+'</div>'; });
       h+=btn('fdi:'+i,'جذب سرمایه‌گذار خارجی (کارخانه رایگان، قدرت سیاسی)','ghost')+'</div>';
-      h+='<h3>جایگاه‌های نظامی ('+fa(x.mb.length)+' از '+fa(D.MIL_SLOTS)+')</h3><div class="slots">';
-      for(let k=0;k<D.MIL_SLOTS;k++){ const b=x.mb[k]; h+= b? '<div class="slot f m"><b>'+D.B[b].n+'</b>'+btn('demo:'+i+':'+b,'تخریب','xs ghost')+'</div>' : '<div class="slot e">خالی</div>'; }
+      const mcap=E.milSlots?E.milSlots(i):D.MIL_SLOTS; h+='<h3>جایگاه‌های نظامی ('+fa(x.mb.length)+' از '+fa(mcap)+')</h3><div class="slots">';
+      for(let k=0;k<Math.max(mcap,x.mb.length);k++){ const b=x.mb[k]; h+= b? '<div class="slot f m"><b>'+D.B[b].n+'</b>'+(d=>d>0? '<i class="bdm'+(d>=60?' bad':'')+'">آسیب '+fa(Math.round(d))+'٪</i>'+((x.rep||[]).some(r=>r.a==='m'&&r.j===k)?'<i class="bdm rp">بازسازی…</i>':btn('rep:'+i+':m:'+k,'بازسازی '+T(E.repCost(i,'m',k)),'xs')) : '')((x.mbd||[])[k]||0)+btn('demo:'+i+':'+b,'تخریب','xs ghost')+'</div>' : '<div class="slot e">خالی</div>'; }
       h+='</div><div class="card">'; ['bar','air','nav','msl','ad'].forEach(k=>{ const B=D.B[k]; const err=E.canBuild(i,k); h+='<div class="off"><div><b>'+B.n+'</b><em>'+B.d+'</em><small>'+T(B.cost)+' · '+fa(B.t)+' روز</small></div>'+btn('build:'+i+':'+k,'ساخت','sm',!!err,err||'')+'</div>'; });
       h+='</div>';
       if(x.q.length) h+='<p class="mut">در دست ساخت: '+x.q.map(q=>(q.k==='inf'?'راه':D.B[q.k].n)+' ('+fa(q.t)+' روز)').join('، ')+'</p>';
@@ -598,7 +604,7 @@ resize();
 /* بارگذاری مجدد داغ و آزمون */
 if(/[?&]debug=1/.test(location.search)) window.__game={E, boot, setMode, act, focusIran, centerOn, tap, regionAt, selectStack, openRegion, openSheet:(k)=>openSheet(k,UI.sheets['tab_'+k]||{gov:shGov,eco:shEco,mil:shMil,dip:shDip,res:shRes,log:shLog}[k]), closeSheet,
   run(days){ for(let d=0;d<days;d++){ if(E.pendingEvent){ E.chooseEvent(0); } E.tick(); } mapChanged(); topbar(); dirty=true; }, draw:()=>{ dirty=true; draw(); }, get S(){ return S; }, cam, pause, showEvent };
-Object.assign(UI,{vw:()=>[VW,VH,DPR], RP:()=>RP, sel:()=>sel, dayFrac:()=>paused?0:Math.min(1,(performance.now()-(loop.t||0))/SPD[speed]), isPaused2:()=>paused, showSelBar:()=>showSelBar(), openSheet, renderSheet, closeSheet, btn, bar, row, T, toast, ctx, cam, toS, toW, getS:()=>S, setDirty:()=>{dirty=true}, mapChanged, topbar, getMode:()=>mode, setMode, centerOn, satColor, ST_COL, ST_NAME, roundRect, startTarget, endTarget, showEvent, pause, sheetKey:()=>sheetKey, act, openRegion, tagColor, IRC, REG, effText, base:{gov:shGov0, eco:shEco0, mil:shMil0, dip:shDip0, res:shRes0, country:shCountry0, region:shRegion0}, isPaused:()=>paused});
+Object.assign(UI,{vw:()=>[VW,VH,DPR], RP:()=>RP, sel:()=>sel, dayFrac:()=>paused?0:Math.min(1,(performance.now()-(loop.t||0))/SPD[speed]), isPaused2:()=>paused, showSelBar:()=>showSelBar(), openSheet, renderSheet, closeSheet, btn, bar, row, T, toast, ctx, cam, toS:(x,y)=>toS(x,y), toW:(x,y)=>toW(x,y), drawLand, layerSig:()=>[mode,sel&&sel.r,flash,target&&target.set&&target.set.size,hoverR].join('|'), getS:()=>S, setDirty:()=>{dirty=true}, mapChanged, topbar, getMode:()=>mode, setMode, centerOn, satColor, ST_COL, ST_NAME, roundRect, startTarget, endTarget, showEvent, pause, sheetKey:()=>sheetKey, act, openRegion, tagColor, IRC, REG, effText, base:{gov:shGov0, eco:shEco0, mil:shMil0, dip:shDip0, res:shRes0, country:shCountry0, region:shRegion0}, isPaused:()=>paused});
 window.claude?.hot?.snapshot?.(()=>S? {S:E.save(), mode, cam:{...cam}} : null);
 function start(data){ if(data && data.S){ boot(data.S); Object.assign(cam,data.cam||{}); setMode(data.mode||1); clampCam(); } else showStart(); requestAnimationFrame(loop); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

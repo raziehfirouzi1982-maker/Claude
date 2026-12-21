@@ -179,7 +179,7 @@ function assignTrait(slot, name){
 }
 function ensureBases(ir){ // ظرفیت پایگاه شروع باید با یگان‌های واقعی جور باشد
   const need=(k,b,per,pref)=>{ let have=0; S.R.forEach(x=>{ if(x.c===S.me) have+=x.mb.filter(v=>v===b).length*per; });
-    let g=0; while(have<ir[k] && g++<40){ let put=false; for(const nm of pref){ const i=IRIDX[nm]; if(i==null) continue; const x=S.R[i]; if(x.c!==S.me||x.mb.length>=D.MIL_SLOTS) continue; if(b==='nav'&&!REG[i].coast) continue; x.mb.push(b); have+=per; put=true; if(have>=ir[k]) break; } if(!put) break; } };
+    let g=0; while(have<ir[k] && g++<40){ let put=false; for(const nm of pref){ const i=IRIDX[nm]; if(i==null) continue; const x=S.R[i]; if(x.c!==S.me||x.mb.length>=(E.milSlots?E.milSlots(i):D.MIL_SLOTS)) continue; if(b==='nav'&&!REG[i].coast) continue; x.mb.push(b); have+=per; put=true; if(have>=ir[k]) break; } if(!put) break; } };
   need('navy','nav',2,['هرمزگان','بوشهر','سیستان و بلوچستان','خوزستان','مازندران','گیلان','گلستان']);
   need('air','air',3,['تهران','اصفهان','فارس','خوزستان','همدان','آذربایجان شرقی','خراسان رضوی','کرمانشاه','بوشهر','هرمزگان']);
 }
@@ -211,6 +211,9 @@ E.mslRange = ()=> S.techs.m10?2000 : S.techs.m6?1300 : (S.msl>0?300:0);
 E.econSlots = i=>{ const p=S.R[i].pop; for(const [lim,n] of D.ECON_SLOTS) if(p<lim) return n; return 6; };
 E.isOil = i=>S.R[i].oil>0 || (S.R[i].o!==S.me && false);
 
+/* ساختمان آسیب‌دیده به نسبت آسیبش کار می‌کند: وزن = ۱ − آسیب٪ */
+function BW(x,k,mil){ const a=mil?x.mb:x.eb, d=mil?x.mbd:x.ebd; let s=0; for(let j=0;j<a.length;j++) if(a[j]===k) s+=1-((d&&d[j])||0)/100; return s; }
+E.BW=BW;
 function upkeep(){ let u=0, nd=0; S.U.forEach(x=>{ if(x.o===S.me){ u+=D.U[x.k].up; if(x.k==='div') nd++; } });
   if(nd>200) u+=D.U.div.up*(nd-200)*((nd-200)/200); // ارتش بسیار بزرگ: هزینهٔ فرماندهی و لجستیک تصاعدی
   S.R.forEach(x=>{ if(x.o===S.me){ x.eb.forEach(b=>u+=D.B[b].up); x.mb.forEach(b=>u+=D.B[b].up); } }); return u; }
@@ -224,7 +227,7 @@ E.recalc = function(){
   // سهم کنترل استان‌های نفتی و آسیب
   let oilW=0, oilC=0, refs=0;
   S.R.forEach((x,i)=>{ if(x.o===S.me && x.oil){ oilW+=x.oil; oilC += x.c===S.me? x.oil*(1-x.dmg*0.5) : x.oil*0.4; } // استان اشغال‌شده: بیشتر میدان‌ها پشت خط جبهه می‌مانند
-    if(x.c===S.me) x.eb.forEach(b=>{ if(b==='ref') refs++; }); });
+    if(x.c===S.me) refs+=BW(x,'ref'); });
   const ctrlF = oilW? oilC/oilW : 1;
   const sancF = Math.min(1,(E.jdate()[0]<1390?[1,0.9,0.8,0.7]:[1,0.8,0.55,0.45])[S.sanc]+(S.sanc?mod('sancRelief'):0)); // پیش از ۱۳۹۰ تحریم‌ها فروش نفت را کمتر می‌بستند
   const block = blockadeLevel();
@@ -234,11 +237,11 @@ E.recalc = function(){
   let taxBase=0, taxAll=0;
   S.R.forEach((x,i)=>{ if(x.o!==S.me && x.c!==S.me) return;
     const g = x.pop*(0.6+x.dev*0.12)*(1+x.inf*0.05)*(1-x.un/200)*(1-x.dmg*0.4);
-    const civ = x.eb.filter(b=>b==='civ').length;
+    const civ = BW(x,'civ');
     const own = x.o===S.me && x.c===S.me ? 1 : x.c===S.me ? 0.3 : 0;
     taxAll += g*own; x._g = g; x._civ=civ; });
   const irPop = S.R.reduce((a,x)=>a+(x.o===S.me?x.pop:0),0);
-  const civN = S.R.reduce((a,x)=>a+(x.c===S.me?x.eb.filter(b=>b==='civ').length*(1-x.fdi*0.3/Math.max(1,x.eb.filter(b=>b==='civ').length)):0),0);
+  const civN = S.R.reduce((a,x)=>a+(x.c===S.me?BW(x,'civ')*(1-x.fdi*0.3/Math.max(1,x.eb.filter(b=>b==='civ').length)):0),0);
   const civ0 = S.civ0 || (S.civ0 = civN||1);
   const tax = ec.tax*1000/365 * (taxAll/(S.taxAll0||(S.taxAll0=taxAll||1))) * (1+0.45*Math.max(-0.9,(civN-civ0))/(Math.abs(civN-civ0)+40)) * (1+mod('tax'));
   // تجارت
@@ -248,12 +251,12 @@ E.recalc = function(){
   const spend = S.baseSpend*(1+mod('spend')) + upkeep() + S.weary*0.0;
   S.stat = {oilInc, tax, trade, inc, spend, up:upkeep(), base:S.baseSpend*(1+mod('spend')), net:inc-spend, exp, px, ctrlF, block, irPop};
   // تولید
-  let milf=0, uni=0; S.R.forEach(x=>{ if(x.c===S.me){ x.eb.forEach(b=>{ if(b==='milf') milf++; if(b==='uni') uni++; }); } });
+  let milf=0, uni=0; S.R.forEach(x=>{ if(x.c===S.me){ milf+=BW(x,'milf'); uni+=BW(x,'uni'); } });
   S.stat.eqd = (4 + milf*7)*(1+mod('eqp'));
   S.stat.rpd = (0.25 + uni*0.09)*(1+mod('research'));
   S.stat.ppd = (0.55 + S.sup*0.025)*(1+mod('pp'));
   S.stat.mpm = irPop*0.22*D.LAWS.consc.o[S.laws.consc].mp*(0.6+S.sup/45);
-  let mb=0; S.R.forEach(x=>{ if(x.c===S.me) mb+=x.mb.filter(b=>b==='msl').length; });
+  let mb=0; S.R.forEach(x=>{ if(x.c===S.me) mb+=BW(x,'msl',1); });
   S.stat.mslm = (S.techs.m6? mb*4*(1+mod('msl2')) : 0);
   S.stat.mslc = S.stat.mslm*D.U.msl.cost*12/365; S.stat.spend += S.stat.mslc; S.stat.net -= S.stat.mslc; // هزینهٔ تولید موشک روزانه در بودجه دیده می‌شود
   // رضایت ملی
@@ -327,7 +330,7 @@ E.canBuild = function(i,k){
   if(B.coast && !REG[i].coast) return 'فقط استان ساحلی';
   if(B.oil && !x.oil) return 'فقط استان نفت‌خیز';
   const used = (B.k==='mil'?x.mb:x.eb).length + x.q.filter(q=>D.B[q.k]&&D.B[q.k].k===B.k).length;
-  const cap = B.k==='mil'? D.MIL_SLOTS : E.econSlots(i);
+  const cap = B.k==='mil'? (E.milSlots?E.milSlots(i):D.MIL_SLOTS) : E.econSlots(i);
   if(used>=cap) return 'جایگاه خالی نیست ('+E.fa(cap)+' از '+E.fa(cap)+')';
   if(S.cash < B.cost && S.cash < 0) return 'خزانه خالی است';
   return null; };
@@ -340,13 +343,13 @@ E.buildInfra = function(i){ const x=S.R[i]; if(x.c!==S.me) return 'فقط در �
 E.demolish = function(i,k){ const x=S.R[i]; const arr=D.B[k].k==='mil'?x.mb:x.eb; const j=arr.indexOf(k); if(j<0) return;
   if(k==='air'){ const cap=(arr.filter(b=>b==='air').length-1)*3; const sqs=S.U.filter(u=>u.o===S.me&&u.k==='sq'&&u.home===i); if(sqs.length>cap) return 'اول اسکادران‌ها را جابه‌جا کن'; }
   if(k==='nav'){ const cap=(arr.filter(b=>b==='nav').length-1)*2; const nvs=S.U.filter(u=>u.o===S.me&&u.k==='nv'&&u.home===i); if(nvs.length>cap) return 'اول ناوگروه‌ها را جابه‌جا کن'; }
-  arr.splice(j,1); return null; };
+  arr.splice(j,1); const dd=D.B[k].k==='mil'?x.mbd:x.ebd; if(dd) dd.splice(j,1); return null; };
 function buildTick(){
   S.R.forEach((x,i)=>{ if(!x.q.length) return; const q=x.q[0];
     if(x.c!==S.me){ return; }
     q.t--; if(q.t<=0){ x.q.shift();
       if(q.k==='inf'){ x.inf=Math.min(5,x.inf+1); log('راه '+REG[i].n+' به سطح '+E.fa(x.inf)+' رسید','eco',i); }
-      else { (D.B[q.k].k==='mil'?x.mb:x.eb).push(q.k); if(q.fdi) x.fdi++; log(D.B[q.k].n+' در '+REG[i].n+' ساخته شد','eco',i); }
+      else { (D.B[q.k].k==='mil'?x.mb:x.eb).push(q.k); (D.B[q.k].k==='mil'?(x.mbd=x.mbd||[]):(x.ebd=x.ebd||[])).length=(D.B[q.k].k==='mil'?x.mb:x.eb).length-1; (D.B[q.k].k==='mil'?x.mbd:x.ebd).push(0); if(q.fdi) x.fdi++; log(D.B[q.k].n+' در '+REG[i].n+' ساخته شد','eco',i); }
     } });
 }
 
@@ -671,6 +674,7 @@ E.fireMissiles = function(i, n){
   if(n>bases*8) return 'هر پایگاه روزانه تا ۸ پرتاب؛ بیشتر از '+E.fa(bases*8)+' نمی‌شود';
   S.msl-=n; const tag=S.R[i].c; const ad=enemyAD(tag)*(1-(mod('mslAcc')||0));
   let hit=0; for(let k=0;k<n;k++) if(rnd()>ad) hit++;
+  if(hit && E.hitRegion) E.hitRegion(i, hit);
   const x=S.R[i]; x.dmg=Math.min(1,x.dmg+hit*0.02); x._gorg=Math.max(0,(x._gorg==null?100:x._gorg)-hit*3);
   S.U.forEach(u=>{ if(u.o===tag && u.r===i){ u.str-=hit*1.2; u.org-=hit*2; } });
   const c=S.C[tag]; c.pow=Math.max(1,c.pow-hit*0.03); c.air=Math.max(0,c.air-hit*0.01); c.weary=(c.weary||0)+hit*0.15;
@@ -714,7 +718,7 @@ function airTick(){
   }
 }
 function minDistTo(i, tag){ let best=1e9; S.R.forEach((x,j)=>{ if(x.c===tag){ const d=E.dist(i,j); if(d<best) best=d; } }); return best; }
-function adCover(i){ let lv=0; S.R.forEach((x,j)=>{ if(x.c===S.me){ const n=x.mb.filter(b=>b==='ad').length; if(n && (j===i || E.dist(i,j)<=400)) lv+=n*(j===i?1:0.6); } });
+function adCover(i){ let lv=0; S.R.forEach((x,j)=>{ if(x.c===S.me){ const n=BW(x,'ad',1); if(n && (j===i || E.dist(i,j)<=400)) lv+=n*(j===i?1:0.6); } });
   let fighters=0; S.U.forEach(u=>{ if(u.o===S.me&&u.k==='sq'&&u.mis&&u.mis.t==='sup'&&(u.mis.r===i||REG[u.mis.r].nb.includes(i))) fighters+=u.str/100; });
   return clamp(0.08 + lv*0.2*(1+mod('ad')) + fighters*0.08, 0, 0.88); }
 E.adCover = adCover;
@@ -723,7 +727,7 @@ function raid(i, tag, kind, n){
   for(let k=0;k<N;k++) if(rnd()>p) hit++;
   if(kind==='air' && hit<N){ S.C[tag].air = Math.max(0, S.C[tag].air-0.05*(N-hit)); }
   if(hit){ x.dmg=Math.min(1,x.dmg+hit*0.02); x.sat-=hit*0.4; S.satAdj -= hit*0.02;
-    if(rnd()<hit*0.06){ const arr = rnd()<0.5?x.mb:x.eb; if(arr.length){ const j=Math.floor(rnd()*arr.length); const b=arr.splice(j,1)[0]; log(D.B[b].n+' در '+REG[i].n+' ویران شد','mil',i); } } }
+    if(E.hitRegion) E.hitRegion(i, hit); }
   log((kind==='air'?'حملهٔ هوایی ':'حملهٔ موشکی ')+E.name(tag)+' به '+REG[i].n+': '+E.fa(N-hit)+' رهگیری، '+E.fa(hit)+' اصابت','mil',i);
   E.onRaid && E.onRaid(i, hit, N-hit);
   E.onFx&&E.onFx(kind==='air'?'air':'msl',{to:i, side:tag, hit, n:N});

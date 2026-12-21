@@ -164,7 +164,7 @@ E.hooks.day.push(()=>{ st(); if(!S.wf) return; const near=new Set(); S.R.forEach
     if(myN.length && rnd()<0.5){ const u=myN[Math.floor(rnd()*myN.length)]; const ar=(E.adCover?0:0); u.str=Math.max(5,u.str-(8+f.sz*6)*(0.6+rnd()*0.6)); u._bat=2; log(f.n+' به ناوگروه ایران در '+SEA.n[u.sz]+' حمله کرد','mil'); return; }
     const cs=[]; S.R.forEach((x,i)=>{ if(x.c===S.me && (SEA.port[i]||[]).some(z=>nz.includes(z))) cs.push(i); }); if(!cs.length) return;
     const i=cs[Math.floor(rnd()*cs.length)], x=S.R[i]; x.dmg=Math.min(1,x.dmg+0.04*f.sz); x.un=clamp(x.un+3,0,100);
-    if(x.mb.length && rnd()<0.15){ const b=x.mb.splice(Math.floor(rnd()*x.mb.length),1)[0]; log(f.n+' '+D.B[b].n+' در '+REG[i].n+' را منهدم کرد','mil',i); }
+    if(x.mb.length && rnd()<0.15){ const j=Math.floor(rnd()*x.mb.length), b=x.mb[j]; const dm=E.damageB? E.damageB(i,'m',j,(35+rnd()*55)*(1-(E.regDef?E.regDef(i).red:0))) : 0; log(f.n+' به '+D.B[b].n+' در '+REG[i].n+' '+fa(Math.round(dm))+'٪ آسیب زد','mil',i); }
     else log(f.n+' سواحل '+REG[i].n+' را با موشک و جنگنده زد','mil',i);
     E.onFx&&E.onFx('bomb',{to:i,side:f.t,hit:2,n:2});
     if(S.day-_ftAlert>12){ _ftAlert=S.day; alert('حملهٔ دریایی دشمن', f.n+' سواحل جنوب را هدف گرفته است. با موشک ضدکشتی، جنگنده یا ناوگروه می‌توانی به آن حمله کنی.'); } }); });
@@ -315,7 +315,7 @@ const canB0=E.canBuild; E.canBuild=function(i,k){ st(); if(k==='msl' && E.isClie
 const canS0=E.canStart; E.canStart=function(id){ st(); const T=E.TECH[id]; if(T && T.t==='nuc' && E.isClient()) return 'آمریکا برنامهٔ هسته‌ای را متوقف کرده است'; return canS0(id); };
 const HOSTILE=[
  {k:'sab', n:'خرابکاری', f(){ const c=[]; S.R.forEach((x,i)=>{ if(x.c===S.me && x.o===S.me) x.eb.concat(x.mb).forEach(b=>{ if(['milf','uni','msl','ad','ref'].includes(b)) c.push([i,b]); }); }); if(!c.length) return null;
-   const [i,b]=c[Math.floor(rnd()*c.length)], x=S.R[i]; const arr=D.B[b].k==='mil'?x.mb:x.eb; arr.splice(arr.indexOf(b),1); return 'انفجار مشکوک '+D.B[b].n+' '+REG[i].n+' را ویران کرد'; }},
+   const [i,b]=c[Math.floor(rnd()*c.length)], x=S.R[i]; const mil=D.B[b].k==='mil', arr=mil?x.mb:x.eb; const dm=E.damageB? E.damageB(i,mil?'m':'e',arr.indexOf(b),45+rnd()*45) : 0; return 'انفجار مشکوک به '+D.B[b].n+' '+REG[i].n+' '+E.fa(Math.round(dm))+'٪ آسیب زد'; }},
  {k:'ass', n:'ترور', f(){ const r=S.rs[Math.floor(rnd()*S.rs.length)]; if(!r) return null; S.rprog[r.id]=(S.rprog[r.id]||0)*0.7; S.satAdj-=0.5; return 'یک دانشمند ترور شد؛ پژوهش «'+E.TECH[r.id].n+'» عقب افتاد'; }},
  {k:'cyb', n:'حملهٔ سایبری', f(){ for(const k in (S.leff||{})) S.leff[k]=Math.min(S.leff[k],0.35); S.cash-=Math.abs(S.stat&&S.stat.inc||0)*6; return 'حملهٔ سایبری زیرساخت صنعتی و بانکی را مختل کرد'; }},
  {k:'unr', n:'تحریک ناآرامی', f(){ const c=S.R.map((x,i)=>i).filter(i=>S.R[i].c===S.me && S.R[i].o===S.me); if(!c.length) return null; const i=c[Math.floor(rnd()*c.length)]; S.R[i].un=clamp(S.R[i].un+20,0,100); return 'شبکه‌های وابسته به بیگانه در '+REG[i].n+' ناآرامی به راه انداختند'; }},
