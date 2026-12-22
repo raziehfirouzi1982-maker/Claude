@@ -1,7 +1,7 @@
 import asyncio, base64, sys
 from playwright.async_api import async_playwright
 import os; G=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'  # serve 3d-models/ on :8790 first
-N=['station','panel','bigbag','smallbag','battery','carton']
+N=['battery','carton']  # چهار مدل دیگر از source-blender ساخته می‌شوند؛ اینجا نسازشان وگرنه نسخهٔ قدیمی رویشان می‌نشیند
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
