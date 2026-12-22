@@ -129,7 +129,7 @@ E.canTrainT = function(tpl, i){ const T=D.TPL[tpl]; const x=S.R[i]; if(!x||x.c!=
   const busy=S.train.filter(t=>t.r===i&&t.k==='div').length, fac=x.mb.filter(b=>b==='bar').length; if(busy>=fac) return 'پادگان‌های این استان مشغول‌اند';
   if(S.mp<T.mp) return 'نیروی انسانی کافی نیست ('+fa(T.mp)+' هزار)'; if(S.eq<T.eq) return 'سلاح سبک کافی نیست ('+fa(T.eq)+')';
   for(const q in T.need) if((S.st[q]||0)<T.need[q]) return D.EQ[q].n+' کافی نیست ('+fa(S.st[q]||0)+' از '+fa(T.need[q])+')';
-  return null; };
+  return E.need(T.cost); };
 E.trainT = function(tpl, i){ const e=E.canTrainT(tpl,i); if(e) return e; const T=D.TPL[tpl];
   S.cash-=T.cost; S.mp-=T.mp; S.eq-=T.eq; for(const q in T.need) S.st[q]-=T.need[q];
   S.train.push({k:'div', tpl, r:i, t:Math.round(T.t/(1+E.mod('build')*0.5+E.mod('trainSp')))}); return null; };

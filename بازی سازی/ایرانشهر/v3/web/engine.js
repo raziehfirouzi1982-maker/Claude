@@ -30,7 +30,7 @@ function g2j(gy,gm,gd){ const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];
   let jy=(gy<=1600)?0:979; gy-=(gy<=1600)?621:1600; const gy2=(gm>2)?(gy+1):gy;
   let days=(365*gy)+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)-80+gd+gdm[gm-1];
   jy+=33*Math.floor(days/12053); days%=12053; jy+=4*Math.floor(days/1461); days%=1461;
-  jy+=Math.floor((days-1)/365); if(days>365) days=(days-1)%365;
+  if(days>365){ jy+=Math.floor((days-1)/365); days=(days-1)%365; } // روز صفر یعنی ۱ فروردین همان سال
   const jm=(days<186)?1+Math.floor(days/31):7+Math.floor((days-186)/30);
   const jd=1+((days<186)?(days%31):((days-186)%30)); return [jy,jm,jd]; }
 E.g2j = g2j;
@@ -164,7 +164,8 @@ E.newGame = function(era, sd){
   // یگان‌ها
   spawnStart(ir);
   computeCountryArmies();
-  E.hooks.newGame.forEach(f=>f(S));
+  E.pendingEvent=null; E.hooks.newGame.forEach(f=>f(S));
+  S.mod0={sat:mod('sat'), infl:mod('infl')}; // اثر فناوری‌های آغاز دوره در عدد پایهٔ دوره هست و نباید دوباره جمع شود
   S.baseSpend = 0; E.recalc();
   S.baseSpend = Math.max(S.stat.inc*0.3, S.stat.inc*1.02 - upkeep());
   initSat();
@@ -243,7 +244,7 @@ E.recalc = function(){
   const irPop = S.R.reduce((a,x)=>a+(x.o===S.me?x.pop:0),0);
   const civN = S.R.reduce((a,x)=>a+(x.c===S.me?BW(x,'civ')*(1-x.fdi*0.3/Math.max(1,x.eb.filter(b=>b==='civ').length)):0),0);
   const civ0 = S.civ0 || (S.civ0 = civN||1);
-  const tax = ec.tax*1000/365 * (taxAll/(S.taxAll0||(S.taxAll0=taxAll||1))) * (1+0.45*Math.max(-0.9,(civN-civ0))/(Math.abs(civN-civ0)+40)) * (1+mod('tax'));
+  const tax = ec.tax*1000/365 * (taxAll/(S.taxAll0||(S.taxAll0=taxAll||1))) * (1+0.32*Math.max(-0.9,(civN-civ0))/(Math.abs(civN-civ0)+40)) * (1+mod('tax'));
   // تجارت
   let trade=0; for(const t in S.C){ const c=S.C[t]; if(c.trade) trade += Math.min(12, c.gdp*0.00035); }
   trade *= [1,0.8,0.6,0.5][S.sanc];
@@ -280,7 +281,7 @@ function initSat(){ let sp=0, sv=0; S.R.forEach((x,i)=>{ if(x.o===S.me){ sp+=x.p
     else { const c=S.C[x.c]; x.sat = clamp((c?c.stab:55)+((i*13)%21)-10,5,95); x.un = clamp(50-x.sat*0.6,0,60); } });
 }
 function natSat(){
-  return S.satBase + mod('sat') + S.satAdj - Math.min(18,Math.max(0,S.infl-S.eraInfl)*25) - S.weary*0.8 - (S.cash<0?5:0) - S.sanc*1.5 + D.ERAS[S.era].eco.sanc*1.5;
+  return S.satBase + mod('sat') - (S.mod0?S.mod0.sat:0) + S.satAdj - Math.min(18,Math.max(0,S.infl-S.eraInfl)*25) - S.weary*0.8 - (S.cash<0?5:0) - S.sanc*1.5 + D.ERAS[S.era].eco.sanc*1.5;
 }
 E.natSat = natSat;
 function satTick(){ // هفتگی
@@ -332,14 +333,15 @@ E.canBuild = function(i,k){
   const used = (B.k==='mil'?x.mb:x.eb).length + x.q.filter(q=>D.B[q.k]&&D.B[q.k].k===B.k).length;
   const cap = B.k==='mil'? (E.milSlots?E.milSlots(i):D.MIL_SLOTS) : E.econSlots(i);
   if(used>=cap) return 'جایگاه خالی نیست ('+E.fa(cap)+' از '+E.fa(cap)+')';
-  if(S.cash < B.cost && S.cash < 0) return 'خزانه خالی است';
+  { const e=E.need(B.cost); if(e) return e; }
   return null; };
+E.need = c=> S.cash>=c? null : 'خزانه کم است: '+E.fmtT(c)+' لازم است و '+(S.cash>0?E.fmtT(S.cash)+' داری':'خزانه خالی است')+' (میلیارد تومان)';
 E.build = function(i,k){ const err=E.canBuild(i,k); if(err) return err;
   const B=D.B[k]; S.cash -= B.cost; const tt=Math.round(B.t/(1+mod('build'))); S.R[i].q.push({k, t:tt, t0:tt}); return null; };
 E.infraCost = i=>D.INFRA.cost*(1+S.R[i].inf*0.6)*(1-mod('infra'));
 E.buildInfra = function(i){ const x=S.R[i]; if(x.c!==S.me) return 'فقط در استان‌های خودت';
   if(x.inf + x.q.filter(q=>q.k==='inf').length >= D.INFRA.max) return 'راه این استان در بالاترین سطح است';
-  const c=E.infraCost(i); S.cash-=c; const tt=Math.round(D.INFRA.t/(1+mod('build'))); x.q.push({k:'inf', t:tt, t0:tt}); return null; };
+  const c=E.infraCost(i); { const e=E.need(c); if(e) return e; } S.cash-=c; const tt=Math.round(D.INFRA.t/(1+mod('build'))); x.q.push({k:'inf', t:tt, t0:tt}); return null; };
 E.demolish = function(i,k){ const x=S.R[i]; const arr=D.B[k].k==='mil'?x.mb:x.eb; const j=arr.indexOf(k); if(j<0) return;
   if(k==='air'){ const cap=(arr.filter(b=>b==='air').length-1)*3; const sqs=S.U.filter(u=>u.o===S.me&&u.k==='sq'&&u.home===i); if(sqs.length>cap) return 'اول اسکادران‌ها را جابه‌جا کن'; }
   if(k==='nav'){ const cap=(arr.filter(b=>b==='nav').length-1)*2; const nvs=S.U.filter(u=>u.o===S.me&&u.k==='nv'&&u.home===i); if(nvs.length>cap) return 'اول ناوگروه‌ها را جابه‌جا کن'; }
@@ -369,6 +371,7 @@ E.canTrain = function(k, i){
   if(k!=='div' && E.countU(k) >= E.capOf(k)) return 'ظرفیت پایگاه‌ها پر است';
   if(S.mp < U.mp) return 'نیروی انسانی کافی نیست';
   if(S.eq < U.eq) return 'جنگ‌افزار کافی نیست';
+  { const e=E.need(U.cost); if(e) return e; }
   return null; };
 E.trainU = function(k,i){ const err=E.canTrain(k,i); if(err) return err; const U=D.U[k];
   S.cash-=U.cost; S.mp-=U.mp; S.eq-=U.eq; S.train.push({k, r:i, t:Math.round(U.t/(1+mod('build')*0.5+mod('trainSp')))}); return null; };
@@ -406,8 +409,8 @@ E.diplo = function(tag, act){
      if(c.rel<60) return 'رابطه باید دست‌کم ‎+۶۰ باشد'; if(E.blocsOf(tag).includes('ناتو')&&S.era!=='e57') return 'عضو ناتو با تو پیمان نمی‌بندد';
      if((e=need(60))) return e; c.st='ally'; c.allyAt=S.day; log('پیمان اتحاد با '+E.name(tag)+' بسته شد','int'); return null;
    case 'unally': if(c.st!=='ally') return 'متحد نیست'; c.st= c.inf>=60?'aligned':'neutral'; relAdd(tag,-20); log('پیمان با '+E.name(tag)+' لغو شد','int'); return null;
-   case 'influence': if(c.st==='war') return 'در جنگ ممکن نیست'; if(S.cash<60) return 'خزانه کافی نیست';
-     if((e=need(15))) return e; S.cash-=60; const g=8*25/(c.pow+15)*(1+mod('inflc'));
+   case 'influence': if(c.st==='war') return 'در جنگ ممکن نیست'; if((c.infT||0)>S.day) return 'نفوذ تازه در '+E.name(tag)+' '+E.fa(c.infT-S.day)+' روز دیگر ممکن است'; { const q=E.need(E.infCost()); if(q) return q; }
+     if((e=need(15))) return e; S.cash-=E.infCost(); c.infT=S.day+30; const g=8*25/(c.pow+15)*(1+mod('inflc'));
      c.inf=clamp(c.inf+g,0,100); relAdd(tag,2);
      if(c.inf>=60 && c.st==='neutral'){ c.st='aligned'; log('دولت '+E.name(tag)+' با ایران همسو شد','int'); E.onAlert&&E.onAlert('دولت همسو', 'دولت '+E.name(tag)+' اکنون با ایران همسو است.'); }
      return null;
@@ -419,6 +422,7 @@ E.diplo = function(tag, act){
    case 'peace': return E.peace(tag,'white');
   }
 };
+E.infCost = ()=>Math.max(60, S.stat.inc*0.8);
 function occupiesMine(tag){ return S.R.some(x=>x.o===S.me&&x.c===tag); }
 E.warScore = function(tag){ // مثبت به نفع ایران
   let s=0; S.R.forEach(x=>{ if(x.o===tag && x.c===S.me) s+=1+x.pop*0.3; if(x.o===S.me && x.c===tag) s-=1+x.pop*0.3; });
@@ -666,13 +670,15 @@ E.mslTargets = function(){ const rng=E.mslRange(); if(!rng) return []; const bas
 E.inMslRange = i=>{ const rng=E.mslRange(); if(!rng) return false; return S.R.some((x,b)=>x.c===S.me && x.mb.includes('msl') && E.dist(b,i)<=rng); };
 function enemyAD(tag){ const c=S.C[tag]; if(!c) return 0.1; const base={ISR:S.era==='e57'?0.15:S.era==='e84'?0.45:0.78,USA:0.6,RUS:0.5,SUN:0.45,SAU:0.45,ARE:0.4}[tag]; return base!=null?base:0.1+c.pow/260; }
 E.enemyAD = enemyAD;
+E.mslCap = ()=>S.R.reduce((a,x)=>a+(x.c===S.me?x.mb.filter(b=>b==='msl').length*8:0),0);
+E.mslLeft = ()=>Math.max(0, E.mslCap()-(S.mslD&&S.mslD.d===S.day?S.mslD.n:0)); // پرتاب باقی‌ماندهٔ امروز
+E.mslUse = n=>{ if(!S.mslD||S.mslD.d!==S.day) S.mslD={d:S.day,n:0}; S.mslD.n+=n; };
 E.fireMissiles = function(i, n){
   if(!E.enemy(S.R[i].c)) return 'این منطقه دشمنِ در جنگ نیست';
   if(!E.inMslRange(i)) return 'بیرون از برد موشک‌ها';
-  const bases=S.R.filter(x=>x.c===S.me&&x.mb.includes('msl')).reduce((a,x)=>a+x.mb.filter(b=>b==='msl').length,0);
   if(S.msl<n) return 'موشک کافی نیست';
-  if(n>bases*8) return 'هر پایگاه روزانه تا ۸ پرتاب؛ بیشتر از '+E.fa(bases*8)+' نمی‌شود';
-  S.msl-=n; const tag=S.R[i].c; const ad=enemyAD(tag)*(1-(mod('mslAcc')||0));
+  { const lf=E.mslLeft(); if(n>lf) return lf? 'هر پایگاه روزی ۸ پرتاب دارد؛ امروز فقط '+E.fa(lf)+' پرتاب مانده' : 'همهٔ سکوها امروز شلیک کرده‌اند؛ فردا دوباره آماده‌اند'; }
+  E.mslUse(n); S.msl-=n; const tag=S.R[i].c; const ad=enemyAD(tag)*(1-(mod('mslAcc')||0));
   let hit=0; for(let k=0;k<n;k++) if(rnd()>ad) hit++;
   if(hit && E.hitRegion) E.hitRegion(i, hit);
   const x=S.R[i]; x.dmg=Math.min(1,x.dmg+hit*0.02); x._gorg=Math.max(0,(x._gorg==null?100:x._gorg)-hit*3);
@@ -770,7 +776,7 @@ function monthTick(){
   // تورم و ارز
   const st=S.stat; const def = Math.max(0, -st.net)/Math.max(1,st.spend);
   const debt = S.cash<0 ? -S.cash/(st.spend*365)*0.8 : 0;
-  S.infl = clamp(D.ERAS[S.era].eco.infl*(1+mod('infl')) + def*0.2 + Math.min(0.08,debt*0.25) + (S.sanc-D.ERAS[S.era].eco.sanc)*0.03 + (Object.keys(S.C).some(t=>S.C[t].st==='war'&&t!=='REB'&&t!=='ISIS')?0.04:0), 0.01, 0.95);
+  S.infl = clamp(D.ERAS[S.era].eco.infl*(1+mod('infl')-(S.mod0?S.mod0.infl:0)) + def*0.2 + Math.min(0.08,debt*0.25) + (S.sanc-D.ERAS[S.era].eco.sanc)*0.03 + (Object.keys(S.C).some(t=>S.C[t].st==='war'&&t!=='REB'&&t!=='ISIS')?0.04:0), 0.01, 0.95);
   S.rate *= 1 + Math.max(0,S.infl-0.04)/12*0.85;
   // جنگ و فرسودگی
   const atWar = Object.keys(S.C).filter(t=>S.C[t].st==='war' && t!=='REB' && t!=='ISIS').length;
@@ -781,7 +787,7 @@ function monthTick(){
   if(S.cash < -st.spend*365*0.25 && S.day%90<31){ E.onAlert&&E.onAlert('بحران مالی', 'بدهی دولت سنگین شده و تورم بالا می‌رود.'); }
   // تاریخچه برای نمودار
   E.hooks.month.forEach(f=>f());
-  S.hist.push([S.day, Math.round(st.sat), Math.round(S.sup), Math.round(E.toT(S.cash)), +(S.infl*100).toFixed(0)]); if(S.hist.length>120) S.hist.shift();
+  S.hist.push([S.day, Math.round(st.sat), Math.round(S.sup), Math.round(E.toT(S.cash)), +(S.infl*100).toFixed(0)]); if(S.hist.length>420) S.hist.shift();
 }
 function weekTick(){ satTick(); aiWarTick(); E.hooks.week.forEach(f=>f());
   for(const t in S.C){ const c=S.C[t]; if(c.imp>0) c.imp=Math.max(0,c.imp-7); }
@@ -953,6 +959,6 @@ E.tick = function(){
   return true;
 };
 E._ = {relAdd:(t,v)=>relAdd(t,v), relSpec:x=>relSpec(x), rnd:()=>rnd(), clamp, log:(a,b,c)=>log(a,b,c), startAIWar:(a,b,d)=>startAIWar(a,b,d), deployAI:t=>deployAI(t), addUnit:(...a)=>addUnit(...a), ensureC:t=>ensureC(t), IRIDX, upkeep:()=>upkeep(), jnum, raid:(i,t,k,n)=>raid(i,t,k,n), adCover:i=>adCover(i), assignTrait:(a,b)=>assignTrait(a,b)};
-E.load = function(obj){ S=obj; if(S.seed) seed=S.seed^S.day; E.hooks.load.forEach(f=>f(S)); E.recalc(); return S; };
-E.save = ()=>{ S.seed=seed; return S; };
+E.load = function(obj){ S=obj; E.pendingEvent=S.pend||null; delete S.pend; if(S.seed) seed=S.seed^S.day; E.hooks.load.forEach(f=>f(S)); E.recalc(); return S; };
+E.save = ()=>{ S.seed=seed; if(E.pendingEvent) S.pend=E.pendingEvent; else delete S.pend; return S; }; // تصمیم نیمه‌کاره هم ذخیره می‌شود
 })();

@@ -1,0 +1,131 @@
+/* ایرانشهر ۱.۴ — نمایش هدف، خطر، پایان و کارنامه؛ پنجرهٔ تأیید، خانه‌های ذخیره، دکمهٔ برگشت و آموزش کوتاه */
+(function(){
+const E=window.ENG, D=window.GD, U=window.UI, REG=E.REG, fa=E.fa; const S=()=>U.getS();
+const $=q=>document.querySelector(q), btn=U.btn;
+const T=v=>E.fmtT(v)+' میلیارد تومان';
+const mk=(id,cls,html)=>{ const d=document.createElement('div'); d.id=id; d.className=cls; d.hidden=true; d.innerHTML=html||''; document.body.appendChild(d); return d; };
+const ls={get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }, del:k=>{ try{ localStorage.removeItem(k); }catch(e){} }};
+
+/* ───── پنجرهٔ تأیید ───── */
+const dlg=mk('dlg','ov','<div class="box" role="dialog" aria-modal="true"><h2></h2><p></p><div class="ex"></div><div class="bt"></div></div>');
+let dst=null;
+function ask(o){ const was=!S()||U.isPaused(); if(S()) U.pause(true); dst={o,was}; dlg.querySelector('h2').textContent=o.t; dlg.querySelector('p').textContent=o.x||''; dlg.querySelector('.ex').innerHTML=o.html||'';
+  dlg.querySelector('.bt').innerHTML=o.b.map((b,i)=>'<button class="b '+(b[1]||'')+'" data-d="'+i+'">'+b[0]+'</button>').join(''); dlg.hidden=false; }
+function dClose(){ if(!dst) return; const w=dst.was; dst=null; dlg.hidden=true; if(S()&&!w&&$('#ev').hidden) U.pause(false); }
+dlg.addEventListener('click',e=>{ const b=e.target.closest('[data-d]'); if(!b){ if(e.target===dlg) dClose(); return; } const f=dst&&dst.o.b[+b.dataset.d][2]; dClose(); if(f) f(); });
+U.ask=ask;
+U.guard=function(a,go){ const p=a.split(':'), s=S(); if(!s) return false; let d=null;
+  if(p[0]==='demo'){ const B=D.B[p[2]]; if(!B) return false; d=['تخریب '+B.n+'؟','این ساختمان در '+REG[+p[1]].n+' برای همیشه از بین می‌رود و پولش برنمی‌گردد. ساختن دوباره '+T(B.cost)+' و '+fa(B.t)+' روز می‌خواهد.','تخریب کن']; }
+  else if(p[0]==='dip'&&p[2]==='war'){ const J=E.warJoiners(p[1]), c=s.C[p[1]], why=E.cbWhy&&E.cbWhy(p[1]);
+    d=['اعلان جنگ به '+E.name(p[1])+'؟','جنگ با یک دکمه تمام نمی‌شود: صلح به رضایت هر دو طرف نیاز دارد.','اعلان جنگ',
+      '<ul>'+(J.length?'<li class="neg">احتمالاً کنار او وارد جنگ می‌شوند: <b>'+J.map(E.name).join('، ')+'</b></li>':'<li>هم‌پیمانی که وارد جنگ شود دیده نمی‌شود.</li>')+
+      '<li>'+(why?'بهانهٔ جنگ داری: '+why:'<span class="neg">بهانهٔ جنگ نداری؛ رضایت مردم و روابط جهانی افت می‌کند.</span>')+'</li>'+
+      '<li>قدرت نظامی او '+fa(c.pow)+(c.trade?' · قرارداد تجاری‌ات قطع می‌شود':'')+'</li></ul>']; }
+  else if(p[0]==='hzc') d=['بستن تنگهٔ هرمز؟','نفت گران می‌شود، ولی صادرات خود ایران هم می‌ایستد و آمریکا برای باز کردن تنگه حمله می‌کند.','تنگه را ببند'];
+  else if(p[0]==='usb'){ const b=E.BASES&&E.BASES[+p[2]]; d=['حمله به پایگاه آمریکا؟',(b?'پایگاه «'+b.n+'» در '+E.name(b.t)+'. ':'')+'آمریکا ممکن است همان روز تلافی کند و تنش تا مرز جنگ بالا برود.','حمله کن']; }
+  if(!d) return false; ask({t:d[0],x:d[1],html:d[3],b:[[d[2],'danger',go],['برگرد','ghost']]}); return true; };
+
+/* ───── نشان هدف و خطر در نوار بالا ───── */
+const pill=document.createElement('button'); pill.id='goal'; pill.type='button'; pill.setAttribute('aria-label','هدف‌ها و خطرها'); $('#speed').before(pill);
+pill.innerHTML='<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="v" cx="18" cy="18" r="15" pathLength="100"/></svg><span><b></b><small></small></span>';
+const pv=pill.querySelector('.v'), pb=pill.querySelector('b'), ps=pill.querySelector('small'); let psig='';
+const by=j=>E.jstr(j);
+U.goalPill=function(){ const s=S(); if(!s||!s.goals) return; const dg=E.dangers()[0]; let sg,t,x,p,c='';
+  if(dg){ t='خطر: '+dg.n; x=fa(dg.left)+' روز تا باخت'; p=dg.p; c='bad'; }
+  else { const g=E.goalNow(); if(!g){ t='هدف‌ها'; x='همه بسته شده‌اند'; p=1; } else { t=(g.big?'هدف بزرگ: ':'هدف: ')+g.t; x='تا '+by(g.by)+' · '+g.txt; p=g.p; } }
+  sg=t+x+p.toFixed(2)+c; if(sg===psig) return; psig=sg; pb.textContent=t; ps.textContent=x; pv.style.strokeDashoffset=100-p*100; pill.className=c; };
+pill.addEventListener('click',()=>{ if(!S()) return; if(U.sheetKey()==='goals'){ U.closeSheet(); return; } U.openSheet('goals',U.sheets.goals); tourDid('goals'); });
+const ICN={done:'✓',fail:'✗',skip:'–',open:''};
+const goalRow=g=>'<div class="gl2 '+g.st+(g.big?' big':'')+'"><i>'+ICN[g.st]+'</i><div><b>'+g.t+'</b><em>'+g.d+'</em>'+(g.st==='open'?'<span class="bar"><i style="width:'+Math.round(g.p*100)+'%;background:#d6a72c"></i></span><small>'+g.txt+'</small>':'<small>'+(g.st==='done'?'انجام شد':g.st==='fail'?'از دست رفت':'پیش از این نسخه گذشته است')+(g.real?' · '+g.real:'')+'</small>')+'</div></div>';
+U.sheets.goals=function(){ const L=E.goalList(), sc=E.score(); let h='';
+  E.dangers().forEach(d=>{ h+='<div class="card dg"><div class="row"><b>خطر: '+d.n+'</b><span class="neg">'+fa(d.left)+' روز تا باخت</span></div><span class="bar"><i style="width:'+Math.round(d.p*100)+'%;background:#d23b3b"></i></span><p class="mut">'+d.why+' '+d.fix+'</p>'+
+    btn('rescue:'+d.k,d.res,'',!!d.no)+'<div class="ad2">'+(d.no?'<span class="neg">'+d.no+'</span>':d.resd+'. هزینه: '+d.cost)+'</div></div>'; });
+  h+='<div class="card">'+L.filter(g=>g.big).map(goalRow).join('')+'</div><h3>هدف‌های نزدیک (هر کدام ۳۰ قدرت سیاسی و رضایت بیشتر)</h3><div class="card">'+L.filter(g=>!g.big).map(goalRow).join('')+'</div>'+
+    '<div class="card">'+U.row('اگر همین امروز تمام شود',fa(sc.total)+' از ۱۰۰ · '+sc.rank)+U.row('پایان این دوره',by(E.endJ()))+'<p class="mut">باخت سه راه دارد: سقوط تهران، بدهی سنگین یک‌ساله، یا رضایت زیر ۲۰٪ برای چند ماه. پیش از هر کدام هشدار و راه نجات می‌آید.</p></div>';
+  return ['هدف‌ها و خطرها',h]; };
+U.acts.goals=()=>{ U.openSheet('goals',U.sheets.goals); return true; };
+U.acts.rescue=p=>{ const e=E.rescue(p[1]); if(!e){ U.toast('راه نجات اجرا شد'); U.mapChanged(); } return e; };
+
+/* ───── خانه‌های ذخیره ───── */
+const K=U.KEY, MK=K+'-meta', SL=['s1','s2','s3']; const key=k=>k==='a'?K:K+'-'+k;
+const meta=()=>{ try{ return JSON.parse(ls.get(MK))||{}; }catch(e){ return {}; } };
+const NM={a:'ذخیرهٔ خودکار',s1:'خانهٔ ۱',s2:'خانهٔ ۲',s3:'خانهٔ ۳',cp:'آغاز آخرین بحران'};
+const mOf=s=>({e:s.era, d:E.jstr(E.jdate()), n:s.day, sat:Math.round(s.stat?s.stat.sat:0), o:s.over?s.over.k:'' });
+U.saveMeta=k=>{ const m=meta(); m[k]=mOf(S()); ls.set(MK,JSON.stringify(m)); };
+function put(k){ if(!S()) return false; if(!ls.set(key(k),JSON.stringify(E.save()))){ U.toast('ذخیره نشد: حافظهٔ دستگاه پر است. یک خانه را پاک کن.'); return false; } U.saveMeta(k); return true; }
+const has=k=>!!ls.get(key(k));
+const read=k=>{ try{ return JSON.parse(ls.get(key(k))); }catch(e){ return null; } };
+function info(k){ const m=meta()[k]; if(m) return U.eraName(m.e)+' · '+m.d+' · رضایت '+fa(m.sat)+'٪'+(m.o==='lose'?' · باخته':''); const s=read(k); return s?U.eraName(s.era)+' · روز '+fa(s.day):''; }
+function loadK(k){ const s=read(k); if(!s){ U.toast('این بازی خوانده نشد'); return; } hideOver(); dst=null; dlg.hidden=true; const go=()=>U.boot(s); U.loadGame?U.loadGame(go,'load'):go(); }
+const slotRow=(k,ro)=>{ const h=has(k); return '<div class="off"><div><b>'+NM[k]+'</b><em>'+(h?info(k):'خالی')+'</em></div><span class="sb">'+(ro||k==='a'||k==='cp'?'':btn('slput:'+k,'ذخیره','sm'))+(h?btn('slget:'+k,'بازکردن','sm ghost'):'')+'</span></div>'; };
+U.sheets.slots=()=>['ذخیره و بازی‌های ذخیره‌شده','<div class="card">'+SL.map(k=>slotRow(k)).join('')+'</div><div class="card">'+slotRow('a')+(has('cp')?slotRow('cp'):'')+'</div><p class="mut">ذخیره روی همین دستگاه می‌ماند. ذخیرهٔ خودکار هر چند روز و سر هر تصمیم تازه می‌شود.</p>'];
+U.acts.slots=()=>{ U.openSheet('slots',U.sheets.slots); return true; };
+U.acts.slput=p=>{ const k=p[1], go=()=>{ if(put(k)) U.toast('در '+NM[k]+' ذخیره شد'); U.renderSheet(); }; if(has(k)) ask({t:'جایگزین شود؟',x:'در '+NM[k]+' این بازی هست: '+info(k)+'. ذخیرهٔ تازه جایش را می‌گیرد.',b:[['جایگزین کن','danger',go],['برگرد','ghost']]}); else go(); return true; };
+U.acts.slget=p=>{ const k=p[1]; if(!S()||!$('#start').hidden){ loadK(k); return true; } ask({t:'این بازی باز شود؟',x:info(k)+'. اگر بازی الان را می‌خواهی، اول در یک خانه ذخیره‌اش کن.',b:[['باز کن','',()=>{ U.closeSheet(); loadK(k); }],['برگرد','ghost']]}); return true; };
+// صفحهٔ آغاز: دکمهٔ بازی‌های ذخیره‌شده و هشدار پیش از پاک شدن ذخیرهٔ خودکار
+U.startExtra=function(sv){ const any=SL.concat('cp').filter(has); const e=$('#start .eras'); const c=e.querySelector('.cont span'); if(c&&meta().a) c.textContent=info('a'); if(!any.length||e.querySelector('.svd')) return;
+  const b=document.createElement('button'); b.className='era svd'; b.innerHTML='<b>بازی‌های ذخیره‌شده</b><span>'+fa(any.length)+' بازی</span>'; b.onclick=()=>{ ask({t:'بازی‌های ذخیره‌شده',html:any.map(k=>slotRow(k,1)).join(''),b:[['بستن','ghost']]}); }; const f=e.querySelector('.cont'); f?f.after(b):e.prepend(b); };
+U.beforeNew=function(go){ const m=meta().a, sv=has('a'); if(!sv||(m&&(m.o==='lose'||m.n<30))){ go(); return; } const free=SL.find(k=>!has(k));
+  const b=[]; if(free) b.push(['نگه‌دار و شروع کن','',()=>{ const v=ls.get(K); if(v&&ls.set(key(free),v)){ const M=meta(); if(M.a) M[free]=M.a; ls.set(MK,JSON.stringify(M)); U.toast('بازی قبلی به '+NM[free]+' رفت'); } go(); }]);
+  b.push(['پاک کن و شروع کن','danger',go],['برگرد','ghost']); ask({t:'بازی قبلی چه شود؟',x:'بازی تازه جای ذخیرهٔ خودکار را می‌گیرد: '+info('a')+'.'+(free?'':' هر سه خانه پر است.'),b}); };
+
+/* ───── پایان و کارنامه ───── */
+const over=mk('over','ov','<div class="box"></div>');
+const hideOver=()=>{ over.hidden=true; };
+function chart(H){ if(!H||H.length<3) return ''; const W=300,h=92, n=H.length, X=i=>W-(i/(n-1))*W; // راست به چپ: گذشته سمت راست
+  const mx=Math.max(60,...H.map(r=>r[4])); const L=(k,m)=>H.map((r,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+(h-6-Math.min(1,r[k]/m)*(h-14)).toFixed(1)).join('');
+  return '<svg class="ch" viewBox="0 0 '+W+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 '+(h-6)+'H'+W+'"/><path class="s" pathLength="1" d="'+L(1,100)+'"/><path class="f" pathLength="1" d="'+L(4,mx)+'"/></svg><div class="lg"><span><i class="s"></i>رضایت</span><span><i class="f"></i>تورم</span><small>از روز اول (راست) تا پایان (چپ)</small></div>'; }
+function showOver(){ const s=S(); if(!s||!s.over) return; U.pause(true); U.closeSheet(); $('#ev').hidden=true; tourEnd(); const R=E.report(), o=R.over, sc=R.score, lose=o.k==='lose';
+  const ttl=lose?'باختی: '+E.DANGER[o.why].n:o.k==='world'?'جهان زیر یک پرچم':'پایان دوره';
+  let h='<div class="c1"><span class="cat">'+E.jstr(o.j)+' · '+fa(Math.max(1,Math.round(R.days/365)))+' سال</span><h2>'+ttl+'</h2>'+(o.txt?'<p>'+o.txt+'</p>':'')+
+    '<div class="sc"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" pathLength="100"/></svg><b>۰</b><span><i>'+sc.rank+'</i>'+sc.say+'</span></div>'+chart(R.hist)+
+    '<div class="bt">'+(lose?(has('cp')?btn('ov:cp','برگشت به آغاز بحران',''):'')+btn('ov:new','بازی تازه',has('cp')?'ghost':''):btn('ov:go',o.k==='world'?'ادامه بده':'ده سال دیگر ادامه بده','')+btn('ov:new','بازی تازه','ghost'))+btn('ov:map','نگاه به نقشه','ghost')+'</div></div>'+
+    '<div class="c2"><table><tr><th></th><th>دولت تو</th><th>'+(R.real?'تاریخ، '+R.real:'روز اول')+'</th></tr>'+R.rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+(R.real?r[2]:r[2].replace('روز اول ',''))+'</td></tr>').join('')+'</table>'+R.goals.map(g=>'<div class="gl3 '+g.st+(g.big?' big':'')+'"><i>'+(ICN[g.st]||'–')+'</i><span>'+g.t+(g.big?' <small>هدف بزرگ</small>':'')+'</span></div>').join('')+'</div>';
+  const b=over.querySelector('.box'); b.className='box '+(lose?'lose':sc.total>=66?'good':''); b.innerHTML=h; over.hidden=false; b.scrollTop=0;
+  const v=b.querySelector('.sc .v'), n=b.querySelector('.sc b'), t0=performance.now(); const run=()=>{ const q=Math.min(1,(performance.now()-t0-350)/1300); if(q>0){ const e=1-Math.pow(1-q,4); n.textContent=fa(Math.round(sc.total*e)); v.style.strokeDashoffset=100-sc.total*e; } if(q<1&&!over.hidden) requestAnimationFrame(run); }; requestAnimationFrame(run); }
+E.onOver=()=>{ U.skipStop(); if(U.saveGame) U.saveGame(true); setTimeout(showOver,50); };
+U.acts.ov=p=>{ if(p[1]==='map'){ hideOver(); U.toast('برای دیدن کارنامه نشان هدف را بزن'); return true; }
+  if(p[1]==='cp'){ loadK('cp'); return true; }
+  if(p[1]==='new'){ hideOver(); U.showStart(); return true; }
+  if(p[1]==='go'){ const e=E.cont(); if(e) return e; hideOver(); U.saveGame(true); U.topbar(); U.pause(false); U.toast('ده سال تازه با هدف‌های تازه آغاز شد'); return true; } };
+pill.addEventListener('click',()=>{ if(S()&&S().over) showOver(); });
+
+/* ───── هشدارها، «تا اتفاق بعدی» و نقطهٔ برگشت ───── */
+const oa=E.onAlert; E.onAlert=(t,x)=>{ oa&&oa(t,x); U.skipStop(); };
+// نسخهٔ آغاز بحران؛ اگر همان بحران قطع و وصل شود، نسخهٔ قدیمی‌تر می‌ماند
+E.onDanger=()=>{ U.skipStop(); setTimeout(()=>{ const s=S(); if(!s||s.over) return; const m=meta().cp; if(m&&m.e===s.era&&m.n<=s.day&&s.day-m.n<200) return; put('cp'); },0); };
+E.onGoal=()=>{ if(U.sheetKey()==='goals') U.renderSheet(); };
+
+/* ───── دکمهٔ برگشت گوشی ───── */
+U.back=function(){ if(!dlg.hidden){ dClose(); return true; } if(!over.hidden){ U.acts.ov(['ov','map']); return true; } if(!$('#start').hidden) return false; if(!S()) return false;
+  if(tour){ tourEnd(1); return true; } if(U.sheetKey()){ U.closeSheet(); if(U.sel()&&!U.sel().units) U.clearSel(); return true; } if(U.hasTarget()){ U.endTarget(); return true; } if(U.sel()&&U.sel().units){ U.clearSel(); return true; }
+  if(!$('#ev').hidden){ U.toast('اول تصمیم بگیر؛ بازی ذخیره شده است'); return true; }
+  ask({t:'از بازی بیرون می‌روی؟',x:'بازی ذخیره می‌شود و از همین روز ادامه پیدا می‌کند.',b:[['ذخیره و خروج','',()=>U.act('menu')],['ادامهٔ بازی','ghost']]}); return true; };
+try{ history.replaceState({ir:0},''); history.pushState({ir:1},''); window.addEventListener('popstate',()=>{ if(U.back()) history.pushState({ir:1},''); else history.back(); }); }catch(e){}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') U.back(); });
+
+/* ───── آموزش کوتاه ───── */
+const TK='iranshahr-tour'; let tour=null;
+const card=mk('tour','','<div class="tx"></div><div class="tb"><span class="dots"></span><button class="b xs ghost" data-t="skip">رد کردن آموزش</button><button class="b xs" data-t="next"></button></div>');
+const STEPS=[
+ {k:'goals', q:'#goal', t:'این هدف توست', x:'هر دوره چند هدف کوتاه و یک هدف بزرگ دارد. رویش بزن و ببین.', done:'دیدم'},
+ {k:'build', q:null, t:'یک استان را بساز', x:'روی هر استان ایران بزن و کارخانهٔ اقتصادی بساز. درآمد فردا از همین‌جا می‌آید.', on:()=>{ U.closeSheet(); U.setMode(1); if(E.focusIran) E.focusIran(); }},
+ {k:'res', q:'#tabs [data-tab="res"]', t:'یک پژوهش آغاز کن', x:'برگهٔ پژوهش را باز کن و یکی را انتخاب کن. عدد روی زبانه یعنی جای خالی داری.', on:()=>U.closeSheet()},
+ {k:'next', q:'#next', t:'حالا زمان را جلو ببر', x:'این دکمه روزها را تا اتفاق بعدی جلو می‌برد. هر وقت خواستی با ❚❚ بایست.', on:()=>U.closeSheet()}];
+let hi=null;
+function tourShow(){ if(hi){ hi.classList.remove('hi'); hi=null; } const s=STEPS[tour.i]; s.on&&s.on(); if(s.q){ hi=$(s.q); hi&&hi.classList.add('hi'); }
+  card.querySelector('.tx').innerHTML='<b>'+s.t+'</b><p>'+s.x+'</p>'; card.querySelector('.dots').innerHTML=STEPS.map((q,i)=>'<i class="'+(i<tour.i?'d':i===tour.i?'c':'')+'"></i>').join(''); card.querySelector('[data-t=next]').textContent=tour.i===STEPS.length-1?'تمام':'بعدی'; card.hidden=true; void card.offsetWidth; card.hidden=false; }
+function tourStart(){ if(!S()||S().over) return; U.pause(true); tour={i:0}; tourShow(); }
+function tourEnd(say){ if(!tour) return; const fin=tour.i>=STEPS.length-1; tour=null; card.hidden=true; if(hi){ hi.classList.remove('hi'); hi=null; }
+  if(!ls.get(TK)){ ls.set(TK,'1'); if(fin&&S()&&!S().over){ S().pp+=30; U.toast('آموزش تمام شد: ۳۰ قدرت سیاسی هدیه'); U.topbar(); } else if(say) U.toast('آموزش از منوی ☰ دوباره باز می‌شود'); } }
+function tourDid(k){ if(!tour||STEPS[tour.i].k!==k) return; if(k==='goals') return; if(tour.i>=STEPS.length-1){ tourEnd(); return; } tour.i++; setTimeout(()=>{ if(tour) tourShow(); },k==='next'?0:900); }
+card.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b||!tour) return; if(b.dataset.t==='skip'){ tour.i=Math.min(tour.i,STEPS.length-2); tourEnd(1); U.pause(false); return; } if(tour.i>=STEPS.length-1){ tourEnd(); U.pause(false); return; } tour.i++; tourShow(); });
+U.acts.tour=()=>{ U.closeSheet(); tourStart(); return true; };
+const b0=E.build; E.build=function(){ const e=b0.apply(E,arguments); if(!e) tourDid('build'); return e; };
+if(E.startRes){ const r0=E.startRes; E.startRes=function(){ const e=r0.apply(E,arguments); if(!e) tourDid('res'); return e; }; }
+const sk0=U.skip; U.skip=function(){ if(tour&&STEPS[tour.i].k==='next') tourDid('next'); sk0(); };
+let wantTour=false;
+U.afterEvent=()=>{ if(wantTour){ wantTour=false; tourStart(); } };
+U.onBoot=function(saved){ hideOver(); tourEnd(); U.goalPill(); const s=S(); if(s.over){ showOver(); return; } wantTour=!saved&&!ls.get(TK); if(wantTour&&$('#ev').hidden) U.afterEvent(); if(!saved) U.saveGame(true); };
+if(!$('#start').hidden) U.startExtra();
+})();

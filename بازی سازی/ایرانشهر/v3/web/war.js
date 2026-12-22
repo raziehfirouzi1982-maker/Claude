@@ -79,7 +79,7 @@ function badges(){ const s=S(); if(!s) return; const tb=k=>document.querySelecto
 setInterval(badges,800);
 // منوی بازی: ذخیره و خروج
 U.sheets.menu=function(){ const s=S(); let h='<div class="card"><p class="mut">بازی هر چند روز خودکار ذخیره می‌شود. ذخیره روی همین دستگاه می‌ماند.</p>'+
-  '<div class="btns col">'+U.btn('save','💾 ذخیرهٔ بازی','')+U.btn('menu','ذخیره و خروج به صفحهٔ اول','warn')+U.btn('menuclose','ادامهٔ بازی','ghost')+'</div></div>';
+  '<div class="btns col">'+U.btn('slots','ذخیره و بازی‌های ذخیره‌شده','')+U.btn('goals','هدف‌ها و کارنامه','')+U.btn('tour','آموزش کوتاه','')+U.btn('menu','ذخیره و خروج به صفحهٔ اول','warn')+U.btn('menuclose','ادامهٔ بازی','ghost')+'</div></div>';
   return ['منوی بازی', h]; };
 U.acts.menuclose=()=>{ U.closeSheet(); return true; };
 document.getElementById('menuBtn').addEventListener('click',()=>{ if(U.sheetKey()==='menu'){ U.closeSheet(); return; } U.pause(true); U.openSheet('menu', U.sheets.menu); });

@@ -37,7 +37,7 @@ E.hitRegion=function(i,hits,opt){ st(); const x=S.R[i]; sync(x); const df=E.regD
 E.repCost=(i,a,j)=>{ st(); const x=S.R[i]; sync(x); const b=a==='m'?x.mb[j]:x.eb[j], d=a==='m'?x.mbd[j]:x.ebd[j]; return b? D.B[b].cost*0.7*d/100 : 0; };
 E.repair=function(i,a,j){ st(); const x=S.R[i]; sync(x); if(x.c!==S.me) return 'فقط در استان‌های خودت';
   const d=a==='m'?x.mbd[j]:x.ebd[j]; if(!(d>0)) return 'آسیبی ندارد'; if(x.rep.some(r=>r.a===a&&r.j===j)) return 'در حال بازسازی است';
-  const c=E.repCost(i,a,j); if(S.cash<c && S.cash<0) return 'خزانه خالی است'; S.cash-=c; x.rep.push({a,j}); E.recalc(); return null; };
+  const c=E.repCost(i,a,j); { const e=E.need(c); if(e) return e; } S.cash-=c; x.rep.push({a,j}); E.recalc(); return null; };
 E.repairAll=function(i){ st(); const x=S.R[i]; sync(x); let n=0; x.eb.forEach((b,j)=>{ if(x.ebd[j]>0 && !E.repair(i,'e',j)) n++; }); x.mb.forEach((b,j)=>{ if(x.mbd[j]>0 && !E.repair(i,'m',j)) n++; }); return n? null : 'چیزی برای بازسازی نیست'; };
 function repTick(){ S.R.forEach(x=>{ if(!x.rep||!x.rep.length) return; sync(x);
   x.rep=x.rep.filter(r=>{ const d=r.a==='m'?x.mbd:x.ebd; if(r.j>=d.length) return false; d[r.j]=Math.max(0,d[r.j]-2.5); return d[r.j]>0; }); }); }

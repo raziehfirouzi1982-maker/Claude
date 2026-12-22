@@ -204,12 +204,49 @@ html,body{font-weight:400}
 #loading .lmap{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;filter:brightness(.5) saturate(1.1);animation:lmap 1.8s cubic-bezier(.22,1,.36,1) forwards}
 #loading .box{position:relative}
 @keyframes lmap{from{opacity:0;transform:scale(1.14)}to{opacity:1;transform:scale(1.03)}}
+/* ───── ۱.۴: هدف، خطر، پایان، تأیید، آموزش ───── */
+#speed{margin-inline-start:0}#top .de{flex:0 0 auto}
+#speed button[data-s="1"]{font-size:10.5px;padding:0 7px}
+#next{display:inline-flex;align-items:center;gap:5px;border-color:#2f7f63!important;background:#123a30!important;color:#a8f0d0;white-space:nowrap;padding:0 10px!important;font-size:11.5px!important}
+#next svg{width:15px;height:15px;fill:currentColor;flex:0 0 auto}#next.run{background:#2fb58f!important;color:#04140e}
+#goal{flex:1 1 0;min-width:0;margin-inline:auto 6px;max-width:340px;display:flex;align-items:center;gap:8px;text-align:right;height:36px;border-radius:10px;border:1px solid #2a3e56;background:#132233;padding:0 8px;font-size:11px}
+#goal svg{width:24px;height:24px;flex:0 0 auto;transform:rotate(-90deg)}#goal circle{fill:none;stroke:#0b1520;stroke-width:5}#goal .v{stroke:#d6a72c;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)}
+#goal span{min-width:0;display:flex;flex-direction:column;line-height:1.35}#goal b,#goal small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#goal b{font-size:12px;font-weight:700;color:#fff}#goal small{font-size:10px;color:#9fb0c4}
+#goal.bad{background:#3a1515;border-color:#d23b3b}#goal.bad .v{stroke:#ff5b4b}#goal.bad small{color:#ffb3a8}
+@media (max-width:639px){#goal{flex:0 0 40px;padding:0 7px}#goal span{display:none}#next span{display:none}#next{padding:0 9px!important}#speed button{min-width:32px}#era{display:none}}
+.gl2{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid #1c2c40}.gl2:last-child{border:0}.gl2>div{flex:1;min-width:0}
+.gl2 i,.gl3 i{font-style:normal}.gl2>i,.gl3>i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid #3b5470;font-size:11px;font-weight:800;line-height:16px;text-align:center}
+.gl2.done>i,.gl3.done>i{background:#1f8a55;border-color:#1f8a55;color:#fff}.gl2.fail>i,.gl3.fail>i{background:#7a2626;border-color:#7a2626;color:#fff}
+.gl2 b{font-size:13.5px}.gl2.big b{font-size:15.5px;color:#ffe08a}.gl2 em{display:block;font-style:normal;color:#b8c6d6;font-size:12px;line-height:1.7}.gl2 small{color:#8aa0b6;font-size:11px}.gl2.fail b,.gl2.skip b{color:#8fa2b6}
+.card.dg{background:#2a1416;border-color:#8a2f2f}.ad2{font-size:12px;color:#c9b3b0;line-height:1.7;margin-top:2px}
+.sb{display:flex;gap:5px;flex:0 0 auto}
+@media (max-height:430px) and (min-width:640px){#ev .box{max-width:660px;padding:12px 16px}#ev h2{margin:4px 0 0}#ev p{margin:6px 0 9px;line-height:1.8}#ev .opts{flex-direction:row;flex-wrap:wrap}#ev .opts .b{flex:1 1 180px}}
+#dlg{z-index:40}#dlg .box{max-width:420px;width:100%;max-height:calc(100vh - 24px);overflow-y:auto;background:#101d2b;border:1px solid #33506f;border-radius:16px;padding:16px;box-shadow:0 20px 60px #000c;animation:pop .3s cubic-bezier(.2,1.2,.4,1)}
+#dlg h2{margin:0 0 4px;font-size:18px;font-weight:800}#dlg p{margin:0 0 6px;font-size:13px;line-height:1.85;color:#d2dbe5}#dlg p:empty{display:none}#dlg ul{margin:0 0 8px;padding:0 18px 0 0;font-size:12.5px;line-height:1.9;color:#c4cfdb}
+#dlg .bt{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}#dlg .bt .b{margin:0;flex:1 1 auto;min-height:40px}
+#ev .box{max-height:calc(100vh - 20px);overflow-y:auto}#ev.dg .box{border-color:#d23b3b}#ev.dg .cat{background:#d23b3b;color:#fff}
+#over{z-index:30;padding:10px;background:#050a10e6}#over .box{width:100%;max-width:820px;max-height:calc(100vh - 20px);overflow-y:auto;background:#0f1b28;border:1px solid #d6a72c;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:1fr 1.15fr;gap:6px 20px;animation:pop .45s cubic-bezier(.2,1.2,.4,1)}
+#over .box.lose{border-color:#b13535;background:#1a1216}#over .box.good{border-color:#3fae7a}
+#over .cat{color:#9fb0c4;font-size:11.5px}#over h2{margin:0;font-size:24px;font-weight:800;color:#ffe08a}#over .lose h2{color:#ff8a7a}#over p{margin:2px 0 6px;font-size:12.5px;line-height:1.8;color:#d2dbe5}
+.sc{position:relative;display:flex;align-items:center;gap:12px;margin:4px 0}.sc svg{width:76px;height:76px;flex:0 0 auto;transform:rotate(-90deg)}.sc circle{fill:none;stroke:#1d2f44;stroke-width:9}.sc .v{stroke:#d6a72c;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}.lose .sc .v{stroke:#d23b3b}.good .sc .v{stroke:#3fae7a}
+.sc>b{position:absolute;right:0;width:76px;text-align:center;font-size:23px;font-weight:800}.sc span{font-size:12px;line-height:1.7;color:#c4cfdb}.sc span i{display:block;font-style:normal;font-size:17px;font-weight:800;color:#fff}
+.ch{display:block;width:100%;height:58px}.ch path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.ch .g{stroke:#22344a;stroke-width:1}.ch .s{stroke:#4cc38a}.ch .f{stroke:#ef8354}
+.lg{display:flex;gap:12px;align-items:center;font-size:10.5px;color:#a9b8c9}.lg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-inline-end:4px;vertical-align:middle}.lg .s{background:#4cc38a}.lg .f{background:#ef8354}.lg small{margin-inline-start:auto;color:#7f93a8;font-size:10px}
+#over .bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#over .bt .b{margin:0;min-height:38px}
+#over table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:6px}#over th{font-size:10.5px;font-weight:500;color:#8fa2b6;text-align:right;padding:2px 4px}#over td{padding:4px;border-top:1px solid #1c2c40;color:#b8c6d6}#over td b{color:#fff}
+.gl3{display:flex;gap:8px;align-items:center;font-size:12px;padding:3px 4px}.gl3.big{font-weight:700;color:#ffe08a}.gl3 small{color:#9fb0c4;font-weight:400}
+@media (max-width:639px){#over .box{grid-template-columns:1fr}}
+#tour{position:fixed;z-index:8;left:10px;top:calc(112px + env(safe-area-inset-top));width:236px;background:#0f1b28f7;border:1px solid #d6a72c;border-radius:14px;padding:11px 12px;box-shadow:0 14px 40px #000a;animation:tin .4s cubic-bezier(.2,1.2,.4,1)}
+#tour b{font-size:14.5px;font-weight:800;color:#ffe08a}#tour p{margin:3px 0 8px;font-size:12.5px;line-height:1.8;color:#d2dbe5}
+#tour .tb{display:flex;align-items:center;gap:6px}#tour .tb .b{font-size:11.5px;padding:6px 10px;margin:0;white-space:nowrap}.dots{display:flex;gap:4px;margin-inline-end:auto}.dots i{width:6px;height:6px;border-radius:50%;background:#33506f}.dots .d{background:#8a6d22}.dots .c{background:#ffe08a}
+.hi{animation:hi 1.3s cubic-bezier(.45,0,.55,1) infinite!important;position:relative;z-index:2}@keyframes hi{0%,100%{box-shadow:0 0 0 0 #ffe08acc}50%{box-shadow:0 0 0 7px #ffe08a22,0 0 0 2px #ffe08a}}
+@media (min-width:640px) and (max-width:819px) and (orientation:landscape){#sheet{left:auto;right:76px;width:min(400px,54vw);bottom:calc(58px + env(safe-area-inset-bottom));top:110px;max-height:none;border-radius:16px;border:1px solid #d6a72c}}
 </style>
 </head>
 <body><div id="intro"><div class="glow"></div><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="84"/><circle class="r2" cx="100" cy="100" r="72"/></svg><div class="ttl"><h1>ایرانشهر</h1><i class="ln"></i><p></p></div><div class="skip">برای ورود لمس کن</div></div>
 <canvas id="map" aria-label="نقشهٔ جهان"></canvas>
 <div id="top"><div id="dayp"></div><div class="l1"><button id="menuBtn" aria-label="منو">☰</button><span class="de"><span id="date">—</span><span id="era"></span></span>
-  <div id="speed"><button data-s="0" title="توقف">❚❚</button><button data-s="1">۱×</button><button data-s="2">۲×</button><button data-s="3">۳×</button><button data-s="4">۴×</button></div></div>
+  <div id="speed"><button data-s="0" title="توقف">❚❚</button><button data-s="1" title="هر روز بازی یک دقیقه">آهسته</button><button data-s="2">۱×</button><button data-s="3">۲×</button><button data-s="4">۳×</button><button id="next" title="تا اتفاق بعدی"><svg viewBox="0 0 16 16"><path d="M2 2.5v11L8 8zM8 2.5v11L14 8zM13.4 2.5h1.8v11h-1.8z"/></svg><span>تا اتفاق بعدی</span></button></div></div>
   <div id="res"></div></div>
 <div id="modes" role="toolbar" aria-label="نقشه‌ها">
   <button data-m="1" class="on"><i>🗺</i>نقشه</button>
@@ -254,7 +291,7 @@ html,body{font-weight:400}
 <script src="ui.js"></script>
 <script src="ui2.js"></script>
 <script src="war.js"></script>
-<script src="world.js"></script><script src="world2.js"></script><script src="realdata.js"></script><script src="mideast.js"></script><script src="leaders.js"></script><script src="build3d.js"></script>
+<script src="world.js"></script><script src="world2.js"></script><script src="realdata.js"></script><script src="mideast.js"></script><script src="leaders.js"></script><script src="build3d.js"></script><script src="core2.js"></script><script src="core2ui.js"></script>
 <script src="icons.js"></script>
 <script src="ic2map.js"></script>
 <script src="map3d/three.min.js"></script><script src="map3d/data/m3json.js"></script><script src="map3d/models3d.js"></script><script src="map3d/map3d.js"></script><script src="map3dui.js"></script><script src="boot.js"></script>

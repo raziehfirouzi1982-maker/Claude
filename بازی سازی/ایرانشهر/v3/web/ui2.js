@@ -178,7 +178,7 @@ U.sheets.eco=function(){ const s=S(), st=s.stat; let h='<div class="card"><div c
     Object.keys(D.OIL_ACTS).map(k=>actc(D.OIL_ACTS[k].d, btn('oil:'+k,D.OIL_ACTS[k].n+' ('+fa(D.OIL_ACTS[k].pp)+' قدرت)','sm',!!s.oilAct))).join('')+'</div>';
   const y=E.jdate()[0]; const ref=D.BUDGET_REF[y];
   h+='<div class="card"><div class="row"><b>بودجه و پول</b><span>سال '+fyr(y)+'</span></div>'+row('هزینهٔ سالانهٔ دولت', E.bigT(E.toT(st.spend*365)))+row('درآمد سالانه', E.bigT(E.toT(st.inc*365)))+(ref?row('بودجهٔ کل رسمی (تقریبی)', E.bigT(ref)):'')+
-    row('نقدینگی', E.bigT(s.liq))+row('رشد نقدینگی ۱۲ ماه', fa(E.liqG()*100)+'٪')+row('تورم', fa(s.infl*100)+'٪')+row('دلار', fa(s.rate)+' تومان')+row('پول چاپ‌شده تاکنون', E.bigT(s.printed||0))+
+    row('نقدینگی', E.bigT(s.liq))+row('رشد نقدینگی ۱۲ ماه', fa(E.liqG()*100)+'٪')+row('تورم', fa(s.infl*100)+'٪')+(E.svc?row('سطح خدمات عمومی', '<span class="'+(E.svc()<0.92?'neg':E.svc()>1.03?'pos':'')+'">'+fa(E.svc()*100)+'٪ نیاز کشور</span>'):'')+(E.debtR&&E.debtR()>0?row('بدهی دولت', '<span class="neg">'+fa(E.debtR()*100)+'٪ بودجهٔ یک سال</span>'):'')+row('دلار', fa(s.rate)+' تومان')+row('پول چاپ‌شده تاکنون', E.bigT(s.printed||0))+
     actc('چاپ پول خزانه را پر می‌کند ولی نقدینگی را بالا می‌برد و چند ماه بعد تورم و دلار را بالا می‌کشد.', '<div class="btns">'+btn('print:0.02','چاپ ۲٪ بودجه','sm')+btn('print:0.06','چاپ ۶٪ بودجه','sm danger')+'</div>')+'</div>'+
     '<div class="card"><div class="row"><b>مهار تورم و نقدینگی</b><span>'+(E.monMul()<1?'سیاست انقباضی فعال':'')+'</span></div>'+
     Object.keys(D.MON_ACTS).map(k=>{ const A=D.MON_ACTS[k], on=s.monT&&s.monT[k]>s.day; return actc(A.d, btn('mon:'+k,A.n+' ('+fa(A.pp)+' قدرت)','sm',!!on), on?' <b>در جریان: '+fa(s.monT[k]-s.day)+' روز</b>':''); }).join('')+
