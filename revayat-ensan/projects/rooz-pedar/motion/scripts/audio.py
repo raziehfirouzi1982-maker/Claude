@@ -2,7 +2,7 @@
 import numpy as np,subprocess,sys,json,os
 from scipy.signal import butter,sosfilt,fftconvolve
 from scipy.io import wavfile
-SR=48000;DUR=98.8;N=int(DUR*SR);rng=np.random.default_rng(13)
+SR=48000;DUR=105.7;N=int(DUR*SR);rng=np.random.default_rng(13)
 def filt(a,k,f,o=2):return sosfilt(butter(o,f,k,fs=SR,output='sos'),a,axis=0)
 t_=lambda d:np.arange(int(d*SR))/SR
 nz=lambda d:rng.normal(size=int(d*SR))

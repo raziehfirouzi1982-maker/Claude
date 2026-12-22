@@ -25,6 +25,10 @@ def sun(c,cam,x,y,d,t,r=420,a=1.,star=300,ray=1500):
     c.restore()
 def mist(c,cam,x,y,w,h,a,d,k='warm'):
     c.save();cam.ap(c,d);glow(c,x,y,w,a,k,sy=h/w);c.restore()
+def smooth(x):return x*x*(3-2*x)
+def turn(v):
+    """پشت‌ورو شدن کاغذی؛ بی‌پرش"""
+    q=max(-1,min(1,v*4.5));return q if abs(q)>.12 else (.12 if q>=0 else -.12)
 def breathe(t,x=9,y=6):return x*math.sin(t*.42),y*math.sin(t*.31+1)
 def person(c,y,x,o,h,q,t,ph=0,flip=False):
     n=f'p{o}';of=OFF[n];k=h/(of[3]-of[1]);w=of[2]-of[0];st=math.sin(t*5.2+ph);I=L(n)
@@ -238,7 +242,7 @@ def s_tawaf(c,t,D,cue={}):
     def person(y,x,o,z,q,a):
         n=f'p{o}';of=OFF[n];h=(of[3]-of[1]);w=(of[2]-of[0]);k=z*78/h;st=math.sin(t*5.2+x*.05+o);bob=abs(st)*2.2
         spr(c,glow_img('sh','#02181d',1.6),x+4,y,w*k*1.5,.55*q,mode=skia.BlendMode.kSrcOver,sy=.32)
-        I=L(n);c.save();c.translate(x,y-bob+(1-q)*-60);c.rotate(st*1.1);c.scale(k*w/I.width()*(-1 if math.sin(a)>0 and o%2 else 1),k*h/I.height());p=skia.Paint();p.setAlphaf(q);c.drawImage(I,-I.width()/2,-I.height(),LIN,p);c.restore()
+        I=L(n);c.save();c.translate(x,y-bob+(1-q)*-60);c.rotate(st*1.1);c.scale(k*w/I.width()*(turn(-math.sin(a)) if o%2 else 1),k*h/I.height());p=skia.Paint();p.setAlphaf(q);c.drawImage(I,-I.width()/2,-I.height(),LIN,p);c.restore()
     done=False
     def kaaba():
         e=outX(seg(t,.3,1.2));of=OFF['kaaba'];I=L('kaaba');k=1.62;w=(of[2]-of[0])*k;h=(of[3]-of[1])*k
@@ -321,40 +325,73 @@ def s_world(c,t,D,cue={}):
     e=outX(seg(t,.15,1.8));lay(c,cam,'wor_crowd',ox,oy+20,s,1.35,dy=(1-e)*560+2*math.sin(t*1.1),shadow=24)
     dust(c,t,1,80,21,40);frame(c,cam,t,1,v=1)
 # ============ آغوش رحمت
-def feather(i):
-    cols=[('#fff4de','#f0d3a0'),('#f7dfb4','#d9ad6c'),('#3fb7b4','#0f7277'),('#1a9a9c','#0b5560'),('#fbe3b4','#e2a94c')][i]
-    S_=surf(260,620);c=S_.getCanvas();c.translate(130,30);P=skia.Path();P.moveTo(0,550);P.cubicTo(-70,470,-96,250,-64,110);P.cubicTo(-48,40,-20,6,0,0);P.cubicTo(20,6,48,40,64,110);P.cubicTo(96,250,70,470,0,550);P.close()
-    paper(c,P,cols[0],cols[1],edge='#fff6df',ew=3,sh=22,sa=.5,dy=7)
-    for k in range(9):
-        y=90+k*46
-        for sd in(-1,1):
-            Q=skia.Path();Q.moveTo(0,y+46);Q.quadTo(sd*34,y+26,sd*(66-abs(k-3)*5),y-10);c.drawPath(Q,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=2,Color4f=C('#7a5a24' if i in(0,1,4) else '#063a42',.28),AntiAlias=True))
-    c.drawLine(0,20,0,560,skia.Paint(Color4f=C('#fff6df',.9),StrokeWidth=3.4,AntiAlias=True));return S_.makeImageSnapshot().withDefaultMipmaps()
-def wing(c,sd,h,t,a=1.,x0=540,y0=1500):
-    """بال از دسته‌های پر؛ h از ۰ (دور و باز) تا ۱ (آغوش)"""
-    def curve(u):
-        P0=(130,40);P1=(lerp(560,470,h),-60);P2=(lerp(620,455,h),lerp(-560,-690,h));P3=(lerp(470,118,h),lerp(-760,-830,h));v=1-u
-        return tuple(v**3*P0[k]+3*v*v*u*P1[k]+3*v*u*u*P2[k]+u**3*P3[k] for k in(0,1))
-    for ly,(n,ln,wd,col,off) in enumerate(((15,330,.92,3,0),(14,270,.86,2,.02),(13,215,.80,1,.03),(12,165,.76,0,.04),(11,112,.8,4,.05))):
-        I=cached(f'fe{col}',lambda col=col:feather(col))
-        for i in range(n-1,-1,-1):
-            u=off+(i/(n-1))*(.97-off);x,y=curve(u);x2,y2=curve(min(1,u+.02));tx,ty=x2-x,y2-y;an=math.degrees(math.atan2(ty,tx))
-            fl=math.sin(t*1.5-u*3.2+ly*.5)*3.2*(1-.4*h);q=outX(cl(a*1.7-u*.5-ly*.04))
-            if q<=0:continue
-            rot=an+lerp(54,40,h)+fl+(1-q)*-70;L_=ln*(.72+.55*math.sin(math.pi*(.15+.8*u)))*q
-            c.save();c.translate(x0+sd*x,y0+y);c.scale(sd,1);c.rotate(rot+90-90);k=L_/550.;c.rotate(90 if False else 0);c.scale(k*wd*1.25,k);c.translate(0,-550);c.drawImage(I,-130,-30,LIN);c.restore()
+# نوارهای نور از روی تصویر مرجع کاربر (مختصات ۹۴۱×۱۶۷۲)، از پای انسان تا نوک
+_RO=[(330,1312),(215,1242),(125,1160),(62,1050),(30,920),(32,800),(70,690),(160,612),(262,562),(318,508)]
+_RI=[(345,1262),(285,1162),(240,1080),(203,1005),(152,915),(138,820),(160,725),(212,645),(280,580),(318,508)]
+def _spl(P,u):
+    """منحنی نرم کتمول‌رام"""
+    P=np.array(P,float)*(1080/941.);P=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]);n=len(P)-3;x=np.clip(u,0,1)*n;i=np.minimum(x.astype(int),n-1);f=(x-i)[:,None];a,b,c_,d=P[i],P[i+1],P[i+2],P[i+3]
+    return .5*(2*b+(c_-a)*f+(2*a-5*b+4*c_-d)*f**2+(3*b-a-3*c_+d)*f**3)
+sm0=lambda q:q*q*(3-2*q)
+def ribbons(c,t,p,a=1.,h=0.,x0=540):
+    """دو نوار نور: پردهٔ نازک، تارهای ظریف، رگه‌های داغ و جرقه. p رویش از پا تا نوک؛ h بسته شدن (آغوش)"""
+    if p<=0 or a<=0:return
+    N_=76;u=np.linspace(0,1,N_);O=_spl(_RO,u);I=_spl(_RI,u);hd=p*1.12
+    head=np.clip((hd-u)/.12,0,1);head=head*head*(3-2*head);tip=np.clip((1-u)/.20,0,1)**1.1;foot=np.clip(u/.05,0,1)
+    br=np.sin(math.pi*u)   # بیشترین حرکت در میانه
+    sh=np.sin(u*4.2-t*.9)*7*br;O=O+np.stack([sh+5*np.sin(t*.7)*br,2*np.sin(t*.8+u*3)*br],1);I=I+np.stack([np.sin(u*4.8-t*1.05+1.1)*9*br,2*np.cos(t*.7+u*3)*br],1)
+    def shape(X,Y,sd):
+        X=X-(52*np.clip(1-u/.26,0,1)**1.6 if sd>0 else 0)*-1
+        d=x0-X;g=u*u*(3-2*u);d=d*(1-h*(.17+.72*sm0(np.clip((u-.40)/.60,0,1))));Y2=Y-h*14*g
+        return x0-d if sd<0 else x0+d,Y2
+    def strand(s0):return I[:,0]+(O[:,0]-I[:,0])*s0,I[:,1]+(O[:,1]-I[:,1])*s0
+    rr=np.random.default_rng(21);FN=[(rr.uniform(.0,1),rr.uniform(.12,.5),rr.uniform(3.2,7.5),rr.uniform(0,6.28),rr.uniform(.35,.8),rr.uniform(.5,1)) for _ in range(30)]
+    sm=lambda x,a_,b_:(lambda q:q*q*(3-2*q))(np.clip((x-a_)/(b_-a_),0,1))
+    w1=.03*np.sin(t*.9+u*5);w2=.03*np.sin(t*.8+2+u*4)
+    CO=[(.10+.78*sm(u,.40,.60)-.36*sm(u,.66,.92)+w1,1.,np.ones(N_)),            # رگهٔ اصلی: درون، عبور به بیرون، نوک
+        (.34+.60*sm(u,.12,.52)-.10*sm(u,.6,.8)+w2,.78,1-sm(u,.60,.74)),            # رگهٔ بیرونی تا میانه
+        (.96-.02*np.sin(u*9)+w1*.4,.62,1-sm(u,.30,.52)),(.03+w2*.5,.34,.35+.65*np.sin(math.pi*u)**2)]
+    pr=skia.BlendMode.kScreen
+    for sd in(-1,1):
+        # پرده
+        M_=14;vv=np.linspace(0,1,M_);XX=np.stack([strand(v)[0] for v in vv],1);YY=np.stack([strand(v)[1] for v in vv],1);px=np.empty_like(XX);py=np.empty_like(YY)
+        for j in range(M_):px[:,j],py[:,j]=shape(XX[:,j],YY[:,j],sd)
+        f_=.09+.27*(.5+.5*np.sin(vv[None]*11+2.4*np.sin(u[:,None]*3+t*.5)-t*.6))**2;f_=f_*(head*tip*foot)[:,None]*a
+        ca=(np.clip(f_,0,1)*255).astype(np.int64);ca=((ca<<24)|(255<<16)|(222<<8)|160).ravel().tolist();q=np.arange(N_*M_).reshape(N_,M_);q=np.stack([q[:-1,:-1],q[:-1,1:],q[1:,:-1],q[1:,:-1],q[:-1,1:],q[1:,1:]],-1).ravel().tolist()
+        c.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode,[skia.Point(x,y) for x,y in zip(px.ravel().tolist(),py.ravel().tolist())],None,ca,q),skia.Paint(AntiAlias=True),skia.BlendMode.kDst)
+        def band(X,Y,w,al,col,pr=skia.BlendMode.kSrcOver):
+            """نوار با پهنای متغیر و شفافیت در طول مسیر"""
+            dx,dy=np.gradient(X),np.gradient(Y);L_=np.hypot(dx,dy)+1e-6;nx,ny=-dy/L_*w/2,dx/L_*w/2;A_=(np.clip(al,0,1)*255).astype(np.int64);v=((A_<<24)|(col[0]<<16)|(col[1]<<8)|col[2]);e_=((A_*0<<24)|(col[0]<<16)|(col[1]<<8)|col[2])
+            Pt=np.stack([np.stack([X+nx*k,Y+ny*k],1) for k in(1,.35,-.35,-1)],1).reshape(-1,2);cc=np.stack([e_,v,v,e_],1).ravel().tolist();qq=np.arange(len(X)*4).reshape(-1,4);qq=np.stack([qq[:-1,:-1],qq[:-1,1:],qq[1:,:-1],qq[1:,:-1],qq[:-1,1:],qq[1:,1:]],-1).ravel().tolist()
+            c.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode,[skia.Point(*z) for z in Pt.tolist()],None,cc,qq),skia.Paint(AntiAlias=True,BlendMode=pr),skia.BlendMode.kDst)
+        for s0,am,fr,ph,sp,al in FN:
+            X,Y=shape(*strand(np.clip(s0+am*np.sin(u*fr+ph+t*.32*sp),-.10,1.10)),sd);band(X,Y,np.full(N_,3.2),.44*al*head*tip**.35*foot*a*(.65+.35*np.sin(u*9-t*1.6*sp+ph)),(255,222,150))
+        for s_,b,m in CO:
+            X,Y=shape(*strand(s_),sd);k_=head*foot*tip**.6*m*a*b*(.76+.24*np.sin(u*8-t*2.3));W_=np.clip((1-u)/.30,0,1)**.8*(.45+.55*np.sin(math.pi*np.clip(u*1.02,0,1))**.8)*(1+.22*np.sin(u*11-t*1.4))+.07
+            band(X,Y,120*W_*b,.20*k_,(240,140,24),skia.BlendMode.kScreen);band(X,Y,48*W_*b,.42*k_,(240,158,44));band(X,Y,22*W_*b,.72*k_,(255,200,96));band(X,Y,12*W_*b+1.6,k_,(255,247,222))
+        # جرقه‌ها و سرِ رویش
+        r2=np.random.default_rng(33+sd)
+        for i in range(34):
+            s0,v_,ph,z=r2.uniform(-.12,1.12),r2.uniform(.035,.085),r2.uniform(0,1),r2.uniform(.4,1);q_=(ph+t*v_)%1
+            if q_>hd-.04:continue
+            i_=min(int(q_*(N_-1)),N_-2);X,Y=strand(s0);X,Y=shape(X,Y,sd);f=q_*(N_-1)-i_;x=lerp(X[i_],X[i_+1],f)+10*math.sin(t*.8+i);y=lerp(Y[i_],Y[i_+1],f)
+            spr(c,glow_img('white','#fff3d2',3.2),x,y,(12+18*z),a*math.sin(math.pi*q_)**.5*(.55+.45*math.sin(t*2.4*z+i*1.9)))
+        if p<1:
+            X,Y=shape(*strand(CO[0][0]),sd);j=min(N_-1,int(hd*(N_-1)));q_=math.sin(math.pi*min(1,p))**.5
+            if j<N_-1:spr(c,star_img(),X[j],Y[j],300*q_,.95*a*q_,rot=t*60)
 def s_embrace(c,t,D,cue={}):
-    tl=cue.get('light',2.6);th=cue.get('hug',9.);tn=cue.get('near',7.);e=io(seg(t,tl,2.2));h=.16*math.sin(math.pi*.5*seg(t,tl,3))+.30*io(seg(t,tn,1.6))+.54*soft(seg(t,th,1.9))
-    bx,by=breathe(t);cam=Cam(bx,by,lerp(1.10,1,outQ(seg(t,0,3)))+.09*io(seg(t,tl,D-tl)),540,1130)
-    bgfan(c,cam,t,lerp(.45,1,e));ly=lerp(985,1035,h)
-    sun(c,cam,540,ly,.5,t,lerp(120,640,e)*(1+.12*h),lerp(.18,1,e),0,lerp(500,2100,e))
-    c.save();cam.ap(c,.5);flower(c,540,ly,112,seg(t,tl-.1,3),.9*e,rot=t*1.4,lw=4);glow(c,540,ly,200*e,e,'white');spr(c,star_img(),540,ly,430*e*(1+.05*math.sin(t*2.4)),e);c.restore()
-    dk=cm(lerp(.42,1,e),lerp(.58,1,e),lerp(.66,1,e),lerp(.8,1,e))
-    lay(c,cam,'star_land',-714,625,1.5,.7,filt=dk)
-    c.save();cam.ap(c,.86);c.saveLayer(None,skia.Paint(ColorFilter=dk));w=seg(t,.2,2.4)
-    for sd in(-1,1):wing(c,sd,h,t,w)
-    c.restore();glow(c,540,1240,460*e,.40*e);c.restore()
-    m=outX(seg(t,.3,1.6));k=1.18;lay(c,cam,'five_man',540-790*k,1590-808*k,k,1.05,m,dy=(1-m)*220+2*math.sin(t*1.7),rot=math.sin(t*1.7)*.35,filt=cm(lerp(.5,1.02,e),lerp(.6,1,e),lerp(.7,.98,e)),shadow=24*(1-.6*e),sx=1+.006*math.sin(t*2.1))
+    tl=cue.get('light',2.6);th=cue.get('hug',9.);tn=cue.get('near',7.);e=io(seg(t,tl,2.2));hh=soft(seg(t,th,2.0));h=.10*io(seg(t,tn,1.6))+.90*hh
+    bx,by=breathe(t);cam=Cam(bx,by,lerp(1.10,1,outQ(seg(t,0,3)))+.06*io(seg(t,tl,D-tl)),540,1130)
+    s0=outX(seg(t,.3,1.4));ly=940
+    bgfan(c,cam,t,lerp(.45,.84,e)-.08*hh)
+    sun(c,cam,540,ly,.5,t,lerp(170,560,e)*(1+.15*hh),lerp(.35*s0,1,e),0,lerp(620,2000,e))
+    c.save();cam.ap(c,.5);flower(c,540,ly,108,seg(t,.5,4.2),lerp(.62,.72,e),rot=t*1.4,lw=3);glow(c,540,ly,lerp(90*s0,210,e),1,'white');spr(c,star_img(),540,ly,lerp(260*s0,470,e)*(1+.05*math.sin(t*2.4)),max(e,.95*s0));c.restore()
+    dk=cm(lerp(.74,1,e),lerp(.76,1,e),lerp(.74,1,e),lerp(.9,1,e));ld=.76-.12*hh
+    lay(c,cam,'star_land',-714,625,1.5,.7,filt=cm(lerp(.64,ld+.04,e),lerp(.66,ld,e),lerp(.62,ld,e),lerp(.9,1,e)))
+    pr=soft(seg(t,.55,2.1));c.save();cam.ap(c,.86);glow(c,540,1500,lerp(300,520,e)*pr,(.30+.25*e+.25*hh)*pr,sy=.55)
+    if hh>0:glow(c,540,1180,520*hh,.42*hh)
+    ribbons(c,t,pr,lerp(.86,1,e),h);c.restore()
+    m=outX(seg(t,.3,1.6));k=1.18;lay(c,cam,'five_man',540-790*k,1590-808*k,k,1.05,m,dy=(1-m)*220+2*math.sin(t*1.7),rot=math.sin(t*1.7)*.35,filt=cm(lerp(.62,1.02,e)+.10*hh,lerp(.68,1,e)+.08*hh,lerp(.74,.98,e)+.05*hh),shadow=24*(1-.6*e),sx=1+.006*math.sin(t*2.1))
     f_=outX(seg(t,.1,1.7));lay(c,cam,'crack_fg',-714,560,1.5,1.35,dy=(1-f_)*460,filt=dk,shadow=30)
     dust(c,t,.3+.7*e,70,41,34);frame(c,cam,t,1)
 # ============ رو به کعبه
@@ -386,21 +423,20 @@ def s_march(c,t,D,cue={}):
     c.restore()
     k=1.05;o=OFF['kaaba'];I=L('kaaba');b=back(seg(t,.2,1.3));c.save();c.translate(540,hy+34);c.scale(k*(o[2]-o[0])/I.width()*b,k*(o[3]-o[1])/I.height()*b);p=skia.Paint();c.drawImage(I,-I.width()/2,-I.height(),LIN,p);c.restore();spr(c,star_img(),540,hy-185,300,.9*e)
     # صف‌های مردم؛ آرام به سوی کعبه
-    r=np.random.default_rng(5);R_=[]
-    for row in range(13):
-        z=((row+1-(t*.16)%1)/13.)   # ۰ دور، ۱ نزدیک
-        if z<=.02:continue
-        rid=row+int(t*.16);yy=hy+44+(z**2.1)*760;h=30+250*z**1.75;rr=np.random.default_rng(900+rid)
-        hw=36+584*(yy-hy)/(2300-hy);n=int(4+9*(1-z))+2
+    ya=cue.get('yar',99);yq=outX(seg(t,ya,1.6));v_=t*.16
+    for rid in range(int(v_),int(v_)+15):        # دورترین اول
+        z=(rid+1-v_)/13.
+        if z<=.02 or z>=1:continue
+        yy=hy+44+(z**2.1)*760;h=30+250*z**1.75;hw=36+584*(yy-hy)/(2300-hy);P_=[]
         for sd in(-1,1):
-            for i in range(n):
-                x=540+sd*(hw+h*.42+i*h*.66+rr.uniform(-.1,.1)*h);oo=int(rr.integers(0,10))
-                if -160<x<1240:R_.append((yy+rr.uniform(-.05,.05)*h,x,oo,h*rr.uniform(.94,1.06),cl(z*14)*cl((1.0-z)*9),rr.uniform(0,6)))
-    R_.sort();ya=cue.get('yar',99);yq=outX(seg(t,ya,1.6))
-    for y,x,oo,h,q,ph in R_:
-        q*=outX(seg(t,.1+.6*cl((y-hy)/700),1.1))
-        if yq>0:glow(c,x,y-h*.8,h*.55,.6*yq*q)
-        person(c,y,x,oo,h,q,t,ph,x<540)
+            for i in range(15):
+                rr=np.random.default_rng((rid,i,sd+1,77));j1,j2,j3,ph=rr.uniform(-.1,.1),rr.uniform(-.05,.05),rr.uniform(.94,1.06),rr.uniform(0,6);oo=int(rr.integers(0,10))
+                x=540+sd*(hw+h*.42+i*h*.66+j1*h)
+                if -200<x<1280:P_.append((j2,i,sd,yy+j2*h,x,oo,h*j3,ph))
+        q0=smooth(cl(z*9))*smooth(cl((1.0-z)*7))*outX(seg(t,.1+.6*cl((yy-hy)/700),1.1))
+        for j2,i,sd,y,x,oo,h_,ph in sorted(P_):
+            if yq>0:glow(c,x,y-h_*.8,h_*.55,.6*yq*q0)
+            person(c,y,x,oo,h_,q0,t,ph,x<540)
     c.restore()
     f_=outX(seg(t,.2,1.8));lay(c,cam,'taw_row',-714,590,1.5,1.35,dy=(1-f_)*560+3*math.sin(t*2.2),shadow=36)
     dust(c,t,1,90,51,44);frame(c,cam,t,1,v=1)

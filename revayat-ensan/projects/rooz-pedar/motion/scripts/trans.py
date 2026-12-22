@@ -30,10 +30,11 @@ def compose(c,kind,p,drawA,drawB,cx=540,cy=900,floor=1200):
             q=outQ(p*2-1);c.save();c.translate(W/2,H/2);k=lerp(1.22,1,q);c.scale(k,k);c.translate(-W/2,-H/2);drawB(c);c.restore();c.drawColor(CI('#fff3d6',cl(1-q)),skia.BlendMode.kSrcOver)
         return
     """درگاه: پایهٔ محراب روی زمین صحنه می‌نشیند و نور از آستانه بیرون می‌ریزد"""
-    q=inQ(p);w=lerp(0,1180,q);z=1+1.9*q-.03*math.sin(math.pi*cl(p*4));fy=cy+(floor-cy)*z+w*.10
-    k=lerp(.74,1,outQ(p));c.save();c.translate(cx,cy);c.scale(k,k);c.translate(-cx,-cy);drawB(c);c.restore()
-    c.saveLayer();c.save();c.translate(cx,cy);c.scale(z,z);c.translate(-cx,-cy);drawA(c);c.restore()
-    if w<3:c.restore();return
+    q=inQ(p);w=lerp(0,1180,q);z=1+1.9*q;fy=cy+(floor-cy)*z+w*.10
+    k=lerp(.74,1,outQ(p));c.save();c.translate(cx,cy);c.scale(k,k);c.translate(-cx,-cy);drawB(c);c.restore();fo=1-smooth(cl((p-.80)/.19))
+    if fo<=0:return
+    c.saveLayerAlpha(None,int(255*fo));c.saveLayer();c.save();c.translate(cx,cy);c.scale(z,z);c.translate(-cx,-cy);drawA(c);c.restore()
+    if w<3:c.restore();c.restore();return
     h=max(w*1.55,(fy-cy)+w*.55);P=arch(cx,w,fy-h*.52,fy-h,n=4,bot=fy)
     c.drawPath(P,skia.Paint(BlendMode=skia.BlendMode.kDstOut,AntiAlias=True));c.restore()
     al=cl(p*5)
@@ -51,6 +52,7 @@ def compose(c,kind,p,drawA,drawB,cx=540,cy=900,floor=1200):
     # پله‌های کاغذی آستانه
     for i,(e,col,co2) in enumerate(((1.16,'#f3d9a8','#c99a55'),(1.34,'#fbe7c4','#dcb578'))):
         hh=w*.075;y=fy+i*hh-2;S_=skia.Path();S_.addRoundRect(skia.Rect.MakeLTRB(cx-w*e,y,cx+w*e,y+hh),hh*.2,hh*.2);c.saveLayerAlpha(None,int(255*al));paper(c,S_,col,co2,edge='#fff6df',ew=max(1.2,w*.008),sh=max(6,w*.08),dy=w*.02);c.restore()
+    c.restore()
 if __name__=='__main__':
     im=[]
     for kind,p,a,b in(('arch',.55,'star','five'),('cloud',.36,'five','family'),('cloud',.75,'five','family'),('flash',.35,'crack','tawaf')):
