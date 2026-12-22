@@ -9,6 +9,7 @@
 | `scene/world.py` | پرز، متریال پشمی، مه، آسمان |
 | `scene/land.py` | شکل تپه‌ها، نقش گلیم مرکزی، دو فصل |
 | `scene/actors.py` | گوسفند، بز، گاو، قاطر، زن و مرد بختیاری (ایستاده و نشسته) + راه رفتن |
+| `scene/look_actors.py` | نمای نزدیک آدم‌ها و دام‌ها برای کنترل: `look_actors.py <خروجی> <درصد> <سمپل> cast|herd|sit` |
 | `scene/props.py` | سیاه‌چادر، ابر، نخ نور، حروف سه‌بعدی، حلقهٔ خورشید |
 | `scene/product.py` | بارگذاری GLB محصولات (`RASAMA_MODELS=<پوشه>`) |
 | `scene/film.py` | کل فیلم: `pose(t)`؛ `film.py still <درصد> <سمپل> <پوشه> t1 t2 …` |

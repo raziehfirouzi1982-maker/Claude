@@ -69,7 +69,7 @@ x=2.
 GAP=dict(mule=2.45,cow=2.25,man=1.35,woman=1.35,sheep=1.25,goat=1.25)
 for i,(k,sc,var,ld) in enumerate([('man',1,0,0),('mule',1,0,'rolls'),('woman',1,0,0),('cow',1,0,0),('mule',.90,1,'khorjin'),('woman',.97,1,0),('sheep',.85,0,0),('cow',1.05,2,0),('man',.97,1,0),('goat',.95,0,0),('mule',1.02,0,'khorjin'),('cow',.95,1,0),('woman',1,2,0),('cow',.62,0,0),('sheep',.8,1,0),('goat',.9,1,0),('mule',.88,1,'rolls'),('woman',.62,1,0),('cow',1,2,0)]):
     a=Actor(L,k,sc,i,(1,1,1),var,load=ld or None); g=GAP[k]*(sc if k in('mule','cow') else 1)*.5; x+=g; CAR.append((a,x,9.4+rng.normal(0,.35))); x+=g
-FP=np.array([(-7.5+i*.70+rng.uniform(-.4,.4),rng.uniform(-3.6,0) if i<11 else rng.uniform(4.3,6.6)) for i in range(30)]); FK=['cow' if i in(14,20,26) else 'goat' if i%5==4 else 'sheep' for i in range(30)]
+FP=np.array([(-7.5+i*.70+rng.uniform(-.4,.4),rng.uniform(-3.6,0) if i<11 else rng.uniform(4.3,6.6)) for i in range(30)]); FK=['cow' if i in(16,21,26) else 'goat' if i%5==4 else 'sheep' for i in range(30)]
 FR=np.array([1.35 if k=='cow' else .78 for k in FK])
 for _ in range(300):   # هیچ دو حیوانی در هم فرو نروند: بیضی‌های دورکننده
     for a in range(30):
@@ -235,7 +235,7 @@ def pose(t):
     if N:
         f=0 if t<39.30 else (.35 if t<39.36 else 0 if t<39.42 else .8 if t<39.47 else .25 if t<39.52 else 1); f*=1 if t<39.52 else 1+.35*math.exp(-(t-39.52)*4)
         ST.set((NX,-1.35,.06),(0,0,-.28),.46); light=3.6*f
-        kl.energy=170*f; tl.energy=420*f*seg(t,39.4,40.1)
+        kl.energy=170*f; tl.energy=640*f*seg(t,39.4,40.1)
     else: kl.energy=(18*light/1.9 if not F else 0); tl.energy=0
     show([tlo],N)
     if F: ST.set((-.62,-2.0,.11),(0,0,-.10)); light=1.5*seg(t,46.0,46.5)
@@ -282,7 +282,7 @@ def pose(t):
             if i==2: g=seg(t,a,a+.6,'back'); r.location=((1-g)*3.2,1.7,5.85); r.scale=(max(.001,g*q),)*3; r.rotation_euler=(0,0,(1-g)*-.9)
     # شب
     show(tree(TT),N); 
-    for i,(a,p,yw) in enumerate(zip(SIT,((-2.15,1.0,.03),(2.15,1.5,.03),(-1.0,2.7,.03)),(-.45,math.pi+.55,-1.1))):
+    for i,(a,p,yw) in enumerate(zip(SIT,((-1.80,1.15,.03),(1.62,1.75,.03),(-.88,2.75,.03)),(-.75,math.pi+.95,-1.2))):
         show(tree(a.root),N); a.pose((p[0]+NX,p[1],p[2]),yw,.25,amp=.15,t=t) 
     for i,(r,g,lg,lo) in enumerate(far):
         k=seg(t,40.0+.10*i,40.35+.10*i,'back') if N else 0; show(tree(r),N); g.hide_render=not(N and k>.02); lg.energy=95*k; g.scale=(1,1,1)
