@@ -1,0 +1,192 @@
+/* ایرانشهر — جهان زنده: پایگاه‌های آمریکا و اشغال عراق و افغانستان بر پایهٔ تاریخ، کمک متحدان در جنگ،
+   دید محدود (مه جنگ)، مسیرهای تجارت دریایی و تنگهٔ هرمز، توسعهٔ اقتصادی کشورهای دوست، اقدام با گروه‌های همسو،
+   دیپلماسی و جنگ میان کشورهای دیگر، آموزش و درجهٔ یگان‌ها. */
+(function(){
+const E=window.ENG, D=window.GD, _=E._, REG=E.REG, fa=E.fa, U=window.UI;
+const clamp=_.clamp, rnd=()=>_.rnd(), NR=REG.length, SEA=D.SEA;
+let S=null; const st=()=>(S=E.S());
+const log=(t,c)=>_.log(t,c||'int'); const alert=(a,b)=>E.onAlert&&E.onAlert(a,b);
+const jy=()=>{ const j=E.jdate(); return j[0]+(j[1]-1)/12+(j[2]-1)/365; };
+const near=(tag,lon,lat)=>{ let b=-1,bd=1e9; for(let i=0;i<NR;i++){ const r=REG[i]; if(r.o0!==tag) continue; const d=(r.lon-lon)**2+(r.lat-lat)**2; if(d<bd){bd=d;b=i;} } return b; };
+const isAlly=t=>t&&t!==S.me&&S.C[t]&&S.C[t].st==='ally';
+const intelLv=()=>S.intel?S.intel.lv:0;
+
+/* ───── ۱. آموزش و درجه ───── */
+for(const k in D.TPL) D.TPL[k].t=Math.round(D.TPL[k].t*1.6);
+if(D.U.div) D.U.div.t=Math.round(D.U.div.t*1.6);
+const RANKS=['تازه‌کار','آموزش‌دیده','کارآزموده','زبده','نخبه'], RXP=[0,15,35,60,90];
+E.rankOf=u=>{ let r=0; for(let k=0;k<RXP.length;k++) if((u.xp||0)>=RXP[k]) r=k; return r; };
+E.rankName=u=>RANKS[E.rankOf(u)];
+function applyRank(u){ if(u.q0==null) u.q0=u.q||1; const r=E.rankOf(u); if(u._rk!==r){ u._rk=r; u.q=u.q0*(1+0.07*r); } }
+E.maneuver=function(){ st(); if((S.manT||0)>S.day) return 'مانور بعدی '+fa(S.manT-S.day)+' روز دیگر'; if(S.pp<20) return 'قدرت سیاسی کافی نیست (۲۰)';
+  const my=S.U.filter(u=>u.o===S.me); if(!my.length) return 'یگانی نداری';
+  const cost=Math.max(5, S.stat.inc*12); if(S.cash<cost) return 'خزانه کافی نیست';
+  S.cash-=cost; S.pp-=20; S.manT=S.day+60; my.forEach(u=>{ u.xp=Math.min(120,(u.xp||0)+(u.k==='div'?10:6)); u.org=Math.max(40,u.org-10); applyRank(u); });
+  log('مانور بزرگ نظامی برگزار شد؛ یگان‌ها تجربه گرفتند','mil'); return null; };
+E.maneuverCost=()=>Math.max(5,(S||st()).stat.inc*12);
+
+/* ───── ۲. پایگاه‌های آمریکا ───── */
+const BASES=[['اینجرلیک','TUR',35.43,37.0,1334,9999],['ناوگان پنجم','BHR',50.61,26.21,1374,9999],['کمپ دوحه','KWT',47.9,29.3,1370,1378],['کمپ عریفجان','KWT',48.15,28.88,1378,9999],
+ ['العدید','QAT',51.31,25.12,1381,9999],['الظفره','ARE',54.55,24.25,1378,9999],['شاهزاده سلطان','SAU',47.58,24.06,1370,1382],['شاهزاده سلطان','SAU',47.58,24.06,1398,9999],
+ ['ثمریت','OMN',54.02,17.67,1359,9999],['کمپ لمونیه','DJI',43.15,11.55,1381,9999],['بگرام','AFG',69.27,34.95,1380.6,1400.4],['قندهار','AFG',65.85,31.5,1380.7,1393],
+ ['عین‌الاسد','IRQ',42.44,33.79,1382.1,1390.8],['بلد','IRQ',44.36,33.94,1382.1,1390.8],['عین‌الاسد','IRQ',42.44,33.79,1393.5,9999],['حریر','IRQ',44.36,36.53,1393.5,9999],
+ ['التنف','SYR',38.62,33.5,1395,9999],['موفق السلطی','JOR',36.78,32.36,1392,9999],['ماناس','KGZ',74.48,43.06,1380.7,1393.3],['خان‌آباد','UZB',65.92,38.83,1380.7,1384.6]]
+ .map((b,id)=>({id,n:b[0],t:b[1],lon:b[2],lat:b[3],r:near(b[1],b[2],b[3]),a:b[4],z:b[5]}));
+E.BASES=BASES;
+E.usBases=function(){ st(); const y=jy(); return BASES.filter(b=>b.r>=0 && y>=b.a && y<b.z && S.R[b.r].c!==S.me && !(S.baseDead&&S.baseDead[b.id])).map(b=>Object.assign({lv:Math.min(3,1+Math.floor((y-b.a)/6)), off:!!(S.baseOff&&S.baseOff[b.id]>S.day)},b)); };
+
+/* ───── ۳. اشغال عراق و افغانستان ───── */
+function occupy(tag, quick){ if(!S.C[tag]) return; if(S.C[tag].st==='war' && E.enemy(tag)) return; if(S.R.filter(x=>x.o===tag&&x.c===S.me).length>S.R.filter(x=>x.o===tag).length/2) return;
+  S.occ=S.occ||{}; S.occ[tag]=1; if(quick){ while(occStep(tag)); return; }
+  log('آمریکا به '+E.name(tag)+' حمله کرد','int'); alert('حملهٔ آمریکا', 'ارتش آمریکا به '+E.name(tag)+' حمله کرد. منطقه‌ها یکی‌یکی اشغال می‌شوند.'); }
+function occStep(tag){ const cand=[]; S.R.forEach((x,i)=>{ if(x.o===tag && x.c===tag) cand.push(i); }); if(!cand.length){ S.occ[tag]=2; return false; }
+  cand.sort((a,b)=>(REG[b].w||0)-(REG[a].w||0)); const i=cand[0]; S.R[i].c='USA';
+  if(S.U.filter(u=>u.o==='USA'&&u.k==='div').length<14){ const u=_.addUnit('div','USA',i,100); u.q=1.3; u.xp=70; }
+  E.onMapChange&&E.onMapChange(); return true; }
+function leave(tag, to){ S.occ=S.occ||{}; S.occ[tag]=0; let n=0; S.R.forEach((x,i)=>{ if(x.o===tag && x.c==='USA'){ x.c=to||tag; n++; } });
+  S.U=S.U.filter(u=>!(u.o==='USA' && S.R[u.r].o===tag)); if(n){ log('آمریکا نیروهایش را از '+E.name(tag)+' بیرون برد','int'); alert('خروج آمریکا', 'نیروهای آمریکا '+E.name(tag)+' را ترک کردند.'); }
+  E.onMapChange&&E.onMapChange(); }
+const HIST=[{k:'afg',y:1380.6,f:q=>occupy('AFG',q)},{k:'irq',y:1382.0,f:q=>occupy('IRQ',q)},{k:'irqx',y:1390.75,f:()=>leave('IRQ')},{k:'afgx',y:1400.4,f:()=>{ leave('AFG'); if(S.C.AFG) S.C.AFG.leader='هبت‌الله آخوندزاده'; }}];
+function histTick(first){ if(!S.story) return; S.hst=S.hst||{}; const y=jy();
+  for(const h of HIST){ if(S.hst[h.k] || y<h.y) continue; S.hst[h.k]=1; if(first && h.k.length===3 && HIST.some(x=>x.k===h.k+'x' && y>=x.y)) continue; h.f(first); }
+  if(S.occ) for(const t in S.occ) if(S.occ[t]===1 && S.day%3===0) occStep(t); }
+
+/* ───── ۴. کمک متحدان در جنگ ───── */
+function allyTick(){ const enemies=Object.keys(S.C).filter(t=>S.C[t].st==='war'&&t!=='REB'&&t!=='ISIS');
+  for(const t in S.C){ const c=S.C[t]; if(!isAlly(t)) { if(c.join) delete c.join; continue; } c.join=c.join||{};
+    for(const e of Object.keys(c.join)) if(!enemies.includes(e)){ delete c.join[e]; S.U=S.U.filter(u=>!(u.o===t && u.exp)); log(E.name(t)+' نیروهای اعزامی‌اش را برگرداند','mil'); }
+    for(const e of enemies){ if(c.join[e]) continue; if(c.pow<5 || c.rel<35) continue; if(rnd()>0.08) continue;
+      c.join[e]=S.day; log(E.name(t)+' در جنگ با '+E.name(e)+' به یاری ایران آمد','mil'); alert('کمک متحد', E.name(t)+' برای جنگ با '+E.name(e)+' نیرو فرستاد.'); deployAlly(t,e); }
+    if(Object.keys(c.join).length) allyPlan(t); } }
+function deployAlly(t,e){ const c=S.C[t]; const n=clamp(Math.round(c.pow/6),1,8);
+  let spots=[]; S.R.forEach((x,i)=>{ if(x.c===t && REG[i].nb.some(j=>S.R[j].c===e)) spots.push(i); }); let exp=false;
+  if(!spots.length){ exp=true; S.R.forEach((x,i)=>{ if(x.c===S.me && REG[i].nb.some(j=>S.R[j].c===e)) spots.push(i); }); }
+  if(!spots.length) return;
+  for(let k=0;k<n;k++){ const u=_.addUnit('div',t,spots[k%spots.length],100); u.q=0.7+c.pow/250; u.xp=30; if(exp) u.exp=1; } }
+const pw=u=>(u.q||1)*u.str/100*(0.35+0.65*u.org/100);
+function allyPlan(t){ const foe=j=>{ const c=S.R[j].c; return S.C[c] && S.C[c].st==='war' && S.C[t].join[c]; };
+  const pass=j=>{ const c=S.R[j].c; return c===t||c===S.me||isAlly(c); };
+  S.U.filter(u=>u.o===t&&u.k==='div'&&u.atk<0&&!u.path.length&&u.org>=50).forEach(u=>{
+    const tg=REG[u.r].nb.filter(foe); if(tg.length){ const here=S.U.filter(v=>v.o===t&&v.r===u.r&&v.k==='div'&&v.atk<0); const A=here.reduce((a,v)=>a+pw(v),0);
+      const j=tg.sort((a,b)=>E.defPow(a)-E.defPow(b))[0]; if(A>E.defPow(j)*0.8){ here.forEach(v=>{ v.path=[j]; v.leg=1; v.pg=0; v.atk=j; v.amph=false; }); } return; }
+    // یک گام به سوی نزدیک‌ترین جبهه
+    const prev=new Int32Array(NR).fill(-1); prev[u.r]=u.r; const q=[u.r]; let goal=-1;
+    while(q.length&&goal<0){ const i=q.shift(); for(const j of REG[i].nb){ if(prev[j]>=0) continue; if(foe(j)){ goal=i; break; } if(!pass(j)) continue; prev[j]=i; q.push(j); } }
+    if(goal>=0 && goal!==u.r){ let k=goal; const p=[]; while(k!==u.r){ p.unshift(k); k=prev[k]; } u.path=p.slice(0,6); u.leg=E.legDays?E.legDays(u,u.r,u.path[0]):3; u.pg=0; } }); }
+
+/* ───── ۵. دید محدود ───── */
+let VC=null;
+function vis(){ st(); if(VC&&VC.d===S.day) return VC; const lv=intelLv(), L=1+Math.floor(lv/2)+(E.mod('recon')>0?1:0), Ls=2+Math.floor(lv/2);
+  const dist=new Int16Array(NR).fill(99), q=[];
+  const seed=i=>{ if(dist[i]>0){ dist[i]=0; q.push(i); } };
+  S.R.forEach((x,i)=>{ if(x.c===S.me||isAlly(x.c)) seed(i); }); S.U.forEach(u=>{ if((u.o===S.me||isAlly(u.o))&&u.r!=null) seed(u.r); });
+  for(let h=0;h<q.length;h++){ const i=q[h]; if(dist[i]>=L) continue; for(const j of REG[i].nb) if(dist[j]>dist[i]+1){ dist[j]=dist[i]+1; q.push(j); } }
+  let zd=null; if(SEA){ zd=new Int16Array(SEA.n.length).fill(99); const zq=[]; const zs=z=>{ if(zd[z]>0){ zd[z]=0; zq.push(z); } };
+    S.R.forEach((x,i)=>{ if(x.c===S.me) (SEA.port[i]||[]).forEach(zs); }); S.U.forEach(u=>{ if(u.o===S.me&&u.sz!=null) zs(u.sz); });
+    for(let h=0;h<zq.length;h++){ const z=zq[h]; if(zd[z]>=Ls) continue; for(const y of (SEA.adj[z]||[])) if(zd[y]>zd[z]+1){ zd[y]=zd[z]+1; zq.push(y); } } }
+  return VC={d:S.day,dist,zd,L,Ls,lv}; }
+E.visReset=()=>{ VC=null; };
+E.seeAt=function(r,tag){ st(); if(tag===S.me||isAlly(tag)) return true; if(E.seeUnits&&E.seeUnits(tag)) return true; const V=vis(); return V.dist[r]<=V.L; };
+E.seeCnt=function(r,tag){ st(); if(tag===S.me||isAlly(tag)) return true; if(E.seeUnits&&E.seeUnits(tag)) return true; const V=vis(); return V.dist[r]===0 || (V.dist[r]<=1 && V.lv>=2); };
+E.seaSee=z=>{ const V=vis(); return !V.zd || V.zd[z]<=V.Ls; };
+E.seaCnt=z=>{ const V=vis(); return !V.zd || V.zd[z]<=1 || V.lv>=3; };
+
+/* ───── ۶. تنگهٔ هرمز و مسیر تجارت ───── */
+E.hormuzClosed=()=>{ st(); return !!((S.oilAct&&S.oilAct.k==='hormuz'&&(S.oilAct.until||0)>S.day) || (S.hzUntil||0)>S.day); };
+D.TRADE=[{n:'خلیج فارس به اروپا از سوئز',z:[0,1,2,3,4,5,6,7,8,11,12,13,36]},{n:'خلیج فارس به شرق آسیا',z:[0,1,2,3,4,5,19,17,21,22,23,25]},{n:'دریای عرب به آفریقا',z:[5,16,50,40]}];
+D.HZ=new Set([0,1,2]);
+
+/* ───── ۷. توسعهٔ اقتصادی کشورهای دوست ───── */
+const EDN=['بدون همکاری','تجارت پایه','سرمایه‌گذاری مشترک','کریدور تجاری','شراکت صنعتی','بازار مشترک'];
+E.edevName=lv=>EDN[clamp(lv|0,0,5)];
+E.edevCost=t=>{ st(); const lv=(S.C[t].edev||0); return Math.max(20, S.stat.inc*20*(lv+1)); };
+E.edevUp=function(t, req){ st(); const c=S.C[t]; if(!c) return 'نامعتبر'; const lv=c.edev||0; if(lv>=5) return 'به بالاترین سطح رسیده';
+  if(c.rel<(req?20:30)) return 'رابطه باید دست‌کم +۳۰ باشد'; if(c.st==='war') return 'در جنگ ممکن نیست';
+  const cost=E.edevCost(t)*(req?0.8:1); if(S.cash<cost) return 'خزانه کافی نیست'; S.cash-=cost; c.edev=lv+1; _.relAdd(t,6); c.inf=clamp((c.inf||0)+5,0,100);
+  log('توسعهٔ اقتصادی با '+E.name(t)+' به سطح '+fa(c.edev)+' («'+EDN[c.edev]+'») رسید','eco'); return null; };
+E.edevIncome=()=>{ st(); let s=0; for(const t in S.C){ const v=S.C[t].edev||0; if(v && S.C[t].st!=='war' && !(E.hormuzClosed()&&!S.C[t].land)) s+=v; } return s; };
+function edevMonth(){ const inc=S.stat.inc||0, n=E.edevIncome(); if(n){ S.cash+=inc*0.6*n; }
+  // درخواست کشورهای دوست
+  if(E.pendingEvent || rnd()>0.3) return;
+  const cand=Object.keys(S.C).filter(t=>t!==S.me&&!S.C[t].dead&&S.C[t].st!=='war'&&S.C[t].rel>=40&&(S.C[t].edev||0)<5&&S.R.some(x=>x.c===t));
+  if(!cand.length) return; const t=cand[Math.floor(rnd()*cand.length)], c=S.C[t], lv=(c.edev||0)+1;
+  E.pendingEvent={ev:{t:E.name(t)+' درخواست توسعهٔ اقتصادی داد', cat:'eco', x:E.name(t)+' پیشنهاد می‌دهد همکاری اقتصادی به سطح '+fa(lv)+' («'+EDN[lv]+'») برسد. هزینه حدود '+E.fmtT(E.edevCost(t)*0.8)+' میلیارد تومان است و بعد هر ماه درآمد تجاری و نفوذ ایران در آنجا بیشتر می‌شود.',
+    o:[{t:'قبول همکاری', e:{}, fx2:'edev:'+t+':yes'},{t:'فعلاً نه', e:{}, fx2:'edev:'+t+':no'}]}, hist:0}; }
+
+/* ───── ۸. گروه‌های همسو ───── */
+E.pxAct=function(t,k){ st(); const c=S.C[t]; if(!c||!(c.prox>0)) return 'گروهی در این کشور نیست'; if((c.pxT||0)>S.day) return 'این گروه '+fa(c.pxT-S.day)+' روز دیگر آماده است';
+  if(k==='arm'){ const cost=Math.max(5,S.stat.inc*6); if(S.cash<cost) return 'خزانه کافی نیست'; S.cash-=cost; c.prox=clamp(c.prox+10,0,100); c.pxT=S.day+20; log('گروه همسو در '+E.name(t)+' تسلیح شد','int'); return null; }
+  if(S.pp<15) return 'قدرت سیاسی کافی نیست (۱۵)';
+  if(k==='pol'){ S.pp-=15; c.inf=clamp((c.inf||0)+6+c.prox/10,0,100); _.relAdd(t,-2); c.pxT=S.day+30;
+    let msg='نفوذ سیاسی گروه همسو در '+E.name(t)+' بیشتر شد'; if(c.inf>=70 && c.rel>=0 && c.st==='neutral'){ c.st='aligned'; msg='با فشار سیاسی گروه همسو، دولت '+E.name(t)+' با ایران همسو شد'; alert('دولت همسو', msg); }
+    log(msg,'int'); return null; }
+  if(k==='mil'){ S.pp-=15; c.pxT=S.day+30; c.prox=clamp(c.prox-6,0,100);
+    const foes=Object.keys(S.C).filter(x=>S.C[x].st==='war'); let msg;
+    if(foes.length){ const f=foes[0]; S.C[f].pow=Math.max(1,S.C[f].pow-2.5); S.U.filter(u=>u.o===f).forEach(u=>u.org=Math.max(10,u.org-8)); msg='گروه همسو در '+E.name(t)+' به منافع '+E.name(f)+' حمله کرد و توان آن کم شد'; }
+    else { const us=(S.occ&&Object.keys(S.occ).some(x=>S.occ[x]))||E.usBases().some(b=>b.t===t); if(us){ S.usT=clamp((S.usT||0)+6,0,100); msg='گروه همسو در '+E.name(t)+' پایگاه آمریکا را هدف گرفت؛ تنش با آمریکا بالا رفت'; }
+      else { c.pow=Math.max(1,c.pow-1); _.relAdd(t,-8); msg='گروه همسو در '+E.name(t)+' عملیات نظامی کرد؛ دولت آن ضعیف‌تر و از ایران ناراضی‌تر شد'; } }
+    log(msg,'mil'); return null; }
+  return 'نامعتبر'; };
+
+/* ───── ۹. دیپلماسی و جنگ میان کشورهای دیگر ───── */
+function worldDiplo(){ const tags=Object.keys(S.C).filter(t=>t!==S.me&&t!=='REB'&&t!=='ISIS'&&!S.C[t].dead&&S.R.some(x=>x.c===t)); if(tags.length<2) return;
+  S.ten=S.ten||{}; const pick=()=>{ const i=Math.floor(rnd()*NR); const a=S.R[i].c; const nb=REG[i].nb.map(j=>S.R[j].c).filter(b=>b!==a&&tags.includes(b)&&b!==S.me); return (tags.includes(a)&&nb.length)?[a,nb[Math.floor(rnd()*nb.length)]]:null; };
+  for(let k=0;k<4;k++){ const p=pick(); if(!p) continue; const [a,b]=p.sort(); const key=a+'|'+b; const d=(rnd()-0.48)*18; S.ten[key]=clamp((S.ten[key]||20)+d,0,100);
+    const T=S.ten[key];
+    if(T>85 && (!E.isRival||E.isRival(a,b)) && (S.aiw||[]).length<5 && S.C[a].pow>=4 && S.C[b].pow>=4 && !E.enemy(a) && !E.enemy(b) && !isAlly(a) && !isAlly(b)){ _.startAIWar(a,b,60+Math.floor(rnd()*240)); S.ten[key]=50; log('تنش مرزی به جنگ کشید: '+E.name(a)+' و '+E.name(b),'int'); }
+    else if(T>65 && rnd()<0.3) log('تنش میان '+E.name(a)+' و '+E.name(b)+' بالا گرفت','int');
+    else if(T<10 && rnd()<0.25) log(E.name(a)+' و '+E.name(b)+' پیمان همکاری بستند','int'); } }
+
+/* ───── اتصال به موتور ───── */
+const oldFx=E.fxExt; E.fxExt=function(k,a,b,c2){ st();
+  if(k==='edev'){ if(b==='yes'){ const e=E.edevUp(a,true); if(e) log('همکاری با '+E.name(a)+' انجام نشد: '+e,'eco'); } else if(S.C[a]) _.relAdd(a,-3); return; }
+  if(k==='mou' && a==='yes') S.hzUntil=0;
+  return oldFx&&oldFx(k,a,b,c2); };
+E.hooks.newGame.push(s=>{ S=s; if(s.era==='free'){ s.hzUntil=s.day+150; } });
+E.hooks.load.push(s=>{ S=s; VC=null; });
+let first=true;
+function checkWin(){ if(!S.won && S.R.every(x=>x.c===S.me)){ S.won=1; log('همهٔ جهان زیر پرچم ایران است','mil'); alert('پیروزی', 'همهٔ کشورهای جهان زیر فرمان ایران درآمدند. می‌توانی بازی را ادامه دهی.'); } }
+function fallTick(){ S.fall=S.fall||{}; const gone=[]; for(const t in S.C){ const c=S.C[t]; if(c.st!=='war'||t==='REB'||t==='ISIS'){ delete S.fall[t]; continue; }
+    if(S.R.some(x=>x.c===t)){ delete S.fall[t]; continue; } S.fall[t]=(S.fall[t]||0)+1;
+    if(S.fall[t]>=5){ delete S.fall[t]; E.endWar(t,'annex',true); c.dead=S.R.some(x=>x.o===t)?0:1; log(E.name(t)+' تسلیم شد؛ همهٔ خاکش در دست دیگران است','mil'); gone.push(E.name(t)); } }
+  if(gone.length) alert('تسلیم', gone.length===1? gone[0]+' دیگر خاکی ندارد و تسلیم شد.' : gone.join('، ')+' تسلیم شدند.');
+  checkWin(); }
+E.hooks.day.push(()=>{ st(); VC=null; histTick(first); first=false; fallTick(); allyTick();
+  S.U.forEach(u=>{ if(u.o!==S.me && !isAlly(u.o)) return; if(u.k==='div'){ u.xp=(u.xp||0)+(u.atk>=0?0.4:(Object.values(S.C).some(c=>c.st==='war')?0.02:0.05)); } else u.xp=(u.xp||0)+0.03; u.xp=Math.min(120,u.xp); applyRank(u); });
+  if(S.era==='free' && !S.hzLog && E.hormuzClosed()){ S.hzLog=1; log('تنگهٔ هرمز بسته است؛ مسیرهای تجارت دریایی مختل شده‌اند','eco'); } });
+E.hooks.month.push(()=>{ st(); edevMonth(); worldDiplo(); });
+})();
+
+/* ───── بخش نمایش ───── */
+(function(){ const E=window.ENG, D=window.GD, U=window.UI, fa=E.fa, REG=E.REG; const S=()=>U.getS();
+// پایگاه‌ها و مسیرهای تجارت روی نقشه
+U.extraTaps=[];
+U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode(); U.extraTaps=[]; const z=U.cam.z;
+  if(mode===1 && D.TRADE && D.SEA){ const L=D.SEA.lab, hz=E.hormuzClosed(); c.save(); c.lineCap='round'; c.lineJoin='round';
+    D.TRADE.forEach(rt=>{ for(let k=1;k<rt.z.length;k++){ const a=L[rt.z[k-1]], b=L[rt.z[k]]; if(!a||!b||Math.abs(a[0]-b[0])>1800) continue; const [x1,y1]=U.toS(a[0],a[1]), [x2,y2]=U.toS(b[0],b[1]);
+      const cut=hz && (D.HZ.has(rt.z[k-1])||D.HZ.has(rt.z[k])); c.setLineDash(cut?[3,5]:[7,6]); c.lineWidth=cut?2:2.2; c.strokeStyle=cut?'rgba(230,70,60,.85)':'rgba(240,200,90,.55)';
+      c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo((x1+x2)/2+(y2-y1)*0.12,(y1+y2)/2-(x2-x1)*0.12,x2,y2); c.stroke(); } });
+    c.setLineDash([]);
+    if(hz){ const p=L[2]; if(p){ const [x,y]=U.toS(p[0],p[1]); c.fillStyle='rgba(200,40,40,.92)'; c.beginPath(); c.arc(x,y,11,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=2.4; c.beginPath(); c.moveTo(x-5,y-5); c.lineTo(x+5,y+5); c.moveTo(x+5,y-5); c.lineTo(x-5,y+5); c.stroke();
+      c.font='700 11px Vazirmatn, Tahoma'; c.textAlign='center'; c.fillStyle='#ffd2cc'; c.fillText('هرمز بسته است',x,y+24); U.extraTaps.push({x,y,msg:'تنگهٔ هرمز بسته است و مسیرهای تجارت دریایی از خلیج فارس مختل شده‌اند.'}); } }
+    c.restore(); }
+  if(mode===3 && E.usBases){ E.usBases().forEach(b=>{ const p=E.proj? E.proj(b.lon,b.lat) : [REG[b.r].lx,REG[b.r].ly]; const [x,y]=U.toS(p[0],p[1]); const R=(5+b.lv*1.6)*Math.min(1.5,Math.max(.75,z/2));
+    if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30) return;
+    c.save(); if(b.off) c.globalAlpha=0.55; c.fillStyle=b.off?'#4a4f57':'#16335c'; c.strokeStyle=b.off?'#ff8a6a':'#e9eef7'; c.lineWidth=1.6; c.beginPath(); c.arc(x,y,R,0,7); c.fill(); c.stroke();
+    c.fillStyle='#fff'; c.beginPath(); for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?R*0.38:R*0.8; c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } c.closePath(); c.fill(); c.restore();
+    U.extraTaps.push({x,y,msg:'پایگاه آمریکایی «'+b.n+'» در '+E.name(b.t)+' · سطح '+fa(b.lv), fn:()=>U.openBase&&U.openBase(b.id)}); }); }
+});
+// دکمه‌ها
+U.acts.manv=()=>E.maneuver();
+U.acts.edev=p=>{ const e=E.edevUp(p[1]); if(!e) U.toast('همکاری اقتصادی گسترش یافت'); return e; };
+U.acts.pxa=p=>{ const e=E.pxAct(p[1],p[2]); if(!e) U.toast('اقدام انجام شد'); return e; };
+// برگهٔ نظامی: درجه‌ها و مانور
+const om=U.sheets.mil; if(om) U.sheets.mil=function(){ const r=om(); const s=S(); if(!s) return r;
+  const my=s.U.filter(u=>u.o===s.me&&u.k==='div'); const cnt=[0,0,0,0,0]; my.forEach(u=>cnt[E.rankOf(u)]++);
+  const names=['تازه‌کار','آموزش‌دیده','کارآزموده','زبده','نخبه'];
+  const card='<div class="card"><div class="row"><b>درجهٔ لشکرها</b><span>'+names.map((n,k)=>cnt[k]?n+' '+fa(cnt[k]):'').filter(Boolean).join(' · ')+'</span></div>'+
+    '<div class="actc">'+U.btn('manv','مانور بزرگ نظامی (۲۰ قدرت)','',(s.manT||0)>s.day)+'<div class="ad">همهٔ یگان‌ها تجربه می‌گیرند و درجه‌شان بالا می‌رود. هزینه حدود '+E.fmtT(E.maneuverCost())+' میلیارد تومان؛ هر ۶۰ روز یک بار.'+((s.manT||0)>s.day?' <b>مانور بعدی: '+fa(s.manT-s.day)+' روز دیگر</b>':'')+'</div></div>'+
+    '<div class="mut">یگان‌ها در زمان صلح آرام‌آرام و در نبرد سریع‌تر تجربه می‌گیرند. هر درجه حدود ۷٪ به قدرتشان اضافه می‌کند.</div></div>';
+  const h=r[1], i=h.indexOf('<div class="seg'); if(i>=0){ const j=h.indexOf('</div>',i)+6; return [r[0], h.slice(0,j)+card+h.slice(j)]; }
+  return [r[0], h+card]; };
+})();
