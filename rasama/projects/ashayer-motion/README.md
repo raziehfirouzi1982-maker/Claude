@@ -13,9 +13,13 @@
 | `scene/props.py` | سیاه‌چادر، ابر، نخ نور، حروف سه‌بعدی، حلقهٔ خورشید |
 | `scene/product.py` | بارگذاری GLB محصولات (`RASAMA_MODELS=<پوشه>`) |
 | `scene/film.py` | کل فیلم: `pose(t)`؛ `film.py still <درصد> <سمپل> <پوشه> t1 t2 …` |
+| `scene/render_seq.py` | رندر دنباله، ادامه‌پذیر و چندسهمی: `render_seq.py <از> <تا> <گام> <درصد> <سمپل> <خروجی> [سهم کل‌سهم]`؛ نهایی: ۶۶٪ و ۱۰ سمپل، ۴ سهم با `THREADS=1 CHUNK=30` |
 | `overlay/cover_fix.py` | عوض کردن کیف‌های کاور با رندر کیف واقعی |
 | `overlay/comp.py` | کاور زنده، اصلاح رنگ، متن کلمه‌به‌کلمه، لوگو |
+| `overlay/seq.py` | نشاندن کاور، رنگ، متن و لوگو روی دنبالهٔ رندر: `seq.py <رندر> <خروجی> <از> <تا> <گام> <عرض>` |
 | `audio/narration-words.json` | زمان هر کلمهٔ نریشن |
 | `audio/build.py` | موسیقی، افکت و میکس (همه ساختهٔ کد) |
 
 زمان ویدیو = زمان نریشن + ۱.۴ ثانیه. نیازها: `pip install bpy opencv-python-headless skia-python uharfbuzz fonttools scikit-image shapely scipy librosa` و فونت آزاد Vazirmatn (npm `vazirmatn`).
+
+صداهای جداگانه با مشخصات در `sounds/sfx/INDEX.md` (بخش «عشایر») و موسیقی در `sounds/music/INDEX.md` است. نکتهٔ سرعت: خاموش بودن نمونه‌گیری نور از متریال‌های نورانی (`emission_sampling='NONE'`) رندر را حدود ۶ برابر تندتر کرد.
