@@ -7,7 +7,7 @@ def hexc(h):
     return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 
 PAL={k:hexc(v) for k,v in dict(
-    madder='#A8321F',rust='#C4552A',saffron='#E39A2B',ochre='#C98F3E',camel='#C7A06A',ivory='#EADFC6',
+    madder='#A8321F',rust='#C4552A',saffron='#E39A2B',ochre='#C98F3E',tan='#C7A06A',ivory='#EADFC6',
     pasture='#7C8B3A',moss='#55692F',sage='#9AA35E',indigo='#1E3556',teal='#2F6470',brown='#5B3622',black='#1B1512',rose='#C97B62').items()}
 
 # ---------- نویز ----------

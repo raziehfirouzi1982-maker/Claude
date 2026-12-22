@@ -3,7 +3,7 @@ import bpy, numpy as np, math, uharfbuzz as hb
 from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from world import *
-from actors import ob, empty, build, ell, fib
+from actors import ob, empty, build, ell, cap, fib
 FONT='/home/user/w/vz/package/fonts/ttf/Vazirmatn-Black.ttf'
 def link(o): bpy.context.scene.collection.objects.link(o); return o
 def emis(name,col,st=1,haze=False,camonly=False):
@@ -80,7 +80,7 @@ def rod(name,a,b,r,mat,parent=None):
     o=thread(name,np.array([a,b],float),r,mat); o.parent=parent; return o
 def tent(detail=True):
     """سیاه‌چادر: دهانه رو به -Y، عرض ۶.۴"""
-    r=empty('tent'); m=cloth_mat(); wood=bpy.data.materials.get('wood') or simple('wood',PAL['brown'],bump=.02); rope=bpy.data.materials.get('rope') or simple('rope',PAL['camel']*.8)
+    r=empty('tent'); m=cloth_mat(); wood=bpy.data.materials.get('wood') or simple('wood',PAL['brown'],bump=.02); rope=bpy.data.materials.get('rope') or simple('rope',PAL['tan']*.8)
     W=3.2; poles=[-2.1,0,2.1]
     def rz(x): # خط ستیغ با شکم بین تیرک‌ها
         d=np.min([np.abs(x-p) for p in poles],0); return 2.75-.42*np.clip(d/1.05,0,1.2)**.8
@@ -100,9 +100,24 @@ def tent(detail=True):
     for p in (-1,1): rod('rope',(p*W,0,2.3),(p*5.0,-.2,.02),.014,rope,r)
     return r
 def cushions(parent):
-    rng=np.random.default_rng(4)
-    for i,(x,c) in enumerate(zip(np.linspace(-2.5,2.5,8),('madder','saffron','teal','ivory','rust','indigo','saffron','madder'))):
-        o=ob(build(f'cush_{c}',[ell((0,0,.28),(.34,.17,.29),PAL[c])],(-.45,-.3,-.05),(.45,.3,.65),40,.05),parent,(x,1.55+.1*rng.random(),0)); o.rotation_euler=(.25,0,.2*(rng.random()-.5))
+    """چینهٔ رخت‌خواب: مفرش‌های گلیمی ردیف پایین، لحاف‌های تاشده و قالی لوله‌شده روی آن"""
+    from actors import stripes,KC,CREAM,TURQ,PURP
+    rng=np.random.default_rng(4); K=PAL['black']
+    def box(c,r,col,e=.05):
+        c=np.array(c,float);r=np.array(r,float)
+        def f(p): q=np.abs(p-c)-r+e; return np.linalg.norm(np.maximum(q,0),axis=-1)+np.minimum(q.max(-1),0)-e
+        return f,col
+    def mp(cA,cB):
+        def pt(V,C):
+            a=np.abs(((V[:,0]*4.6+.5)%1)-.5)+np.abs(((V[:,2]*4.6+.3)%1)-.5); o=np.where((a<.17)[:,None],PAL['saffron'],np.where((a<.30)[:,None],cB,cA)); b=(np.abs(V[:,0])>.40)|(np.abs(V[:,2]-.23)>.185); return np.where(b[:,None],np.where((((V[:,0]+V[:,2])*14)%1<.5)[:,None],CREAM,PAL['madder']),o)
+        return pt
+    ms=[build(f'mafrash_{k}',[box((0,0,.23),(.47,.20,.23),PAL['madder'])],(-.55,-.3,-.05),(.55,.3,.55),90,.02,mp(a,b)) for k,(a,b) in enumerate(((PAL['madder'],PAL['indigo']),(PAL['indigo'],PAL['madder']),(PAL['teal'],PAL['madder'])))]
+    qs=[build(f'lahaf_{k}',[box((0,0,z),(.44-.02*i,.19,.062),c,.055) for i,(z,c) in enumerate(zip((.06,.18,.30),cc))],(-.55,-.3,-.05),(.55,.3,.42),80,.012) for k,cc in enumerate(((TURQ,PAL['rose'],CREAM),(PURP,PAL['saffron'],PAL['madder']),(PAL['moss'],CREAM,TURQ)))]
+    rl=build('jajim_roll',[cap((-.40,0,.15),(.40,0,.15),.14,.14,PAL['madder'])],(-.6,-.2,-.02),(.6,.2,.35),110,.02,lambda V,C:np.where((np.abs(V[:,0])>.43)[:,None],CREAM,stripes(V[:,0]+5,KC,.07)))
+    for i,x in enumerate(np.linspace(-2.45,2.45,6)):
+        o=ob(ms[i%3],parent,(x,1.72,0)); o.rotation_euler=(0,0,.06*(rng.random()-.5))
+        u=ob(qs[(i*2+1)%3] if i%3!=2 else rl,parent,(x+.03,1.74,.455)); u.rotation_euler=(0,0,.10*(rng.random()-.5))
+        if i%3==2: ob(rl,parent,(x-.02,1.76,.72))
 def cloud_mesh(k):
     rng=np.random.default_rng(20+k); pr=[]
     for i in range(7): pr.append(ell(((i-3)*.42,rng.normal(0,.12),rng.normal(.0,.05)+.22*math.cos((i-3)/3*1.4)),(.42+.1*rng.random(),.34,.30+.12*rng.random()),PAL['ivory']))

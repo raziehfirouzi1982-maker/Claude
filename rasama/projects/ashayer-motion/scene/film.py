@@ -66,29 +66,34 @@ W40=None
 # گله و کاروان
 rng=np.random.default_rng(12); CAR=[];FL=[]
 x=2.
-for i,(k,sc,var) in enumerate([('man',1,0),('camel',1,0),('woman',1,0),('camel',1.05,1),('woman',.95,1),('sheep',.8,0),('camel',.95,2),('man',.97,1),('goat',.9,0),('camel',1.02,3),('woman',1,2),('sheep',.8,1),('sheep',.75,2),('camel',.6,4),('woman',.62,1)]):
-    a=Actor(L,k,sc,i,(1,1,1) if k!='camel' else tuple(rng.uniform(.78,1.05)*np.array([1,.97,.92])),var); x+={'camel':3.1*sc,'man':1.5,'woman':1.4,'sheep':1.2,'goat':1.2}[k]*.62; CAR.append((a,x,9.4+rng.normal(0,.35))); x+={'camel':3.1*sc,'man':1.5,'woman':1.4,'sheep':1.2,'goat':1.2}[k]*.62
-    if k=='camel':
-        for j in range(3 if sc>.9 else 1):   # بار: خورجین‌های رنگی
-            c=['madder','indigo','saffron','teal'][(i+j)%4]; o=ob(build('load_'+c,[ell((0,0,0),(.34,.22,.24),PAL[c]),ell((.12,.0,.1),(.24,.2,.2),PAL['ivory'])],(-.5,-.35,-.35),(.5,.35,.4),44,.04),a.body,((-.35+.35*j),(-.38 if j%2 else .1),2.02 if j%2==0 else 1.75)); o.scale=(1,1,.9); a.legs and None
-            a.__dict__.setdefault('extra',[]).append(o)
-for i in range(30):
-    k='goat' if i%5==4 else 'sheep'; tint=(1,1,1) if rng.random()<.72 else tuple(np.array([.42,.30,.23])*rng.uniform(.8,1.3)); FL.append((Actor(L,k,rng.uniform(.82,1.08),40+i,tint),-7.5+i*.62+rng.uniform(-.5,.5),(rng.uniform(-3.6,0) if i<11 else rng.uniform(4.4,6.4)),rng.uniform(1.02,1.22)))
+GAP=dict(mule=2.45,cow=2.25,man=1.35,woman=1.35,sheep=1.25,goat=1.25)
+for i,(k,sc,var,ld) in enumerate([('man',1,0,0),('mule',1,0,'rolls'),('woman',1,0,0),('cow',1,0,0),('mule',.90,1,'khorjin'),('woman',.97,1,0),('sheep',.85,0,0),('cow',1.05,2,0),('man',.97,1,0),('goat',.95,0,0),('mule',1.02,0,'khorjin'),('cow',.95,1,0),('woman',1,2,0),('cow',.62,0,0),('sheep',.8,1,0),('goat',.9,1,0),('mule',.88,1,'rolls'),('woman',.62,1,0),('cow',1,2,0)]):
+    a=Actor(L,k,sc,i,(1,1,1),var,load=ld or None); g=GAP[k]*(sc if k in('mule','cow') else 1)*.5; x+=g; CAR.append((a,x,9.4+rng.normal(0,.35))); x+=g
+FP=np.array([(-7.5+i*.70+rng.uniform(-.4,.4),rng.uniform(-3.6,0) if i<11 else rng.uniform(4.3,6.6)) for i in range(30)]); FK=['cow' if i in(14,20,26) else 'goat' if i%5==4 else 'sheep' for i in range(30)]
+FR=np.array([1.35 if k=='cow' else .78 for k in FK])
+for _ in range(300):   # هیچ دو حیوانی در هم فرو نروند: بیضی‌های دورکننده
+    for a in range(30):
+        for b in range(a):
+            d=(FP[a]-FP[b])*[1,2.0]; r=np.hypot(*d)+1e-6; m=(FR[a]+FR[b])*.86
+            if r<m: u=d/r*(m-r)*.5*[1,.5]; FP[a]+=u; FP[b]-=u
+    FP[:11,1]=np.clip(FP[:11,1],-4.2,.3); FP[11:,1]=np.clip(FP[11:,1],4.2,7.4)
+for i,k in enumerate(FK):
+    tint=tuple(np.array([.46,.33,.25])*rng.uniform(.8,1.3)) if k=='sheep' and rng.random()>.72 else (1,1,1); FL.append((Actor(L,k,rng.uniform(.88,1.06) if k!='cow' else 1.02,40+i,tint,i//5 if k=='cow' else i),*FP[i],1.12))
 # چند گوسفند که دور دستگاه می‌مانند
-STAY=[(Actor(L,'sheep',1.0,90),-4.4,1.2,.35),(Actor(L,'sheep',.9,91,(.42,.3,.24)),4.7,1.9,2.6),(Actor(L,'goat',.95,92),5.6,.6,2.9),(Actor(L,'sheep',.8,93),-6.0,4.9,-.4)]
+STAY=[(Actor(L,'sheep',1.0,90),-4.4,1.2,.35),(Actor(L,'sheep',.9,91,(.42,.3,.24)),4.7,1.9,2.6),(Actor(L,'goat',.95,92,(1,1,1),1),5.6,.6,2.9),(Actor(L,'sheep',.8,93),-6.0,4.9,-.4)]
 WIPE=Actor(L,'sheep',3.2,120)
-# شتر باربر (نمای نزدیک)
-HC=[Actor(L,'camel',1,201),Actor(L,'camel',1,203,(.86,.8,.74)),Actor(L,'woman',1,204,variant=1),Actor(L,'man',1,205),Actor(L,'woman',1,206,variant=0)]
-def clothp(V,C):
-    k=((V[:,0]*4.2)%1.); z=((V[:,0]*4.2+np.abs(V[:,2]*6)%1.)%1.); o=np.where((z<.5)[:,None],PAL['madder'],PAL['saffron']); o=np.where((k<.12)[:,None],PAL['indigo'],o); e=np.abs(V[:,0]+.16)>.70; return np.where(e[:,None],PAL['ivory'],o)
-CLO=ob(build('camel_cloth',[ell((-.18,0,1.52),(.86,.385,.42),PAL['madder']),ell((-.02,0,1.95),(.335,.235,.345),PAL['madder'])],(-1.0,-.5,1.22),(.62,.5,2.4),90,.07,clothp),HC[0].body); HC[0].sad.hide_render=True
-strap=simple('strap',PAL['black']*1.4,sheen=.2)
-for sx in (-.13,.39,-.70,-.42):   # تسمه‌ها از روی کمر، کیف‌ها را به پهلو می‌بندند
-    th=np.linspace(-.15,1.15,40)*math.pi; zc=1.62; big=sx>-.3; hz_=(.80 if abs(sx-.13)<.35 else .42); P_=np.stack([np.full(40,sx),(.40 if big else .42)*np.cos(th),zc+np.sin(th)*(.62 if abs(sx+.02)<.2 else .50 if big else .33)],1); q=thread('strap',P_,.017,strap); q.parent=HC[0].body
+# قاطر باربر (نمای نزدیک)
+HC=[Actor(L,'mule',1,201),Actor(L,'mule',.92,203,(1,1,1),1,load='khorjin'),Actor(L,'woman',1,204,variant=1),Actor(L,'man',1,205),Actor(L,'cow',1,206,variant=2),Actor(L,'woman',1,207,variant=0),Actor(L,'cow',1,208,variant=0)]
+HD=((0,0,1),(3.75,.35,.92),(1.28,1.25,1),(-1.66,.85,1),(5.9,.9,1),(5.2,-.2,.95),(-3.9,1.6,1.02))     # جلو/عقب، عمق، مقیاس
+ob(build('hero_roll',[cap((-.42,0,1.53),(.36,0,1.53),.145,.145,PAL['madder'])],(-.65,-.2,1.3),(.6,.2,1.75),110,.02,lambda V,C:np.where((np.abs(V[:,0]+.03)>.40)[:,None],CREAM,stripes(V[:,0]+5+.03*np.abs(((np.arctan2(V[:,2]-1.53,V[:,1])*4)%2)-1),KC,.075))),HC[0].body)
+strap=simple('strap',hexc('#8A3A22'),sheen=.3)
+BAGS=((.185,.42,.775,.128),(-.525,.42,.80,.128))   # x، پهلو، کف کیف، مقیاس — کیف پنل و کیف دستگاه روی پهلوی قاطر
+for sx,K_ in [(x,[(.405,1.22),(.36,1.42),(.17,1.60),(0,1.675)]) for x in(.02,.36)]+[(x,[(.40,1.20),(.27,1.345),(.12,1.425),(0,1.44)]) for x in(-.60,-.42)]:   # تسمه‌ها از روی قالی و کپل رد می‌شوند
+    K_=np.array(K_+[(-a,b) for a,b in K_[-2::-1]]); f_=CubicSpline(np.linspace(0,1,len(K_)),K_); Y=f_(np.linspace(0,1,48)); q=thread('strap',np.column_stack([np.full(48,sx),Y]),.014,strap); q.parent=HC[0].body
 # چادر
 TX,TY=0.,0.
 TT=tent(); cushions(TT); TT.scale=(1.45,)*3; TT.location=(NX,1.2,0)
-SIT=[Actor(L,'woman',1.32,301,variant=1),Actor(L,'man',1.32,302),Actor(L,'woman',.95,303,variant=2)]
+SIT=[Actor(L,'woman',1.32,301,variant=0,sit=True),Actor(L,'man',1.32,302,sit=True),Actor(L,'woman',.95,303,variant=2,sit=True)]
 far=[]
 fm=emis('farglow',hexc('#FF9E3D'),3.2); dark=cloth_mat()
 for i,(fx,fy,sc) in enumerate([(-7.5,13,1.0),(6.5,15,1.0),(-2.5,21,1),(9.5,24,1.1),(-10.5,25,1.1),(3.5,28,1),(-6,33,1.2),(13,35,1.2),(-13.5,19,1.0),(12.5,18,1.0),(-15,33,1.2),(1,37,1.1),(-9.5,38,1.1),(8,30,1.0)]):
@@ -134,7 +139,7 @@ CAM=[
 def spline(K,t):
     T=[k[0] for k in K]; Y=np.array([[*k[1],*k[2],k[3]] for k in K]); f=CubicSpline(T,Y,bc_type='clamped') if len(K)>2 else PchipInterpolator(T,Y); v=f(min(max(t,T[0]),T[-1])); return v[:3],v[3:6],v[6]
 HV=1.22
-HX=lambda t:-20.5-(t-31.5)*HV     # مسیر شتر باربر
+HX=lambda t:-20.5-(t-31.5)*HV     # مسیر قاطر باربر
 HY=-1.0
 GC=ground(-24,-1)
 def set_cam(p,q,lens,focus=None,fst=.5,roll=0):
@@ -146,7 +151,7 @@ def camera(t):
         set_cam(p+[0,0,k],q+[0,0,k*.6],l,f,.55 if t>4 else .9)
     elif t<CUT2:
         x=HX(t); a=seg(t,31.4,33.6); b=seg(t,33.4,36.2); c=seg(t,35.4,37.5,'in')
-        p=np.array([x+lerp(-1.6,.55,a)-1.2*c,HY-lerp(5.0,6.3,a)-.7*b+1.2*c,1.15+.35*a+GC]); q=np.array([x-.42+.10*a-2.4*c,HY,1.55+.42*a+.25*b+GC]); set_cam(p,q,40,HY-p[1]-.3,.35)
+        p=np.array([x+lerp(-1.6,.55,a)-.30*c,HY-lerp(5.6,6.8,a)-.4*b+.8*c,1.00+.30*a+GC]); q=np.array([x-.42+.08*a-.55*c,HY,1.20+.42*a+.25*b+GC]); set_cam(p,q,40,HY-p[1]-.3,.35)
     elif t<CUT3:
         a=seg(t,37.5,41.9); u=seg(t,39.6,41.9); w=seg(t,41.3,42.3,'in')
         p=np.array([NX+lerp(1.1,-.6,a),lerp(-7.2,-16.6,u),lerp(1.35,8.4,u)]); q=np.array([NX,lerp(-1.4,3.0,u),lerp(1.35,4.0,u)+w*20]); set_cam(p,q,40,lerp(5.0,14.0,u),.45)
@@ -257,18 +262,14 @@ def pose(t):
         for P,x,t0,dv,setp in ((BB,BX,28.45,29.93,'flap'),(SB,SX,28.75,30.05,'lid')):
             g=seg(t,t0,t0+.7,'elastic'); s=t-dv; sq=1+(-.09*math.exp(-8*s)*math.cos(s*24) if s>0 else 0); g=max(g,.001); P.set((x,0,0),(0,0,(-.10 if P is SB else .10)*0),(lerp(.6,1,g)/math.sqrt(sq),lerp(.6,1,g)/math.sqrt(sq),g*sq))
             o_=seg(t,t0+.25,t0+.75,'back')*(1-seg(t,dv+.12,dv+.62,'back')); getattr(P,setp)(o_)
-    if C:
-        # روی پهلوی شتر
-        c=HC[0]; 
     if F:
         BB.set((2.02,.55,.04),(0,0,-.10),.95); BB.flap(0); SB.set((-3.05,.3,0),(0,0,.20),.95); SB.lid(0)
-    for i,(a,dx,dy,sc) in enumerate(zip(HC,(0,3.6,-2.25,5.6,2.0),(0,.25,.1,.0,1.0),(1,1.02,.98,1,.95))):
+    for a,(dx,dy,sc) in zip(HC,HD):
         show(tree(a.root),C)
         if C: x=HX(t)+dx; y=HY+dy; a.pose((x,y,ground(x,y)+.04),math.pi,(t-31)*HV+dx,t=t)
-    if C: HC[0].sad.hide_render=True
     if C:
         bpy.context.view_layer.update(); M=HC[0].body.matrix_world
-        for P,l,r,sc in ((BB,(.13,.50,1.30),(0,0,math.pi),.155),(SB,(-.56,.50,1.36),(0,0,math.pi),.155)):
+        for P,l,r,sc in [(P,b[:3],(0,0,math.pi),b[3]) for P,b in zip((BB,SB),BAGS)]:
             sw=.05*math.sin((t-31)*HV/HC[0].stride*4*math.pi+1); P.root.matrix_world=M@__import__('mathutils').Matrix.LocRotScale(Vector(l),__import__('mathutils').Euler((r[0]+sw,0,r[2])),Vector((sc,)*3))
         BB.flap(0);SB.lid(0)
     # کلمه‌های نمدی سه‌بعدی
@@ -281,17 +282,14 @@ def pose(t):
             if i==2: g=seg(t,a,a+.6,'back'); r.location=((1-g)*3.2,1.7,5.85); r.scale=(max(.001,g*q),)*3; r.rotation_euler=(0,0,(1-g)*-.9)
     # شب
     show(tree(TT),N); 
-    for i,(a,p,yw) in enumerate(zip(SIT,((-2.2,1.1,.03),(2.2,1.9,.03),(-1.0,2.7,.03)),(-.5,math.pi+.6,-1.1))):
+    for i,(a,p,yw) in enumerate(zip(SIT,((-2.15,1.0,.03),(2.15,1.5,.03),(-1.0,2.7,.03)),(-.45,math.pi+.55,-1.1))):
         show(tree(a.root),N); a.pose((p[0]+NX,p[1],p[2]),yw,.25,amp=.15,t=t) 
-    if N:
-        for a in SIT[:1]+SIT[2:]: a.body.scale=(1,1,.86)
-        for l in SIT[1].legs: l.scale=(1,1,1)
     for i,(r,g,lg,lo) in enumerate(far):
         k=seg(t,40.0+.10*i,40.35+.10*i,'back') if N else 0; show(tree(r),N); g.hide_render=not(N and k>.02); lg.energy=95*k; g.scale=(1,1,1)
     # نور پرکننده برای محصول
     fe=0; 
     if A and t>11: fillo.location=(5,-11,8); fe=260*seg(t,11,13); tgt=(0,0,2)
-    if C: fillo.location=(HX(t)-2.5,HY-6,3.5); fe=150*(1-.75*seg(t,35.2,37.2)); tgt=(HX(t),HY,1.4)
+    if C: fillo.location=(HX(t)-2.5,HY-6,3.5); fe=170*(1-.45*seg(t,35.2,37.2)); tgt=(HX(t),HY,1.4)
     if N: fillo.location=(NX-5,-9,6); fe=70; tgt=(NX,0,1)
     if F: fillo.location=(6,-17,10); fe=700; tgt=(0,0,2)
     if t<=11: tgt=(0,2,0); fillo.location=(7,-12,10); fe=lerp(420,260,seg(t,5,11))

@@ -62,7 +62,7 @@ def make():
     add('drop_in',sweep(120,60,.5,.4)*np.exp(-T(.5)/.09)+.6*flt(noise(.5),'bandpass',[250,1900])*np.exp(-T(.5)/.06),'افتادن در کیف')
     add('buckle',np.r_[flt(noise(.02),'bandpass',[1500,6000])*np.exp(-T(.02)/.004)*.6,np.zeros(n(.05)),modal([1900,3100,4700],[.02,.015,.01],[1,.8,.6],.12)+flt(noise(.12),'highpass',[1800])*np.exp(-T(.12)/.006)],'کلیک قفل کیف')
     add('wool_wipe',bpsweep(.9,180,900,1.7)*env(.9,.4,.42,1.4),'رد شدن گوسفند از جلوی دوربین')
-    add('camel_bell',verb(bell(392,1.4,1.5),1.2,.25),'زنگ شتر'); add('sheep_bell',verb(bell(1180,.6,.5),.9,.2),'زنگولهٔ گوسفند')
+    add('mule_bell',verb(bell(784,.9,.9),1.0,.22),'زنگ قاطر'); add('cow_bell',verb(.8*bell(523,.5,.5)+.35*flt(noise(.5),'bandpass',[600,1800])*env(.5,.001,.05),.9,.2),'زنگ گاو'); add('sheep_bell',verb(bell(1180,.6,.5),.9,.2),'زنگولهٔ گوسفند')
     add('step',.8*flt(noise(.13),'lowpass',[700])*np.exp(-T(.13)/.028)+.25*flt(noise(.13),'bandpass',[1500,4000])*np.exp(-T(.13)/.018),'قدم روی پشم')
     s=6.; w=flt(noise(s),'bandpass',[160,700])*(1+.7*np.sin(2*np.pi*.23*T(s))+.3*np.sin(2*np.pi*.61*T(s)+1)); add('wind',w*env(s,1.2,1.4,1),'نسیم دشت')
     x=np.zeros(n(5.)); t=T(5.)
@@ -117,7 +117,7 @@ def cues():
      ('bag_pop',28.45,.5),('bag_pop',28.75,.45),('ribbon',29.15,.28),('drop_in',29.86,.65),('drop_in',30.04,.6),('buckle',30.42,.5),('buckle',30.62,.45),('wool_wipe',31.1,.55),('ribbon',32.4,.3),('wind',33,.2),('ribbon',36.9,.3),
      ('crickets',37.2,.10),('ribbon',39.2,.3),('lamp_on',39.28,.7),('sunrise',42.2,.36),('ribbon',45.35,.3),('charge',45.4,.18),('ribbon',50.8,.32),('final_chime',50.95,.42)]
     C+=[('hop',14.32+.05*i,.14) for i in range(4)]+[('tent_light',40.0+.10*i,.13) for i in range(14)]+[('block',43.42+.075*i,.24) for i in range(8)]
-    C+=[('camel_bell',3.0+1.15*i,.13) for i in range(8)]+[('sheep_bell',5.6+.37*i+.1*(i%3),.10) for i in range(16)]+[('camel_bell',31.9+1.48*i,.20) for i in range(4)]+[('step',31.9+.37*i,.16) for i in range(15)]
+    C+=[('mule_bell',3.0+.90*i,.10) for i in range(10)]+[('cow_bell',3.5+1.35*i,.10) for i in range(6)]+[('sheep_bell',5.6+.37*i+.1*(i%3),.10) for i in range(16)]+[('mule_bell',31.8+.89*i,.16) for i in range(7)]+[('cow_bell',32.6+1.7*i,.09) for i in range(3)]+[('step',31.9+.223*i,.13) for i in range(25)]
     return C
 if __name__=='__main__':
     import librosa
@@ -126,7 +126,7 @@ if __name__=='__main__':
     json.dump({k:[d,round(len(x)/SR,2)] for k,(x,d) in S.items()},open(out+'/sfx.json','w'),ensure_ascii=False,indent=1)
     fx=np.zeros((n(END),2))
     for i,(k,t,g) in enumerate(cues()):
-        x=S[k][0]; a=n(t); x=x[:max(0,len(fx)-a)]; p={'camel_bell':-.3+.2*(i%4),'sheep_bell':-.5+.25*(i%5),'tent_light':-.6+.1*(i%13),'block':(-.4 if i%2 else .3)}.get(k,0); fx[a:a+len(x),0]+=x*g*np.sqrt(.5*(1-p)); fx[a:a+len(x),1]+=x*g*np.sqrt(.5*(1+p))
+        x=S[k][0]; a=n(t); x=x[:max(0,len(fx)-a)]; p={'mule_bell':-.3+.2*(i%4),'cow_bell':.4-.25*(i%4),'sheep_bell':-.5+.25*(i%5),'tent_light':-.6+.1*(i%13),'block':(-.4 if i%2 else .3)}.get(k,0); fx[a:a+len(x),0]+=x*g*np.sqrt(.5*(1-p)); fx[a:a+len(x),1]+=x*g*np.sqrt(.5*(1+p))
     mu=music(); w16(out+'/music.wav',mu/np.abs(mu).max()*.8)
     v,_=librosa.load(nar,sr=SR); v=flt(v,'highpass',[75]); vo=np.zeros(n(END)); a=n(N0); vo[a:a+len(v)]=v[:n(END)-a]
     rms=np.sqrt(np.mean(v[np.abs(v)>.01]**2)); vo*=.15/rms   # بلندی گفتار

@@ -37,7 +37,7 @@ def land(x,y,season):
     f=fbm(x,y,30,3,4,11)*3.2+y/11+.25*fbm(x,y,6,2,7,7); band=np.floor(f).astype(int); fr=f-band
     P=PAL
     G=[P['pasture'],P['moss'],P['sage'],P['pasture']*.85+P['saffron']*.15,P['moss']*.8+P['teal']*.2]
-    A=[P['ochre'],P['saffron'],P['camel'],P['rust'],P['ochre']*.7+P['ivory']*.3]
+    A=[P['ochre'],P['saffron'],P['tan'],P['rust'],P['ochre']*.7+P['ivory']*.3]
     base=pick(A if season else G,band*3+(band%2))
     # ابرش: تغییر تُن افقی مثل رنگرزی دستی
     ab=1+.22*fbm(x*.12,y,1.6,2,2,5); c=base*ab[...,None]
