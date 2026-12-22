@@ -1,0 +1,3 @@
+const m=require('./mock');(async()=>{ const g=await m.boot(['map.js','countries.js','map3d/data/m3json.js','map3d/models3d.js','map3d/map3d.js','map3d/demo.js']); for(let i=0;i<400&&!g.__D;i++){ await new Promise(r=>setTimeout(r,50)); await m.step(.04); } const M=g.MAP3D,D=g.__D; await m.step(3.5);
+for(const [x,y,z] of [[2122,742,60],[600,700,3],[1200,1300,100],[3100,850,60],[2573,857,90]]){ D.flyTo(x,y,z,.01); for(let i=0;i<40;i++){ await m.step(.1); await new Promise(r=>setTimeout(r,60)); } console.log(x,y,z,JSON.stringify(M._dbg()).slice(0,140),'h',M.heightAt(x,y)|0,'max',Math.max(...Array.from({length:400},(_,i)=>M.heightAt(x+(i%20-10)*.5,y+((i/20|0)-10)*.5)))|0); }
+console.log(m.errs.slice(0,3)); process.exit(); })();

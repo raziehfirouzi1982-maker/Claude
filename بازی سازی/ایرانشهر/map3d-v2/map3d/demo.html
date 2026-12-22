@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ایرانشهر، نقشهٔ سه‌بعدی</title>
+<meta name="claude:search" content="پیش‌نمایش نقشهٔ سه‌بعدی بازی ایرانشهر: زمین با کوه و دریا، ساختمان‌ها و پادگان‌های سه‌سطحی، شهرها و راه‌ها، و حرکت نیروهای زمینی، هوایی و دریایی. با یک دکمه گشت سه‌بعدی اجرا می‌شود و می‌توان روی هر استان زد، ساخت، ارتقا داد و حمله کرد.">
+<style>
+@font-face{font-family:Vazirmatn;src:url(../fonts/Vazirmatn-Regular.ttf);font-weight:400}
+@font-face{font-family:Vazirmatn;src:url(../fonts/Vazirmatn-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Vazirmatn;src:url(../fonts/Vazirmatn-Bold.ttf);font-weight:700}
+@font-face{font-family:Vazirmatn;src:url(../fonts/Vazirmatn-ExtraBold.ttf);font-weight:800}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1a26;font-family:Vazirmatn,Tahoma,sans-serif;color:#f6efdd;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd77a;outline-offset:2px}
+#map{position:fixed;inset:0}
+.m3cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.m3labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.m3lab{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:13px;color:#fff;text-shadow:0 0 3px #000,0 1px 5px #000d}
+.m3lab.cty{font-size:18px;font-weight:800;color:#ffe9b8}
+.m3float{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:15px;padding:2px 10px;border-radius:10px;background:#0c141cd9;color:#fff}
+.m3float.bad{color:#ff9a88}.m3float.good{color:#a5f2b0}
+body.cin .m3lab,body.cin .m3u{opacity:0!important;transition:opacity .4s}
+#side{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;transition:.5s cubic-bezier(.2,.9,.25,1)}
+#side button{width:46px;height:46px;border-radius:15px;border:1px solid #ffffff2b;background:#101d29e6;font:800 20px Vazirmatn}
+#bar{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;max-width:calc(100% - 90px);transition:.5s cubic-bezier(.2,.9,.25,1)}
+#bar button{height:46px;padding:0 16px;border-radius:15px;border:1px solid #ffffff2b;background:#101d29e6;font-size:14px;font-weight:700}
+#bar .go{background:#e8b437;color:#1d1505;border-color:#ffe3a0;font-weight:800;font-size:15px}
+#bar .on{background:#a22c24;border-color:#ff9d8e88}
+body.cin #side,body.cin #bar{transform:translateY(120px);opacity:0;pointer-events:none}
+#cap{position:fixed;inset:auto 0 0 0;padding:44px calc(24px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#060c12c9);display:flex;align-items:flex-end;gap:16px;opacity:0;pointer-events:none;transition:opacity .5s}
+body.cin #cap{opacity:1;pointer-events:auto}
+#cap p{margin:0;flex:1;font-size:clamp(19px,3.4vw,30px);font-weight:800;line-height:1.5;text-wrap:balance}
+#cap p span{display:inline-block;opacity:0;transform:translateY(18px);animation:w .6s cubic-bezier(.2,.9,.25,1.15) forwards}
+@keyframes w{to{opacity:1;transform:none}}
+#cap button{height:44px;padding:0 18px;border-radius:14px;border:1px solid #ffffff3a;background:#101d29d9;font-size:14px;font-weight:700}
+#sheet{position:fixed;top:calc(10px + env(safe-area-inset-top));bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));width:min(340px,calc(100% - 20px));overflow:auto;background:#0f1c28f2;border:1px solid #ffffff1f;border-radius:20px;padding:14px;transform:translateX(calc(100% + 30px));transition:transform .42s cubic-bezier(.2,.9,.25,1.06);z-index:5;touch-action:pan-y}
+#sheet.open{transform:none}
+#sheet h2{margin:0;font-size:20px;font-weight:800;padding-left:44px}
+#sheet .sub{font-size:13px;opacity:.78;margin:2px 0 8px}
+#sheet .x{position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:#ffffff16;font-size:17px}
+.row{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #ffffff12;font-size:14px;flex-wrap:wrap}.row b{flex:1 1 110px;font-weight:700}
+.row small{opacity:.75;font-size:13px}
+.btn{border:0;border-radius:12px;min-height:40px;padding:0 12px;font-size:13px;font-weight:700;background:#ffffff18}.btn.y{background:#e8b437;color:#1d1505}.btn.r{background:#bd3a2d}.btn.g{background:#2f7d49}.btn:disabled{opacity:.35}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+#toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-24px);opacity:0;transition:.4s cubic-bezier(.2,.9,.3,1.2);background:#0e1b26ee;border-radius:13px;padding:8px 16px;font-size:14px;font-weight:700;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#0d1a26;z-index:9;transition:opacity .7s}
+#load b{font-size:30px;font-weight:800}#load span{font-size:14px;opacity:.75}
+@media(prefers-reduced-motion:reduce){#cap p span{animation-duration:.01s}}
+</style></head><body>
+<div id="map"></div>
+<div id="side"><button id="zin" aria-label="نزدیک‌تر">+</button><button id="zout" aria-label="دورتر">−</button></div>
+<div id="bar"><button class="go" id="tour">گشت سه‌بعدی</button><button id="fight">نبرد خلیج فارس</button><button id="nb">شب</button></div>
+<div id="cap"><p id="ct"></p><button id="stop">پایان گشت</button></div>
+<div id="sheet"><button class="x" id="sx" aria-label="بستن">✕</button><div id="sc"></div></div>
+<div id="toast"></div>
+<div id="load"><b>ایرانشهر</b><span>نقشه آماده می‌شود…</span></div>
+<script src="../map.js"></script>
+<script src="../countries.js"></script>
+<script src="data/m3json.js"></script>
+<script src="three.min.js"></script>
+<script src="models3d.js"></script>
+<script src="map3d.js"></script>
+<script src="demo.js"></script>
+</body></html>
