@@ -252,6 +252,7 @@ def layout(words,y0,size=78,maxw=900,lh=1.42,cx=W/2,hot=()):
         a=it[0][1]
         if lines[-1] and cw+sp+a>maxw:lines.append([]);cw=0
         cw+=a+(sp if lines[-1] else 0);lines[-1].append(it)
+    if len(lines)>2:return layout(words,y0,size-3,maxw,lh,cx,hot)
     # توازن دو خط
     if len(lines)==2:
         best=None;flat=[i for l in lines for i in l];ws=[i[0][1] for i in flat]
@@ -268,7 +269,7 @@ def layout(words,y0,size=78,maxw=900,lh=1.42,cx=W/2,hot=()):
         y+=size*lh
     return out
 def text(c,lay_,t,tout,dur=.42):
-    q=inQ(seg(t,tout,.28))
+    q=inQ(seg(t,tout,.2))
     if q>=1:return
     for im,x,y,tw,adv,h in lay_:
         p=seg(t,tw-.06,dur+(.14 if h else 0))

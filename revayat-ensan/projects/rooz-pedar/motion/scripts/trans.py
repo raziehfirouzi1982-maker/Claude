@@ -11,7 +11,7 @@ def bank():
     return S_.makeImageSnapshot().withDefaultMipmaps()
 def cloudwipe(c,p):
     """p ۰..۱: ابرها از دو سو بسته و باز می‌شوند؛ پوشش کامل نزدیک نیمه"""
-    B=cached('bank',bank);k=io(cl(p/.5)) if p<.5 else 1-inQ(cl((p-.5)/.5))*1
+    B=cached('bank',bank);k=inQ(cl(p/.5)) if p<.5 else 1-outQ(cl((p-.5)/.5))
     for sd in(1,-1):
         c.save()
         if sd<0:c.translate(W,0);c.scale(-1,1)

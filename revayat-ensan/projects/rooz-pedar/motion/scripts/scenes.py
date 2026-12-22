@@ -26,9 +26,13 @@ def sun(c,cam,x,y,d,t,r=420,a=1.,star=300,ray=1500):
 def mist(c,cam,x,y,w,h,a,d,k='warm'):
     c.save();cam.ap(c,d);glow(c,x,y,w,a,k,sy=h/w);c.restore()
 def breathe(t,x=9,y=6):return x*math.sin(t*.42),y*math.sin(t*.31+1)
+def person(c,y,x,o,h,q,t,ph=0,flip=False):
+    n=f'p{o}';of=OFF[n];k=h/(of[3]-of[1]);w=of[2]-of[0];st=math.sin(t*5.2+ph);I=L(n)
+    spr(c,glow_img('sh','#02181d',1.6),x+3,y,w*k*1.5,.55*q,mode=skia.BlendMode.kSrcOver,sy=.32)
+    c.save();c.translate(x,y-abs(st)*h*.028-(1-q)*60);c.rotate(st*1.1);c.scale(k*w/I.width()*(-1 if flip else 1),h/I.height());p=skia.Paint();p.setAlphaf(q);c.drawImage(I,-I.width()/2,-I.height(),LIN,p);c.restore()
 # ============ ۱. نور نخستین
 def s_star(c,t,D,cue={}):
-    g=lambda k,d:cue.get(k,d);x0,y0=540,905;s=1.5;ox,oy=-714,508
+    g=lambda k,d:cue.get(k,d);x0,y0=540,905;s=1.5;ox,oy=-714,512
     z=lerp(1.16,1.0,outQ(seg(t,0,4)))+.05*io(seg(t,3,D-3));bx,by=breathe(t);cam=Cam(bx,by,z,540,905)
     b=outX(seg(t,.15,1.1));gl=io(seg(t,1.2,3))
     bgfan(c,cam,t,.15+.85*gl)
@@ -44,11 +48,24 @@ def s_star(c,t,D,cue={}):
         for w_,a_ in((150,.30),(70,.5),(26,.8)):spr(c,glow_img('white','#fff3d2',3.2),x0,y0+300*bp,w_*2,a_*bp*(.9+.1*math.sin(t*5)),sy=620*bp/w_)
         glow(c,625,1650,210*bp,.8*bp,'white')
     c.restore()
+    tp=cue.get('walk',99)
+    if t>tp:
+        RD=[(893,748),(868,712),(800,672),(700,636),(640,600),(655,560),(740,528),(860,512),(945,490),(955,462),(880,446),(836,438)];cum=[0]
+        for a_,b_ in zip(RD[:-1],RD[1:]):cum.append(cum[-1]+math.hypot(b_[0]-a_[0],(b_[1]-a_[1])*1.6))
+        Q=[]
+        for i in range(11):
+            u=.02+.082*i+.030*(t-tp)
+            if u<.98:Q.append((np.interp(u*cum[-1],cum,[q[1] for q in RD]),np.interp(u*cum[-1],cum,[q[0] for q in RD]),i))
+        c.save();cam.ap(c,.8)
+        for y,x,i in sorted(Q):
+            q=outX(seg(t,tp+.10*(10-i),.9));h=lerp(44,112,cl((y-438)/310));X,Y=ox+x*s,oy+y*s
+            if q>0:glow(c,X,Y-h*.5,h*.9,.55*q);person(c,Y,X,[5,0,2,4,1,8,3,9,7,6,5][i],h,q,t,i*1.7)
+        c.restore()
     lit(c,cam,f('star_fg',1.25,up*420),x0,y0+200,R*.85,1.25)
     dust(c,t,gl,50,2);frame(c,cam,t,seg(t,.2,2))
 # ============ ۲. پنج نور
 def s_five(c,t,D,cue={}):
-    s=1.5;ox,oy=-722,508;bx,by=breathe(t);cam=Cam(bx,by,lerp(1.13,1.0,outQ(seg(t,0,3)))+.05*io(seg(t,2,D-2)),540,1000)
+    s=1.5;ox,oy=-722,512;bx,by=breathe(t);cam=Cam(bx,by,lerp(1.13,1.0,outQ(seg(t,0,3)))+.05*io(seg(t,2,D-2)),540,1000)
     bgfan(c,cam,t,1)
     t0=cue.get('lights',1.0);st=cue.get('step',.42);on=sum(outQ(seg(t,t0+i*st,.9)) for i in range(5))/5
     sun(c,cam,540,1010,.5,t,lerp(200,520,on),lerp(.25,.8,on),0,1700)
@@ -79,7 +96,16 @@ def s_family(c,t,D,cue={}):
     im,m=cached('win',lambda:win(545,900,572));c.save();cam.ap(c,.56);c.drawImage(im,-m,-m,LIN);c.restore()
     sun(c,cam,kx,ky-60,.5,t,430,.95,0,1500)
     c.save();cam.ap(c,.5);flower(c,kx,ky-95,74,seg(t,.5,3),.8,rot=t*1.4,lw=3.2);c.restore()
-    lay(c,cam,'fam_land',ox,oy,s,.62,shadow=24)
+    lay(c,cam,'fam_land0',ox,oy,s,.62,shadow=24)
+    tb=cue.get('build',1.2);n_=6
+    for i in range(n_):   # ردیف‌به‌ردیف بالا می‌آید
+        q=seg(t,tb+i*.26,.55)
+        if q<=0:continue
+        o_=OFF['fam_kaaba'];h_=(o_[3]-o_[1])*s;yb=oy+o_[3]*s
+        c.save();cam.ap(c,.62);c.clipRect(skia.Rect.MakeLTRB(-500,yb-h_*(i+1)/n_-(1-back(q))*150-(60 if i==n_-1 else 0),2000,yb-h_*i/n_-(1-back(q))*150+.6),skia.ClipOp.kIntersect,True)
+        I=L('fam_kaaba');k_=s*(o_[2]-o_[0])/I.width();c.translate(ox+o_[0]*s,oy+o_[1]*s-(1-back(q))*150);c.scale(k_,k_);p_=skia.Paint();p_.setAlphaf(cl(q*3));c.drawImage(I,0,0,LIN,p_);c.restore()
+        f_=math.sin(math.pi*seg(t,tb+i*.26+.12,.5));c.save();cam.ap(c,.62);glow(c,kx,yb-h_*(i+.5)/n_,150,.7*f_);c.restore()
+    fl_=seg(t,tb+n_*.26+.1,1.2);c.save();cam.ap(c,.62);spr(c,star_img(),kx,ky-85,420*math.sin(math.pi*fl_),math.sin(math.pi*fl_));c.restore()
     # جاده نفس می‌کشد
     q=(t*.22)%1;c.save();cam.ap(c,.62);glow(c,kx,ky+20,150+20*math.sin(t*2),.55,'white');c.restore()
     e=outX(seg(t,.3,1.7));lay(c,cam,'fam_family',-190,617,1.35,1.15,dy=(1-e)*620+math.sin(t*1.3)*2.2,shadow=34,sx=1+.004*math.sin(t*1.5))
@@ -112,14 +138,14 @@ def crackshape(p,w):
     if len(L0)>1:P.addPoly([skia.Point(*a) for a in L0+R0[::-1]],True)
     return P
 def s_crack(c,t,D,cue={}):
-    s=1.5;ox,oy=540-817*s,508;tc=cue.get('crack',3.0);to=cue.get('open',tc+1.5)
+    s=1.5;ox,oy=540-817*s,512;tc=cue.get('crack',3.0);to=cue.get('open',tc+1.5)
     sh=14*math.exp(-max(0,t-tc)*2.2)*(t>tc)+10*math.exp(-max(0,t-to)*2.6)*(t>to)
     bx,by=breathe(t);bx+=sh*math.sin(t*61);by+=sh*math.cos(t*53)
     cam=Cam(bx,by,1.0+.05*io(seg(t,0,tc))+.09*io(seg(t,tc,3.4)),540,1080,roll=sh*.05*math.sin(t*47))
     o=outX(seg(t,to,1.6));gp=20*back(seg(t,to,1.1));cp=soft(seg(t,tc,to-tc+.15));L_=io(seg(t,tc+.3,2.4))
     bgfan(c,cam,t,lerp(.55,1,o))
     sun(c,cam,540,720,.5,t,lerp(160,560,o),lerp(.25,1,o),0,1900)
-    c.save();cam.ap(c,.5);flower(c,540,700,120,seg(t,to-.2,2.6),.9*o,rot=t*1.2,lw=4,rings=2);c.restore()
+    c.save();cam.ap(c,.5);flower(c,540,745,80,seg(t,to-.2,2.6),.9*o,rot=t*1.2,lw=4,rings=2);c.restore()
     def halves(c_,name,fi=None):
         for sd in(-1,1):
             c_.save();cam.ap(c_,.85);c_.translate(sd*gp,0)
@@ -163,6 +189,12 @@ def s_crack(c,t,D,cue={}):
     e=outX(seg(t,.4,1.8));fl=lerp(.42,1,L_)
     lay(c,cam,'crack_fig',ox,oy,s,1.1,dy=(1-e)*560,dx=(1-e)*160+14*o,filt=cm(lerp(.62,1.02,L_),lerp(.74,1,L_),lerp(.82,.98,L_)),shadow=34*(1-L_),sx=1+.006*math.sin(t*1.6))
     e=outX(seg(t,.1,1.7));lay(c,cam,'crack_fg',ox,oy,s,1.4,dy=(1-e)*420,filt=cm(lerp(.55,1,L_),lerp(.68,1,L_),lerp(.78,1,L_)),shadow=30)
+    tg=cue.get('gift',99);u=seg(t,tg,1.35)
+    if u>0:
+        e_=inQ(u);x_=lerp(ox+804*s,540,io(u))-90*math.sin(math.pi*u);y_=lerp(oy+520*s,960,io(u))-70*math.sin(math.pi*u)
+        for j in range(7):
+            v=max(0,u-j*.03);spr(c,glow_img('white','#fff3d2',3.2),lerp(ox+804*s,540,io(v))-90*math.sin(math.pi*v),lerp(oy+520*s,960,io(v))-70*math.sin(math.pi*v),(90+520*inQ(v))*(1-j*.1),.5*(1-j/7))
+        spr(c,star_img(),x_,y_,240+1500*e_,1,rot=t*50)
     dust(c,t,.4+.6*o,60,9,40+60*o);frame(c,cam,t,1,v=1)
     f=math.exp(-max(0,t-to)*3.2)*(t>=to)
     if f>.01:c.drawColor(CI('#fff0c8',.72*f),skia.BlendMode.kScreen)
@@ -174,11 +206,11 @@ def hill():
     return r.finishRecordingAsPicture()
 RG=[(258,.40),(400,.40),(560,.40),(745,.40)]
 def s_tawaf(c,t,D,cue={}):
-    s=1.5;ox,oy=-714,508;cy=1235;kx=540;bx,by=breathe(t)
+    s=1.5;ox,oy=-714,512;cy=1235;kx=540;bx,by=breathe(t)
     cam=Cam(bx,by,lerp(1.35,1.0,outX(seg(t,0,2.6)))+.06*io(seg(t,2.4,D-2.4)),540,1100)
     bgfan(c,cam,t,1)
     sun(c,cam,540,850,.5,t,500,1,300,1800)
-    c.save();cam.ap(c,.5);flower(c,540,800,128,seg(t,.5,3.2),.95,rot=t*1.5,lw=4.2);spr(c,star_img(),540,850,360,.9);c.restore()
+    c.save();cam.ap(c,.5);flower(c,540,850,108,seg(t,.5,3.2),.95,rot=t*1.5,lw=4.2);spr(c,star_img(),540,850,360,.9);c.restore()
     lay(c,cam,'taw_land',ox,oy-20,s,.7,shadow=20)
     A=[]
     c.save();cam.ap(c,.88)
@@ -212,9 +244,16 @@ def s_tawaf(c,t,D,cue={}):
         e=outX(seg(t,.3,1.2));of=OFF['kaaba'];I=L('kaaba');k=1.62;w=(of[2]-of[0])*k;h=(of[3]-of[1])*k
         glow(c,kx,cy-60,330,.8);c.save();c.translate(kx,cy+62-(1-back(seg(t,.3,1.2)))*200);p=skia.Paint();p.setAlphaf(e);c.scale(w/I.width(),h/I.height());c.drawImage(I,-I.width()/2,-I.height(),LIN,p);c.restore()
         c.drawLine(kx,cy-150,kx,cy+58,skia.Paint(Color4f=C('#ffe09a',.8*e),StrokeWidth=3,AntiAlias=True,BlendMode=skia.BlendMode.kScreen));spr(c,star_img(),kx,cy-248,260,.9*e)
+    ax=outX(seg(t,cue.get('axis',99),1.2));a2=outX(seg(t,cue.get('axis2',99),1.4))
+    def beam():
+        for w_,al_ in((150,.30),(64,.5),(20,.9)):spr(c,glow_img('white','#fff3d2',3.2),kx,cy-440,w_*2*(1+.5*a2),al_*ax*(.9+.1*math.sin(t*6)),sy=1500*ax/(w_*2*(1+.5*a2)))
     for a in A:
-        if not done and a[0]>cy:kaaba();done=True
+        if not done and a[0]>cy:beam();kaaba();done=True
         person(*a)
+    if a2>0:   # نورِ محور انسانی: به همهٔ آدم‌ها می‌رسد
+        for i,a in enumerate(A):
+            if i%2==0:
+                q_=cl(a2*2-((a[0]-900)/650));glow(c,a[1],a[0]-34*a[3],52*a[3],.75*q_)
     c.restore()
     e=outX(seg(t,.1,1.6));hp=cached('hill',hill);c.save();cam.ap(c,1.1);c.translate(0,(1-e)*400);c.drawPicture(hp);c.restore()
     e=outX(seg(t,.2,1.7));lay(c,cam,'taw_row',ox,oy+40,s,1.3,dy=(1-e)*560+2*math.sin(t*1.2),shadow=34)
@@ -222,11 +261,32 @@ def s_tawaf(c,t,D,cue={}):
     dust(c,t,1,60,14,30);frame(c,cam,t,1)
 # ============ ۶. پدر
 def s_father(c,t,D,cue={}):
-    s=1.5;ox,oy=540-850*s,508;bx,by=breathe(t);cam=Cam(bx,by,lerp(1.12,1,outQ(seg(t,0,3)))+.07*io(seg(t,2,D-2)),540,1080)
+    s=1.5;ox,oy=540-850*s,512;bx,by=breathe(t);cam=Cam(bx,by,lerp(1.12,1,outQ(seg(t,0,3)))+.07*io(seg(t,2,D-2)),540,1080)
     bgfan(c,cam,t,1);td=cue.get('dome',1.4)
     sun(c,cam,540,1030,.5,t,560,1,0,1900)
-    c.save();cam.ap(c,.5);flower(c,540,800,112,seg(t,.3,3),.9,rot=-t*1.3,lw=4);c.restore()
+    c.save();cam.ap(c,.5);flower(c,540,835,100,seg(t,.3,3),.9,rot=-t*1.3,lw=4);c.restore()
     lay(c,cam,'fat_land',ox,oy,s,.78,shadow=22)
+    tq=cue.get('compass',99)
+    if t>tq:
+        q=outX(seg(t,tq,1.5));don=cue.get('done',99);cx_,cy_=546,1000;R_=372*lerp(.6,1,back(seg(t,tq,1.3)));c.save();cam.ap(c,.66);c.translate(cx_,cy_)
+        c.save();c.rotate(lerp(-80,0,q)+t*1.2)
+        for r_,w_ in((R_,12),(R_-46,5),(R_+22,4)):
+            for ww,col,dy in((w_+3,'#02181d',4),(w_,'#a06c22',1.4),(w_*.8,'#f0c06a',0),(w_*.3,'#fff3cf',-.8)):c.drawCircle(0,dy,r_,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=ww,Color4f=C(col,q*(.5 if dy==4 else 1)),AntiAlias=True))
+        for i in range(72):
+            if i/72>q:break
+            a_=math.radians(i*5-90);r0=R_-(36 if i%18==0 else 26 if i%6==0 else 14)-4;c.drawLine(r0*math.cos(a_),r0*math.sin(a_),(R_-4)*math.cos(a_),(R_-4)*math.sin(a_),skia.Paint(Color4f=C('#ffe2a0',q),StrokeWidth=7 if i%18==0 else 4.4 if i%6==0 else 2.6,AntiAlias=True))
+        c.restore()
+        u=t-tq;ang=150*math.exp(-u*1.05)*math.cos(u*4.6)*(1 if u<9 else 0)
+        c.save();c.rotate(ang)
+        for sd,ca,cb in((-1,'#fff0c4','#e2ae58'),(1,'#d9a24a','#8a5a1e')):
+            N_=skia.Path();N_.moveTo(0,-(R_-30));N_.lineTo(sd*26,-70);N_.lineTo(0,-40);N_.close();paper(c,N_,ca,cb,edge='#fff6df',ew=1.6,sh=14,dy=5)
+        M_=skia.Path();M_.moveTo(0,-(R_+78));M_.lineTo(30,-(R_+26));M_.lineTo(0,-(R_+38));M_.lineTo(-30,-(R_+26));M_.close();c.saveLayerAlpha(None,int(255*q));paper(c,M_,'#fff0c4','#e2ae58',edge='#ffffff',ew=2,sh=14,dy=5);c.restore()
+        c.restore();fd=seg(t,don,1.5)
+        if fd>0:
+            for j in range(2):
+                v=cl(fd*1.3-j*.2);c.drawCircle(0,0,R_*(1+.14*outX(v)),skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=16*(1-v)+.5,Color4f=C('#ffe6a8',1-v),AntiAlias=True,BlendMode=skia.BlendMode.kScreen))
+            spr(c,star_img(),0,-(R_-30)+20,560*math.sin(math.pi*fd),math.sin(math.pi*fd))
+        c.restore()
     of=OFF['kaaba'];k=.98;e=outX(seg(t,.4,1.5));y=815-(1-back(seg(t,.4,1.5)))*220+6*math.sin(t*.9)
     c.save();cam.ap(c,.6);glow(c,540,y,250,.8);c.restore()
     lay(c,cam,'kaaba',540-835*k,y-443*k,k,.6,e,shadow=20)
@@ -260,6 +320,90 @@ def s_world(c,t,D,cue={}):
     c.restore()
     e=outX(seg(t,.15,1.8));lay(c,cam,'wor_crowd',ox,oy+20,s,1.35,dy=(1-e)*560+2*math.sin(t*1.1),shadow=24)
     dust(c,t,1,80,21,40);frame(c,cam,t,1,v=1)
+# ============ آغوش رحمت
+def feather(i):
+    cols=[('#fff4de','#f0d3a0'),('#f7dfb4','#d9ad6c'),('#3fb7b4','#0f7277'),('#1a9a9c','#0b5560'),('#fbe3b4','#e2a94c')][i]
+    S_=surf(260,620);c=S_.getCanvas();c.translate(130,30);P=skia.Path();P.moveTo(0,550);P.cubicTo(-70,470,-96,250,-64,110);P.cubicTo(-48,40,-20,6,0,0);P.cubicTo(20,6,48,40,64,110);P.cubicTo(96,250,70,470,0,550);P.close()
+    paper(c,P,cols[0],cols[1],edge='#fff6df',ew=3,sh=22,sa=.5,dy=7)
+    for k in range(9):
+        y=90+k*46
+        for sd in(-1,1):
+            Q=skia.Path();Q.moveTo(0,y+46);Q.quadTo(sd*34,y+26,sd*(66-abs(k-3)*5),y-10);c.drawPath(Q,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=2,Color4f=C('#7a5a24' if i in(0,1,4) else '#063a42',.28),AntiAlias=True))
+    c.drawLine(0,20,0,560,skia.Paint(Color4f=C('#fff6df',.9),StrokeWidth=3.4,AntiAlias=True));return S_.makeImageSnapshot().withDefaultMipmaps()
+def wing(c,sd,h,t,a=1.,x0=540,y0=1500):
+    """بال از دسته‌های پر؛ h از ۰ (دور و باز) تا ۱ (آغوش)"""
+    def curve(u):
+        P0=(130,40);P1=(lerp(560,470,h),-60);P2=(lerp(620,455,h),lerp(-560,-690,h));P3=(lerp(470,118,h),lerp(-760,-830,h));v=1-u
+        return tuple(v**3*P0[k]+3*v*v*u*P1[k]+3*v*u*u*P2[k]+u**3*P3[k] for k in(0,1))
+    for ly,(n,ln,wd,col,off) in enumerate(((15,330,.92,3,0),(14,270,.86,2,.02),(13,215,.80,1,.03),(12,165,.76,0,.04),(11,112,.8,4,.05))):
+        I=cached(f'fe{col}',lambda col=col:feather(col))
+        for i in range(n-1,-1,-1):
+            u=off+(i/(n-1))*(.97-off);x,y=curve(u);x2,y2=curve(min(1,u+.02));tx,ty=x2-x,y2-y;an=math.degrees(math.atan2(ty,tx))
+            fl=math.sin(t*1.5-u*3.2+ly*.5)*3.2*(1-.4*h);q=outX(cl(a*1.7-u*.5-ly*.04))
+            if q<=0:continue
+            rot=an+lerp(54,40,h)+fl+(1-q)*-70;L_=ln*(.72+.55*math.sin(math.pi*(.15+.8*u)))*q
+            c.save();c.translate(x0+sd*x,y0+y);c.scale(sd,1);c.rotate(rot+90-90);k=L_/550.;c.rotate(90 if False else 0);c.scale(k*wd*1.25,k);c.translate(0,-550);c.drawImage(I,-130,-30,LIN);c.restore()
+def s_embrace(c,t,D,cue={}):
+    tl=cue.get('light',2.6);th=cue.get('hug',9.);tn=cue.get('near',7.);e=io(seg(t,tl,2.2));h=.16*math.sin(math.pi*.5*seg(t,tl,3))+.30*io(seg(t,tn,1.6))+.54*soft(seg(t,th,1.9))
+    bx,by=breathe(t);cam=Cam(bx,by,lerp(1.10,1,outQ(seg(t,0,3)))+.09*io(seg(t,tl,D-tl)),540,1130)
+    bgfan(c,cam,t,lerp(.45,1,e));ly=lerp(985,1035,h)
+    sun(c,cam,540,ly,.5,t,lerp(120,640,e)*(1+.12*h),lerp(.18,1,e),0,lerp(500,2100,e))
+    c.save();cam.ap(c,.5);flower(c,540,ly,112,seg(t,tl-.1,3),.9*e,rot=t*1.4,lw=4);glow(c,540,ly,200*e,e,'white');spr(c,star_img(),540,ly,430*e*(1+.05*math.sin(t*2.4)),e);c.restore()
+    dk=cm(lerp(.42,1,e),lerp(.58,1,e),lerp(.66,1,e),lerp(.8,1,e))
+    lay(c,cam,'star_land',-714,625,1.5,.7,filt=dk)
+    c.save();cam.ap(c,.86);c.saveLayer(None,skia.Paint(ColorFilter=dk));w=seg(t,.2,2.4)
+    for sd in(-1,1):wing(c,sd,h,t,w)
+    c.restore();glow(c,540,1240,460*e,.40*e);c.restore()
+    m=outX(seg(t,.3,1.6));k=1.18;lay(c,cam,'five_man',540-790*k,1590-808*k,k,1.05,m,dy=(1-m)*220+2*math.sin(t*1.7),rot=math.sin(t*1.7)*.35,filt=cm(lerp(.5,1.02,e),lerp(.6,1,e),lerp(.7,.98,e)),shadow=24*(1-.6*e),sx=1+.006*math.sin(t*2.1))
+    f_=outX(seg(t,.1,1.7));lay(c,cam,'crack_fg',-714,560,1.5,1.35,dy=(1-f_)*460,filt=dk,shadow=30)
+    dust(c,t,.3+.7*e,70,41,34);frame(c,cam,t,1)
+# ============ رو به کعبه
+def road():
+    """جادهٔ کاغذی با گره‌چینی، پرسپکتیو"""
+    S_=surf(1000,1600);c=S_.getCanvas();P=skia.Path().addRect(skia.Rect.MakeWH(1000,1600));paper(c,P,'#fff0cf','#f1cd8c',edge='#fff',ew=0,sh=0,inner=False)
+    g=girih(-60,-60,1060,1660,118);
+    for wd,col,dy in((15,'#9a6420',4),(11,'#e9bb66',0),(4,'#fff3d0',-2)):
+        c.save();c.translate(0,dy);c.drawPath(g,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=wd,Color4f=C(col,1),AntiAlias=True));c.restore()
+    for x in(0,1000):c.drawLine(x,0,x,1600,skia.Paint(Color4f=C('#d9a24a'),StrokeWidth=60,AntiAlias=True))
+    return S_.makeImageSnapshot().withDefaultMipmaps()
+def s_march(c,t,D,cue={}):
+    bx,by=breathe(t);cam=Cam(bx,by,1+.13*io(seg(t,0,D)),540,1040);bgfan(c,cam,t,1);tw=cue.get('world',4.5);e=outQ(seg(t,.1,1.8));gl=outX(seg(t,tw,2.4));hy=1075
+    sun(c,cam,540,hy-60,.5,t,560+260*gl,1,0,2100);c.save();cam.ap(c,.5);flower(c,540,hy-90,128,seg(t,.3,3),.9,rot=t*1.3,lw=4.2,rings=2);glow(c,540,hy-60,260,.9,'white');c.restore()
+    lay(c,cam,'taw_land',-714,520,1.5,.62,shadow=18)
+    c.save();cam.ap(c,.8)
+    G=skia.Path();G.moveTo(-500,hy+30);G.quadTo(540,hy-26,1580,hy+30);G.lineTo(1580,2500);G.lineTo(-500,2500);G.close();paper(c,G,'#f3d6a0','#c99252',edge='#fff0cc',ew=4,sh=26)
+    glow(c,540,hy+20,620,.9,sy=.35)
+    # جاده
+    M=skia.Matrix();M.setPolyToPoly([skia.Point(0,0),skia.Point(1000,0),skia.Point(1000,1600),skia.Point(0,1600)],[skia.Point(540-36,hy+2),skia.Point(540+36,hy+2),skia.Point(540+620,2300),skia.Point(540-620,2300)]);c.save();c.concat(M);c.drawImage(cached('road',road),0,0,LIN);c.restore()
+    for w_,a_ in((60,.22),(18,.45)):
+        T=skia.Path();T.moveTo(540-4,hy);T.lineTo(540+4,hy);T.lineTo(540+w_*5,2300);T.lineTo(540-w_*5,2300);T.close();c.drawPath(T,skia.Paint(Color4f=C('#fff3cf',a_*(.8+.2*math.sin(t*2))),AntiAlias=True,BlendMode=skia.BlendMode.kScreen,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,w_*.5)))
+    # موج نور تا سراسر زمین
+    c.save();c.clipPath(G,skia.ClipOp.kIntersect,True)
+    for j in range(3):
+        v=seg(t,tw+j*.45,2.6)
+        if 0<v<1:
+            r_=1500*outQ(v);c.drawOval(skia.Rect.MakeLTRB(540-r_,hy+20-r_*.34,540+r_,hy+20+r_*.6),skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=26*(1-v)+2,Color4f=C('#ffe6a8',.9*(1-v)),AntiAlias=True,BlendMode=skia.BlendMode.kScreen,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,4)))
+    c.restore()
+    k=1.05;o=OFF['kaaba'];I=L('kaaba');b=back(seg(t,.2,1.3));c.save();c.translate(540,hy+34);c.scale(k*(o[2]-o[0])/I.width()*b,k*(o[3]-o[1])/I.height()*b);p=skia.Paint();c.drawImage(I,-I.width()/2,-I.height(),LIN,p);c.restore();spr(c,star_img(),540,hy-185,300,.9*e)
+    # صف‌های مردم؛ آرام به سوی کعبه
+    r=np.random.default_rng(5);R_=[]
+    for row in range(13):
+        z=((row+1-(t*.16)%1)/13.)   # ۰ دور، ۱ نزدیک
+        if z<=.02:continue
+        rid=row+int(t*.16);yy=hy+44+(z**2.1)*760;h=30+250*z**1.75;rr=np.random.default_rng(900+rid)
+        hw=36+584*(yy-hy)/(2300-hy);n=int(4+9*(1-z))+2
+        for sd in(-1,1):
+            for i in range(n):
+                x=540+sd*(hw+h*.42+i*h*.66+rr.uniform(-.1,.1)*h);oo=int(rr.integers(0,10))
+                if -160<x<1240:R_.append((yy+rr.uniform(-.05,.05)*h,x,oo,h*rr.uniform(.94,1.06),cl(z*14)*cl((1.0-z)*9),rr.uniform(0,6)))
+    R_.sort();ya=cue.get('yar',99);yq=outX(seg(t,ya,1.6))
+    for y,x,oo,h,q,ph in R_:
+        q*=outX(seg(t,.1+.6*cl((y-hy)/700),1.1))
+        if yq>0:glow(c,x,y-h*.8,h*.55,.6*yq*q)
+        person(c,y,x,oo,h,q,t,ph,x<540)
+    c.restore()
+    f_=outX(seg(t,.2,1.8));lay(c,cam,'taw_row',-714,590,1.5,1.35,dy=(1-f_)*560+3*math.sin(t*2.2),shadow=36)
+    dust(c,t,1,90,51,44);frame(c,cam,t,1,v=1)
 # ============ پایان
 def s_end(c,t,D,cue={}):
     bx,by=breathe(t,6,4);cam=Cam(bx,by,lerp(1.14,1,outQ(seg(t,0,3)))+.03*io(seg(t,2.5,D-2.5)),540,960)
@@ -278,7 +422,7 @@ def s_end(c,t,D,cue={}):
             x=lerp(700,-700,io(g));m=skia.Paint(BlendMode=skia.BlendMode.kSrcATop);m.setShader(skia.GradientShader.MakeLinear([(x-130,-60),(x+130,60)],[CI('#ffc65a',0),CI('#ffc65a',.95),CI('#ffc65a',0)]));c.drawPaint(m)
         c.restore();c.restore()
     dust(c,t,1,80,31,34);frame(c,cam,t,1)
-S=dict(end=s_end,star=s_star,five=s_five,family=s_family,crack=s_crack,tawaf=s_tawaf,father=s_father,world=s_world)
+S=dict(end=s_end,embrace=s_embrace,march=s_march,star=s_star,five=s_five,family=s_family,crack=s_crack,tawaf=s_tawaf,father=s_father,world=s_world)
 if __name__=='__main__':
     import sys,time
     out=[]
