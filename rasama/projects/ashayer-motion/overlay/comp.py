@@ -172,7 +172,7 @@ def ending(cv,t):
         x-=rw+70+26
         for z,tw in zip(Z,(T(14,3),T(14,4))): draw_word(cv,z[0],x,cy+20,z[1],58,t,tw+N0,te,col=NV,shadow=0); x-=z[1]+15
     if t>49.7:
-        sz=92; Q=[(shape(x,sz,'Black'),tw+N0) for x,tw in (('برق،',T(16,0)),('همیشه',T(16,1)),('همراه',T(16,2)))]; tot=sum(q[0][1] for q in Q)+24+66; x=W/2+tot/2; cy=y0+86
+        sz=92; Q=[(shape(x,sz,'Black'),tw+N0) for x,tw in (('برق',T(16,0)),('همیشه',T(16,1)),('همراه',T(16,2)))]; tot=sum(q[0][1] for q in Q)+24+66; x=W/2+tot/2; cy=y0+86
         for i,((P,w),tw) in enumerate(Q):
             if i==2: ribbon(cv,x-w/2,cy,w+64,sz*1.40,t,tw,99); draw_word(cv,P,x,cy+sz*.30,w,sz,t,tw,99,shadow=0)
             else: draw_word(cv,P,x,cy+sz*.30,w,sz,t,tw,99,col=NV,shadow=0)
