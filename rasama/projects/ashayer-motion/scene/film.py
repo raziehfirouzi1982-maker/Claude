@@ -156,7 +156,7 @@ def camera(t):
         a=seg(t,37.5,41.9); u=seg(t,39.6,41.9); w=seg(t,41.3,42.3,'in')
         p=np.array([NX+lerp(1.1,-.6,a),lerp(-7.2,-16.6,u),lerp(1.35,8.4,u)]); q=np.array([NX,lerp(-1.4,3.0,u),lerp(1.35,4.0,u)+w*20]); set_cam(p,q,40,lerp(5.0,14.0,u),.45)
     else:
-        a=seg(t,42.25,43.7,'out'); b=(t-43.5)/10; b=cl(b); p=np.array([0,-20.6+.8*b*(2-b),7.2]); q=np.array([0,2.,4.25+(1-a)*18]); set_cam(p,q,40,22,1.0)
+        a=seg(t,42.25,43.7,'out'); b=(t-43.5)/10; b=cl(b); p=np.array([0,-21.5+1.7*b*(2-b),7.2]); q=np.array([0,2.,4.25+(1-a)*18]); set_cam(p,q,40,22,1.0)
 # پردهٔ سیاه‌چادر: از جلوی دوربین رد می‌شود و برش به شب را می‌پوشاند
 def _cur(U,V): return (U-.5)*1.75+.10*np.sin(V*9)*(np.abs(U-.5)*2)**4,(V-.5)*3.2,.05*np.sin(U*34+V*2)
 CUR=surf('curtain',_cur,120,30,cloth_mat(),None,0); CUR.rotation_mode='QUATERNION'; CUR.visible_shadow=False
@@ -188,8 +188,8 @@ def pose(t):
     # موج ضربه
     tau=t-14.23; on=0<=tau<1.6; sv(ng.nodes['rr'].outputs[0],.8+9*seg(t,14.23,15.8,'out') if on else 0); sv(ng.nodes['ra'].outputs[0],.55*math.exp(-2.6*tau)*cl(tau*12) if on else 0)
     # خورشید
-    vis=A and t<11 or C; show(tree(sd),vis)
-    if A: r=seg(t,3.0,8.2); sd.location=(lerp(7,-6,seg(t,3,11)),215,lerp(6,44,r)); sd.rotation_euler=(0,t*.10,0); sd.scale=(15,15,15)
+    vis=A and t<12 or C; show(tree(sd),vis)
+    if A: r=seg(t,3.0,8.2); go=seg(t,9.9,11.9); sd.location=(lerp(7,-6,seg(t,3,11))-88*go,215,lerp(6,44,r)+20*math.sin(math.pi*.5*go)); sd.rotation_euler=(0,t*.10,0); sd.scale=(15,15,15)
     if C: sd.location=(HX(t)+lerp(34,30,seg(t,32,37)),215,lerp(52,6,seg(t,32,37.2))); sd.scale=(15,15,15); sd.rotation_euler=(0,t*.10,0)
     for i,o in enumerate(CL):
         x0=[-44,30,-8,58,-70,12,80,-28,44][i]; o.location=(x0-(t*.55 if not F else 20+t*.2)+(HX(t)*.9 if C else 0),95+9*(i%4),34+5.5*((i*5)%7)); s_=5.5+1.1*(i%3); o.scale=(s_,s_,s_*.8); o.rotation_euler=(0,0,.3*math.sin(i)); o.hide_render=N or (F)
@@ -226,10 +226,10 @@ def pose(t):
             s=t-14.23; z=0; q=1-.10*math.exp(-9*s)*math.cos(s*26); x=0; rx=ry=0
         rz=lerp(-1.6,-.30,seg(t,11.4,14.0,'out')) if t<14.23 else -.30; rz=lerp(rz,.10,seg(t,16.6,18.4)); rz=lerp(rz,-.30,seg(t,20.0,22.4)); rz=lerp(rz,0.0,seg(t,23.0,24.8))
         X=Y=0.; sc=1.
-        h=seg(t,28.0,29.0); X=lerp(0,SX+.05,h); Y=0
-        if t>28.0:  # پرش به کیف
-            up=seg(t,28.0,29.35); z=3.62*math.sin(math.pi*.5*cl((t-28.0)/.95))**.8 if t<28.95 else 3.62+.06*math.sin((t-28.95)*4); 
-            z=lerp(z,.08,seg(t,29.45,30.05,'in')); rz=lerp(rz,0,up); q=1+(-.08*math.sin(math.pi*seg(t,27.75,28.05)))
+        h=seg(t,27.72,28.80); X=lerp(0,SX+.05,h); Y=0
+        if t>27.72:  # پرش به کیف
+            up=seg(t,27.72,29.35); z=3.62*math.sin(math.pi*.5*cl((t-27.72)/.98))**.8 if t<28.70 else 3.62+.06*math.sin((t-28.70)*4); 
+            z=lerp(z,.08,seg(t,29.45,30.05,'in')); rz=lerp(rz,0,up); q=1+(-.08*math.sin(math.pi*seg(t,27.47,27.77)))
         ST.set((X+x,Y,z+.11),(rx,ry,rz),(1/math.sqrt(q),1/math.sqrt(q),q)); 
         light=1.9*seg(t,25.6,25.95,'back')*(1-seg(t,28.6,29.2))
     if N:
@@ -247,8 +247,8 @@ def pose(t):
         # نیمه‌باز مثل کتاب از بالا می‌آید و روی پله می‌ایستد؛ با «تاشو» کامل باز می‌شود
         dn0=seg(t,16.75,18.05,'in2'); s=t-18.05; PZ=TER+1.91+.05; op=seg(t,23.85,24.75,'back'); psi=lerp(.80,TH,op); bounce=.10*abs(math.sin(s*9))*math.exp(-5*s) if s>0 else 0
         x,y,z=0.,PY,lerp(15.,PZ,dn0)+bounce; yaw=psi+lerp(1.5,0,seg(t,16.75,18.0,'out')); fold=2*psi/math.pi; tilt=-.05
-        c=seg(t,26.9,28.1); arc=math.sin(math.pi*c)*1.2
-        x=lerp(x,BX+2.5,c); y=lerp(y,.05,c); z=lerp(z,6.6,c)+arc+.05*math.sin(t*3)*c*(t<29.1); yaw=lerp(yaw,.06,c); fold=lerp(fold,.60,c); tilt=lerp(tilt,0,c)
+        c=seg(t,26.95,28.55); arc=math.sin(math.pi*c)*.35; fd=seg(t,26.85,27.75)   # اول تا می‌شود، بعد کنار می‌رود تا از قاب بیرون نزند
+        x=lerp(x,BX+2.5,c); y=lerp(y,.05,c); z=lerp(z,6.6,c)+arc+.05*math.sin(t*3)*c*(t<29.1); yaw=lerp(yaw,.06,fd); fold=lerp(fold,.60,fd); tilt=lerp(tilt,0,c)
         cs=seg(t,29.05,29.42); fold=lerp(fold,1,cs); yaw=lerp(yaw,0,cs); z=lerp(z,2.16,seg(t,29.38,29.95,'in'))
         PN.fold(fold); PN.set((x,y,z),(tilt,0,yaw))
     if F: PN.fold(2*.17/math.pi); PN.set((0,PY-.3,TER+1.91+.05),(-.05,0,.17),1)
@@ -273,7 +273,7 @@ def pose(t):
             sw=.05*math.sin((t-31)*HV/HC[0].stride*4*math.pi+1); P.root.matrix_world=M@__import__('mathutils').Matrix.LocRotScale(Vector(l),__import__('mathutils').Euler((r[0]+sw,0,r[2])),Vector((sc,)*3))
         BB.flap(0);SB.lid(0)
     # کلمه‌های نمدی سه‌بعدی
-    for i,((r,o,w),a,b) in enumerate(zip(W3,(13.20,14.17,15.02),(14.12,14.95,16.55))):
+    for i,((r,o,w),a,b) in enumerate(zip(W3,(13.20,14.17,15.02),(13.97,14.80,16.55))):
         v=A and a-.1<t<b+.25; show([o],v)
         if v:
             q=1-seg(t,b,b+.22,'in')
@@ -290,7 +290,7 @@ def pose(t):
     fe=0; 
     if A and t>11: fillo.location=(5,-11,8); fe=260*seg(t,11,13); tgt=(0,0,2)
     if C: fillo.location=(HX(t)-2.5,HY-6,3.5); fe=170*(1-.45*seg(t,35.2,37.2)); tgt=(HX(t),HY,1.4)
-    if N: fillo.location=(NX-5,-9,6); fe=70; tgt=(NX,0,1)
+    if N: fillo.location=(NX-5,-9,6); fe=70+260*(1-seg(t,39.25,39.6)); tgt=(NX,0,1)
     if F: fillo.location=(6,-17,10); fe=700; tgt=(0,0,2)
     if t<=11: tgt=(0,2,0); fillo.location=(7,-12,10); fe=lerp(420,260,seg(t,5,11))
     fill.energy=fe; fill.size=9 if not C else 4; fill.color=hexc('#FFE9CF') if not N else hexc('#7F9BE8'); fillo.rotation_quaternion=(Vector(tgt)-fillo.location).to_track_quat('-Z','Y')

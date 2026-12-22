@@ -113,7 +113,7 @@ def music():
 def cues():
     C=[('lamp_on',.10,.5),('dive_wool',1.70,.55),('knots',2.12,.45),('wind',2.4,.22),('wind',7.0,.18),('ribbon',3.70,.28),('ribbon',7.05,.28),
      ('feather',11.4,.30),('word_soft',13.2,.4),('whoosh',13.62,.32),('thud',14.23,.95),('ripple',14.28,.45),('whoosh',14.95,.35),('whoosh',16.75,.35),('ribbon',18.0,.28),('whoosh',19.4,.2),('ribbon',21.8,.32),('charge',22.2,.22),
-     ('whoosh',22.75,.3),('panel_open',23.85,.55),('ribbon',24.5,.3),('sun_threads',24.42,.42),('power_flow',25.0,.30),('charge',25.55,.34),('lamp_on',25.52,.25),('season',26.9,.35),('whoosh',27.0,.28),('whoosh',28.0,.28),
+     ('whoosh',22.75,.3),('panel_open',23.85,.55),('ribbon',24.5,.3),('sun_threads',24.42,.42),('power_flow',25.0,.30),('charge',25.55,.34),('lamp_on',25.52,.25),('season',26.9,.35),('whoosh',27.0,.28),('whoosh',27.72,.28),
      ('bag_pop',28.45,.5),('bag_pop',28.75,.45),('ribbon',29.15,.28),('drop_in',29.86,.65),('drop_in',30.04,.6),('buckle',30.42,.5),('buckle',30.62,.45),('wool_wipe',31.1,.55),('ribbon',32.4,.3),('wind',33,.2),('ribbon',36.9,.3),
      ('crickets',37.2,.10),('ribbon',39.2,.3),('lamp_on',39.28,.7),('sunrise',42.2,.36),('ribbon',45.35,.3),('charge',45.4,.18),('ribbon',50.8,.32),('final_chime',50.95,.42)]
     C+=[('hop',14.32+.05*i,.14) for i in range(4)]+[('tent_light',40.0+.10*i,.13) for i in range(14)]+[('block',43.42+.075*i,.24) for i in range(8)]
