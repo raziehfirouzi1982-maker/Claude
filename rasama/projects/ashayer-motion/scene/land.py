@@ -2,12 +2,15 @@
 import numpy as np, bpy
 from world import *
 PATCH=6.6   # نیم‌ضلع گلیم مرکزی
+NX=25.     # جای سیاه‌چادر
+TER=1.7    # پلهٔ گلیم‌پوش پشت دستگاه که پنل رویش می‌ایستد
+def terrace(x,y): return TER*sstep(2.3,4.3,y)*(1-sstep(10.5,16,y))*(1-sstep(6.8,10.5,np.abs(x)))
 def height(x,y):
-    r=np.hypot(x-np.clip(x,-36,0),y); m=sstep(8.5,30,r)
+    r=np.hypot(x-np.clip(x,-36,NX+2),y); m=sstep(8.5,30,r)
     h=m*(3.4*fbm(x,y,26,3,1,2)+1.3*fbm(x,y,9,2,5,3)+1.2)
     h+=sstep(14,60,y)*7*np.clip(.55+fbm(x,y,34,3,9,4),0,2)
     h+=.10*fbm(x,y,3.5,2,3,3)*sstep(4,9,r)
-    return h
+    return h+terrace(x,y)
 def ridge(x,y):
     """کوه‌های لایه‌لایه: سه ردیف یال با قلهٔ نرم"""
     z=height(x,y)*(1-sstep(68,92,y))
@@ -50,7 +53,9 @@ def land(x,y,season):
     c=np.where(tree[...,None],P['indigo']*1.2 if not season else P['moss'],c)
     return c
 def colors(x,y,season):
-    c=land(x,y,season); m=np.maximum(np.abs(x),np.abs(y)); return np.where((m<PATCH)[...,None],kilim(x,y),c)
+    c=land(x,y,season)
+    for cx in (0.,NX): m=np.maximum(np.abs(x-cx),np.abs(y)); c=np.where((m<PATCH)[...,None],kilim(x-cx,y),c)
+    return c
 def knots(rects):
     """شبکهٔ گره‌ها با چگالی کاهشی. rects: (x0,x1,y0,y1,size)؛ هر مستطیل بیرونِ قبلی‌ها را پر می‌کند"""
     P=[];S=[];rng=np.random.default_rng(5); done=[]
@@ -69,6 +74,6 @@ def build_land(rects,front=lambda x,y:x*.55+y,cam=None):
     def grid(nm,xs,ys,hf,dz):
         X,Y=np.meshgrid(xs,ys); Z=hf(X,Y)+dz; f=lambda k:colors(X.ravel(),Y.ravel(),k)*.8
         return mesh_grid(nm,X,Y,Z,dict(colA=f(0),colB=f(1),front=front(X,Y).ravel()),gm)
-    grid('ground',np.linspace(-70,70,700),np.linspace(-30,75,520),height,-.05)
+    grid('ground',np.linspace(-80,90,850),np.linspace(-30,75,520),height,-.05)
     grid('mountains',np.linspace(-260,260,620),np.linspace(75,330,300),ridge,-.05)
     return pile

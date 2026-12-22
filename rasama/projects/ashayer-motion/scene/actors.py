@@ -103,6 +103,14 @@ def ob(me,parent=None,loc=(0,0,0),name=None):
     o=bpy.data.objects.new(name or me.name,me); bpy.context.scene.collection.objects.link(o); o.parent=parent; o.location=loc; return o
 def empty(name,parent=None,loc=(0,0,0)):
     o=bpy.data.objects.new(name,None); bpy.context.scene.collection.objects.link(o); o.parent=parent; o.location=loc; return o
+GAIT=dict(sheep=(.46,.44),goat=(.44,.54),man=(.48,.66),camel=(.36,1.24))   # دامنهٔ زاویه، طول پا
+DUTY=.6
+def gait(ph):
+    """۶۰٪ چرخه پا روی زمین با سرعت ثابتِ بدن عقب می‌رود (بدون سُر)، ۴۰٪ در هوا نرم جلو می‌آید"""
+    c=(ph/(2*math.pi))%1
+    if c<DUTY: return -1+2*c/DUTY,0.
+    s=(c-DUTY)/(1-DUTY); return 1-2*(s*s*(3-2*s)),math.sin(math.pi*s)
+def stride_of(k): A,Lg=GAIT[k]; return 2*Lg*math.sin(A)/DUTY
 class Actor:
     """راه رفتن: phase بر حسب چرخهٔ گام"""
     def __init__(s,L,kind,scale=1,seed=0,tint=(1,1,1),variant=0):
@@ -115,11 +123,11 @@ class Actor:
             if kind=='camel':
                 s.head=ob(q['neck'],s.body,q['hp']); s.sad=ob(q['sad'],s.body)
                 for p in q['lp']: u=ob(q['up'],s.root,p); s.legs.append(u); s.low.append(ob(q['lo'],u,(0,0,-.62)))
-                s.stride=2.3
+                s.stride=stride_of('camel')
             else:
                 if 'head' in q: s.head=ob(q['head'],s.body,q['hp'])
                 for p in q['lp']: s.legs.append(ob(q['leg'],s.root,p))
-                s.stride=.95 if kind!='man' else 1.25
+                s.stride=stride_of(kind)
         for o in [s.body,s.head]+s.legs+s.low:
             if o: o.color=(*tint,1)
         s.lp=[tuple(l.location) for l in s.legs]
@@ -130,11 +138,11 @@ class Actor:
         if s.kind=='woman':
             s.body.location=(0,0,.035*abs(sn(ph))*amp); s.body.rotation_euler=(.05*sn(ph)*amp,.03*amp+.02*sn(2*ph)*amp,.07*sn(ph)*amp); return
         if s.kind=='man':
-            for i,l in enumerate(s.legs): l.rotation_euler=(0,.42*sn(ph+math.pi*i)*amp,0)
+            for i,l in enumerate(s.legs): l.rotation_euler=(0,math.asin(math.sin(GAIT['man'][0])*gait(ph+math.pi*i)[0])*amp,0)
             s.body.location=(0,0,.03*abs(cs(ph))*amp); s.body.rotation_euler=(.03*sn(ph)*amp,.05*amp,.07*sn(ph)*amp); return
         off=[0,math.pi,.5*math.pi,1.5*math.pi] if s.kind!='camel' else [0,math.pi,.35,math.pi+.35]  # شتر: گام هم‌سو
         for i,l in enumerate(s.legs):
-            a=sn(ph+off[i]); l.rotation_euler=(0,(.40 if s.kind!='camel' else .32)*a*amp,0)
-            if s.low: s.low[i].rotation_euler=(0,.75*max(0,cs(ph+off[i]))*amp,0)
+            a,sw=gait(ph+off[i]); l.rotation_euler=(0,(math.asin(math.sin(GAIT[s.kind][0])*a)-(.30*sw if s.low else 0))*amp,0)
+            if s.low: s.low[i].rotation_euler=(0,.85*sw*amp,0)
         s.body.location=(0,0,(.022 if s.kind!='camel' else .045)*sn(2*ph)*amp); s.body.rotation_euler=((.03 if s.kind=='camel' else .02)*sn(ph)*amp,.018*sn(2*ph+1)*amp,0)
         if s.head: s.head.rotation_euler=(0,(.10 if s.kind!='camel' else .06)*sn(2*ph+.8)*amp+graze*1.1+.03*sn(t*1.7+s.seed*2),.12*sn(t*.9+s.seed*3)*(1-graze))
