@@ -79,8 +79,33 @@ for _ in range(300):   # هیچ دو حیوانی در هم فرو نروند: �
     FP[:11,1]=np.clip(FP[:11,1],-4.2,.3); FP[11:,1]=np.clip(FP[11:,1],4.2,7.4)
 for i,k in enumerate(FK):
     tint=tuple(np.array([.46,.33,.25])*rng.uniform(.8,1.3)) if k=='sheep' and rng.random()>.72 else (1,1,1); FL.append((Actor(L,k,rng.uniform(.88,1.06) if k!='cow' else 1.02,40+i,tint,i//5 if k=='cow' else i),*FP[i],1.12))
+# چیدمان نهایی گله در سه ردیف: جلوی گلیم، روی پله، پشت کاروان. هیچ تنی در تن دیگر نمی‌رود و پای پنل قبل از فرود خالی است
+HL=dict(sheep=.80,goat=.80,cow=1.20,mule=1.28,man=.52,woman=.52); HW=dict(sheep=.50,goat=.38,cow=.44,mule=.62,man=.50,woman=.52)
+def herd():
+    r=np.random.default_rng(5); far_=list(range(17,30)); near=list(range(11,17)); front=list(range(11)); P={}
+    for n,i in enumerate(front): P[i]=[FP[i][0],FP[i][1]]
+    for n,i in enumerate(near): P[i]=[-.6+n*.95,(4.9,6.6)[n%2]]
+    for n,i in enumerate(far_): P[i]=[7.5+n*1.06,(11.6,12.9)[n%2]+.5*sstep(11,13,7.5+n*1.06)]
+    def relax(G,yl,xl,fix=()):
+        for _ in range(1500):
+            w=0
+            for i in G:
+                for q,(px,py),mv in [(FK[j],P[j],1) for j in G if j<i]+[(k,c,0) for k,c in fix]:
+                    a=HL[FK[i]]+HL[q]; b=HW[FK[i]]+HW[q]; d=np.array([(P[i][0]-px)/a,(P[i][1]-py)/b]); s=np.hypot(*d)+1e-6
+                    if s<1.22:
+                        w=1; u=d/s*(1.22-s)*(.25 if mv else .5); P[i][0]+=u[0]*a; P[i][1]+=u[1]*b
+                        if mv: j=next(j for j in G if P[j][0]==px and P[j][1]==py); P[j][0]-=u[0]*a; P[j][1]-=u[1]*b
+                P[i][1]=min(max(P[i][1],yl[0]),yl[1]); P[i][0]=min(max(P[i][0],xl[0]),xl[1])
+            if not w: break
+        print('گله',G[0],'آزاد' if not w else 'هنوز فشرده')
+    relax(front,(-4.4,.5),(-9,.2)); relax(near,(4.6,6.9),(-1.2,4.2)); relax(far_,(11.4,14.2),(6.5,20.5),[(a.kind,(X,Y)) for a,X,Y in CAR])
+    return P
+for a,*_ in CAR[11:]:
+    for o in [a.root,*a.root.children_recursive]: o.hide_render=True
+CAR=[(a,X,Y+(1.15 if i>=7 else 0)) for i,(a,X,Y) in enumerate(CAR[:11])]
+HP=herd(); FARH=[(FL[i][0],*HP[i]) for i in range(17,30)]; FL=[(FL[i][0],*HP[i],1.12) for i in range(17)]
 # چند گوسفند که دور دستگاه می‌مانند
-STAY=[(Actor(L,'sheep',1.0,90),-4.4,1.2,.35),(Actor(L,'sheep',.9,91,(.42,.3,.24)),4.7,1.9,2.6),(Actor(L,'goat',.95,92,(1,1,1),1),5.6,.6,2.9),(Actor(L,'sheep',.8,93),-6.0,4.9,-.4)]
+STAY=[(Actor(L,'sheep',1.0,90),-5.25,1.2,.35),(Actor(L,'sheep',.9,91,(.42,.3,.24)),4.7,1.9,2.6),(Actor(L,'goat',.95,92,(1,1,1),1),6.15,.6,2.9),(Actor(L,'sheep',.8,93),-6.5,2.7,-.4)]
 WIPE=Actor(L,'sheep',3.2,120)
 # قاطر باربر (نمای نزدیک)
 HC=[Actor(L,'mule',1,201),Actor(L,'mule',.92,203,(1,1,1),1,load='khorjin'),Actor(L,'woman',1,204,variant=1),Actor(L,'man',1,205),Actor(L,'cow',1,206,variant=2),Actor(L,'woman',1,207,variant=0),Actor(L,'cow',1,208,variant=0)]
@@ -194,22 +219,20 @@ def pose(t):
     for i,o in enumerate(CL):
         x0=[-44,30,-8,58,-70,12,80,-28,44][i]; o.location=(x0-(t*.55 if not F else 20+t*.2)+(HX(t)*.9 if C else 0),95+9*(i%4),34+5.5*((i*5)%7)); s_=5.5+1.1*(i%3); o.scale=(s_,s_,s_*.8); o.rotation_euler=(0,0,.3*math.sin(i)); o.hide_render=N or (F)
     # کاروان
-    for a,x0,y0 in CAR:
-        v=1.3; x=x0-3.2-(t-3.5)*v; y=y0+.9*math.sin(x*.16); vis=A and t<17 and -26<x<28; show(tree(a.root),vis)
+    for a,x0,y0 in CAR+FARH:   # همه تا بیرون قاب راه می‌روند؛ هیچ‌کس وسط قاب ظاهر یا غیب نمی‌شود
+        v=1.3; x=x0-3.2-(t-3.5)*v; y=y0+.9*math.sin(x*.16); vis=A and t<26 and -13<x<28; show(tree(a.root),vis)
         if vis: a.pose((x,y,ground(x,y)+.04),math.pi+.144*math.cos(x*.16),(t-2)*v,t=t)
     for a,x0,y0,v in FL:
-        x=x0-(t-8.4)*v; y=y0+.3*math.sin(x*.4+y0); vis=A and t<20 and -13<x<16
-        # دور شدن از محل فرود
-        if vis and t>11: y+= (1.6*sstep(0,1,(t-11)/2.2))*(1 if y>0 else -1)
+        x=x0-(t-8.4)*v; y=y0+.3*math.sin(x*.4); vis=A and t<20 and -13<x<16
         show(tree(a.root),vis)
-        if vis: a.pose((x,y,ground(x,y)+.04),math.pi+.12*math.cos(x*.4+y0),(t-3)*v,t=t)
+        if vis: a.pose((x,y,ground(x,y)+.04),math.pi+.12*math.cos(x*.4),(t-3)*v,t=t)
     for i,(a,x,y,yw) in enumerate(STAY):
-        vis=(A and t>9) or F; show(tree(a.root),vis)
+        vis=(A and t>(4.4 if i==0 else 13)) or F; show(tree(a.root),vis)   # اولی از راست قدم‌زنان می‌آید، بقیه بیرون قاب‌اند تا دوربین عقب برود
         if vis:
             j=t-14.30-.05*i; hop=.75*math.sin(math.pi*cl(j/.42)) if 0<j<.42 else 0
-            ap=seg(t,8.8,12.6,'out'); xx=x+(1-ap)*6; g=.0 if j>-.3 and j<1.6 else .8*seg(math.sin(t*.7+i*2),-.2,.6)
+            w_=t-4.4; T_=1.3; D_=1.12*w_ if w_<8.1 else 1.12*(8.1+T_*(lambda k:k-k*k/2)(min(1,(w_-8.1)/T_))); left=(1.12*(8.1+T_/2)-D_) if i==0 and not F else 0; ap=1-min(1,left/.6); xx=x+left; g=.0 if j>-.3 and j<1.6 else .8*seg(math.sin(t*.7+i*2),-.2,.6)
             if F: xx,y=[(-5.6,3.9),(5.7,4.9),(5.9,2.4),(-4.4,7.6)][i]
-            a.pose((xx,y,ground(xx,y)+.04+hop),lerp(math.pi,yw,sstep(.86,1,ap)),(1-ap)*6,amp=1-sstep(.95,.995,ap),graze=g,t=t)
+            a.pose((xx,y,ground(xx,y)+.04+hop),lerp(math.pi,yw,sstep(0,1,ap)),-left,amp=1-sstep(.55,1,ap),graze=g*sstep(.6,1,ap),t=t)
             if hop: a.legs and [setattr(l,'rotation_euler',(0,(.5 if k<2 else -.5)*hop,0)) for k,l in enumerate(a.legs)]
     # گوسفندِ پردهٔ پشمی: کل قاب را می‌پوشاند
     vis=30.75<t<32.3; show(tree(WIPE.root),vis)
@@ -226,7 +249,7 @@ def pose(t):
             s=t-14.23; z=0; q=1-.10*math.exp(-9*s)*math.cos(s*26); x=0; rx=ry=0
         rz=lerp(-1.6,-.30,seg(t,11.4,14.0,'out')) if t<14.23 else -.30; rz=lerp(rz,.10,seg(t,16.6,18.4)); rz=lerp(rz,-.30,seg(t,20.0,22.4)); rz=lerp(rz,0.0,seg(t,23.0,24.8))
         X=Y=0.; sc=1.
-        h=seg(t,27.72,28.80); X=lerp(0,SX+.05,h); Y=0
+        h=seg(t,27.72,28.80); X=lerp(0,SX+.05,h); Y=-1.75*seg(t,27.85,28.85)*(1-seg(t,29.38,29.72))
         if t>27.72:  # پرش به کیف
             up=seg(t,27.72,29.35); z=3.62*math.sin(math.pi*.5*cl((t-27.72)/.98))**.8 if t<28.70 else 3.62+.06*math.sin((t-28.70)*4); 
             z=lerp(z,.08,seg(t,29.45,30.05,'in')); rz=lerp(rz,0,up); q=1+(-.08*math.sin(math.pi*seg(t,27.47,27.77)))
@@ -248,19 +271,19 @@ def pose(t):
         dn0=seg(t,16.75,18.05,'in2'); s=t-18.05; PZ=TER+1.91+.05; op=seg(t,23.85,24.75,'back'); psi=lerp(.80,TH,op); bounce=.10*abs(math.sin(s*9))*math.exp(-5*s) if s>0 else 0
         x,y,z=0.,PY,lerp(15.,PZ,dn0)+bounce; yaw=psi+lerp(1.5,0,seg(t,16.75,18.0,'out')); fold=2*psi/math.pi; tilt=-.05
         c=seg(t,26.95,28.55); arc=math.sin(math.pi*c)*.35; fd=seg(t,26.85,27.75)   # اول تا می‌شود، بعد کنار می‌رود تا از قاب بیرون نزند
-        x=lerp(x,BX+2.5,c); y=lerp(y,.05,c); z=lerp(z,6.6,c)+arc+.05*math.sin(t*3)*c*(t<29.1); yaw=lerp(yaw,.06,fd); fold=lerp(fold,.60,fd); tilt=lerp(tilt,0,c)
+        x=lerp(x,BX+2.5,c); y=lerp(lerp(y,-1.6,seg(t,27.5,29.05)),.05,seg(t,29.12,29.46)); z=lerp(z,6.6,c)+arc+.05*math.sin(t*3)*c*(t<29.1); yaw=lerp(yaw,.06,fd); fold=lerp(fold,.60,fd); tilt=lerp(tilt,0,c)
         cs=seg(t,29.05,29.42); fold=lerp(fold,1,cs); yaw=lerp(yaw,0,cs); z=lerp(z,2.16,seg(t,29.38,29.95,'in'))
-        PN.fold(fold); PN.set((x,y,z),(tilt,0,yaw))
+        PN.fold(fold); PN.set((x,y,z),(tilt,0,yaw))   # تا در کیف باز شود جلوی کیف می‌ماند، بعد بالای دهانه می‌رود
     if F: PN.fold(2*.17/math.pi); PN.set((0,PY-.3,TER+1.91+.05),(-.05,0,.17),1)
     # نخ نور
     for i,(o,k) in enumerate(SUNT):
         g=seg(t,24.45+.03*k,25.05+.03*k); o.hide_render=not(A and 24.4<t<26.5); o.data.bevel_factor_end=g; o.data.bevel_factor_start=seg(t,25.45+.03*k,25.95+.03*k,'in')
     PWR.hide_render=not(A and 24.95<t<27.0); PWR.data.bevel_factor_end=seg(t,25.0,25.65); PWR.data.bevel_factor_start=seg(t,26.2,26.9,'in')
     # کیف‌ها
-    bv=(A and t>28.3) or C or F; BB.show(bv); SB.show(bv)
+    bv=(A and t>28.45) or C or F; BB.show(bv); SB.show(bv and not(A and t<=28.75))
     if A and bv:
         for P,x,t0,dv,setp in ((BB,BX,28.45,29.93,'flap'),(SB,SX,28.75,30.05,'lid')):
-            g=seg(t,t0,t0+.7,'elastic'); s=t-dv; sq=1+(-.09*math.exp(-8*s)*math.cos(s*24) if s>0 else 0); g=max(g,.001); P.set((x,0,0),(0,0,(-.10 if P is SB else .10)*0),(lerp(.6,1,g)/math.sqrt(sq),lerp(.6,1,g)/math.sqrt(sq),g*sq))
+            e_=seg(t,t0,t0+.34,'out'); g=e_+(seg(t,t0,t0+.7,'elastic')-e_)*.30; s=t-dv; sq=1+(-.09*math.exp(-8*s)*math.cos(s*24) if s>0 else 0); g=max(g,.001); P.set((x,0,0),(0,0,(-.10 if P is SB else .10)*0),(lerp(.6,1,g)/math.sqrt(sq),lerp(.6,1,g)/math.sqrt(sq),g*sq))
             o_=seg(t,t0+.25,t0+.75,'back')*(1-seg(t,dv+.12,dv+.62,'back')); o_=o_ if o_>=0 else -.6*o_; getattr(P,setp)(o_)   # در به تن کیف می‌خورد و کمی برمی‌گردد، داخلش نمی‌رود
     if F:
         BB.set((2.02,.55,.04),(0,0,-.10),.95); BB.flap(0); SB.set((-3.05,.3,0),(0,0,.20),.95); SB.lid(0)
@@ -274,7 +297,7 @@ def pose(t):
         BB.flap(0);SB.lid(0)
     # کلمه‌های نمدی سه‌بعدی
     for i,((r,o,w),a,b) in enumerate(zip(W3,(13.20,14.17,15.02),(13.97,14.80,16.55))):
-        v=A and a-.1<t<b+.25; show([o],v)
+        v=A and a+(.012 if i==2 else -.1 if i==1 else .012)<t<b+.205; show([o],v)
         if v:
             q=1-seg(t,b,b+.22,'in')
             if i==0: g=seg(t,a,a+.55,'back'); r.location=(0,1.7,5.95+.10*math.sin(t*3)-(1-g)*1.2); r.scale=(max(.001,g*q),)*3; r.rotation_euler=(0,.05*math.sin(t*2.6),0)
@@ -293,7 +316,7 @@ def pose(t):
     if C: fillo.location=(HX(t)-2.5,HY-6,3.5); fe=170*(1-.45*seg(t,35.2,37.2)); tgt=(HX(t),HY,1.4)
     if N: fillo.location=(NX-5,-9,6); fe=70+260*(1-seg(t,39.25,39.6)); tgt=(NX,0,1)
     if F: fillo.location=(6,-17,10); fe=700; tgt=(0,0,2)
-    if t<=11: tgt=(0,2,0); fillo.location=(7,-12,10); fe=lerp(420,260,seg(t,5,11))
+    if A and t<=13: k=seg(t,9.5,13); tgt=(0,2*(1-k),2*k); fillo.location=(7-2*k,-12+k,10-2*k); fe=lerp(420,260,seg(t,5,11))   # پیوسته، بدون پرش نور
     fill.energy=fe; fill.size=9 if not C else 4; fill.color=hexc('#FFE9CF') if not N else hexc('#7F9BE8'); fillo.rotation_quaternion=(Vector(tgt)-fillo.location).to_track_quat('-Z','Y')
     rim.energy=0; 
     if A and t>11: rimo.location=(-5,6,8); rim.energy=300*seg(t,11,13); rimo.rotation_quaternion=(Vector((0,0,1.6))-rimo.location).to_track_quat('-Z','Y'); rim.color=hexc('#FFD6A0')

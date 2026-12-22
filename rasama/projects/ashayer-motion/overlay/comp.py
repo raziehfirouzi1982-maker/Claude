@@ -47,11 +47,12 @@ def draw_word(cv,P,x,y,w,size,t,t0,t1,col='#FFFDF6',shadow=.6,sc='#14234A',din=.
     pt=skia.Paint(AntiAlias=True,Color4f=C4(col,p*(1-o)))
     if b>.4: pt.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,b*.6))
     cv.drawPath(P,pt); cv.restore()
-def ribbon(cv,cx,cy,w,h,t,t0,t1,base='#B2331F',edge='#FFB52E'):
+def ribbon(cv,cx,cy,w,h,t,t0,t1,base='#B2331F',edge='#FFB52E',stages=None):
     """نوار گلیم که از راست باز می‌شود؛ لبه‌های پله‌ای و حاشیهٔ زیگزاگ"""
-    p=seg(t,t0-.16,t0+.34,'expo'); o=seg(t,t1,t1+.24,'in')
-    if p<=0 or o>=1: return 0
-    L=cx-w/2;R=cx+w/2; x0=lerp(R,L,p); x1=lerp(R,L,o); cv.save(); tilt=(1-p)*-5; cv.rotate(tilt,R,cy)
+    # stages: (سهم باز شدن، زمان کلمه)؛ نوار با هر کلمه به اندازهٔ همان کلمه بلند می‌شود، پس جای خالی نمی‌ماند
+    p=seg(t,t0-.16,t0+.34,'expo') if not stages else sum((f-(stages[k-1][0] if k else 0))*seg(t,tk-.16,tk+.34 if not k else tk+.22,'expo') for k,(f,tk) in enumerate(stages)); o=seg(t,t1,t1+.24,'in')
+    if p<=0 or o>=1: return cx+w/2
+    L=cx-w/2;R=cx+w/2; x0=lerp(R,L,p); x1=lerp(R,L,o); cv.save(); tilt=(1-min(1,seg(t,t0-.16,t0+.34,'expo')))*-5; cv.rotate(tilt,R,cy)
     cv.clipRect(skia.Rect.MakeLTRB(x0-14,cy-h,x1+14,cy+h),skia.ClipOp.kIntersect,True)
     pa=skia.Path(); st=h/6; pts=[]
     zz=[0,1,2,3,2,1]
@@ -70,7 +71,7 @@ def ribbon(cv,cx,cy,w,h,t,t0,t1,base='#B2331F',edge='#FFB52E'):
         k=0;x=R
         while x>L-30:
             tri=skia.Path(); tri.addPoly([skia.Point(x,yy),skia.Point(x-s,yy+sg*s*.8),skia.Point(x-2*s,yy)],True); cv.drawPath(tri,skia.Paint(AntiAlias=True,Color4f=C4(edge if k%2==0 else '#F3E7CC'))); x-=2*s;k+=1
-    cv.restore(); return p
+    cv.restore(); return x1
 # هر سطر: (اندازه، وزن، نوار؟، [(کلمه، زمان نریشن)])
 def T(i,j): return TW[i][2][j]
 CAP=[
@@ -103,8 +104,13 @@ def captions(cv,t):
                 if w[0]=='#': wd=max(wd,shape(w[1:],sz,wt)[1])
                 items.append((P,wd,tw+N0))
             gap=sz*.27; tot=sum(i[1] for i in items)+gap*(len(items)-1); x=W/2+tot/2; te=t1+.03*li
-            if rb: ribbon(cv,W/2,base-sz*.30,tot+sz*.95,sz*1.54,t,items[0][2],te)
-            for P,wd,tw in items: draw_word(cv,P,x,base,wd,sz,t,tw,te-(.05 if rb else 0),shadow=.0 if rb else .62); x-=wd+gap
+            cv.save()
+            if rb:
+                full=tot+sz*.95; acc=0; sg=[]
+                for _,wd,tw in items: acc+=wd+gap; sg.append((min(1,(sz*.95+acc-gap)/full),tw))
+                xr=ribbon(cv,W/2,base-sz*.30,full,sz*1.54,t,items[0][2],te,stages=sg); cv.clipRect(skia.Rect.MakeLTRB(0,0,xr+4,H),skia.ClipOp.kIntersect,True)
+            for P,wd,tw in items: draw_word(cv,P,x,base,wd,sz,t,tw,te+(.08 if rb else 0),shadow=.0 if rb else .62); x-=wd+gap
+            cv.restore()
             y+=lh+6
 # ---------- کاور ----------
 COVER=None
@@ -181,7 +187,7 @@ def title(cv,t):
 def compose(t,render):
     """render: مسیر فریم سه‌بعدی یا None"""
     im=None
-    if t>=2.1: r=cv2.imread(render); r=cv2.resize(r,(W,H),interpolation=cv2.INTER_LANCZOS4).astype(np.float32)/255; im=grade(r,t)
+    if t>=2.1: r=cv2.imread(render) if isinstance(render,str) else render; r=cv2.resize(r,(W,H),interpolation=cv2.INTER_LANCZOS4).astype(np.float32)/255; im=grade(r,t)
     if t<2.75:
         if COVER is None: cover_init()
         c=cover(t); im=c if im is None else knots_mix(c,im,t)
