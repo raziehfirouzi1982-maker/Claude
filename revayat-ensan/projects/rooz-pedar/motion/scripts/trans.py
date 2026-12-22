@@ -20,7 +20,7 @@ def archhole(c,p,cx,cy):
     e=inQ(p)*1.0;w=lerp(0,1150,e)
     if w<2:return None
     h=w*1.5;P=arch(cx,w,cy+h*.12,cy-h*.95,n=4,bot=cy+h*1.6);return P
-def compose(c,kind,p,drawA,drawB,cx=540,cy=900):
+def compose(c,kind,p,drawA,drawB,cx=540,cy=900,floor=1200):
     if kind=='cloud':
         (drawA if p<.5 else drawB)(c);cloudwipe(c,p);return
     if kind=='flash':
@@ -29,16 +29,28 @@ def compose(c,kind,p,drawA,drawB,cx=540,cy=900):
         else:
             q=outQ(p*2-1);c.save();c.translate(W/2,H/2);k=lerp(1.22,1,q);c.scale(k,k);c.translate(-W/2,-H/2);drawB(c);c.restore();c.drawColor(CI('#fff3d6',cl(1-q)),skia.BlendMode.kSrcOver)
         return
+    """درگاه: پایهٔ محراب روی زمین صحنه می‌نشیند و نور از آستانه بیرون می‌ریزد"""
+    q=inQ(p);w=lerp(0,1180,q);z=1+1.9*q-.03*math.sin(math.pi*cl(p*4));fy=cy+(floor-cy)*z+w*.10
     k=lerp(.74,1,outQ(p));c.save();c.translate(cx,cy);c.scale(k,k);c.translate(-cx,-cy);drawB(c);c.restore()
-    P=archhole(c,p,cx,cy);c.saveLayer();q=inQ(p);c.save();c.translate(cx,cy);z=1+1.9*q-.03*math.sin(math.pi*cl(p*4));c.scale(z,z);c.translate(-cx,-cy);drawA(c);c.restore()
-    if P is not None:
-        c.drawPath(P,skia.Paint(BlendMode=skia.BlendMode.kDstOut,AntiAlias=True));c.restore()
-        for w_,col,a_,bl in((60,'#02181d',.55,24),(22,'#93601f',1,0),(17,'#e2ae58',1,0),(6,'#fff0c4',1,0),(44,'#ffb84a',.5,18)):
-            pt=skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=w_*(.35+q*1.3),Color4f=C(col,a_*cl(p*5)),AntiAlias=True)
-            if bl:pt.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,bl))
-            if bl==18:pt.setBlendMode(skia.BlendMode.kScreen)
-            c.drawPath(P,pt)
-    else:c.restore()
+    c.saveLayer();c.save();c.translate(cx,cy);c.scale(z,z);c.translate(-cx,-cy);drawA(c);c.restore()
+    if w<3:c.restore();return
+    h=max(w*1.55,(fy-cy)+w*.55);P=arch(cx,w,fy-h*.52,fy-h,n=4,bot=fy)
+    c.drawPath(P,skia.Paint(BlendMode=skia.BlendMode.kDstOut,AntiAlias=True));c.restore()
+    al=cl(p*5)
+    # فرش نور جلوی درگاه
+    T=skia.Path();T.moveTo(cx-w,fy);T.lineTo(cx+w,fy);T.lineTo(cx+w*2.1,fy+w*1.5);T.lineTo(cx-w*2.1,fy+w*1.5);T.close()
+    c.save();c.clipRect(skia.Rect.MakeLTRB(-50,fy-2,W+50,H+50));pt=skia.Paint(AntiAlias=True,BlendMode=skia.BlendMode.kScreen,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,max(6,w*.10)));pt.setShader(skia.GradientShader.MakeLinear([(0,fy),(0,fy+w*1.4)],[CI('#ffe9b4',.95*al),CI('#ffc660',0)]));c.drawPath(T,pt);c.restore()
+    # قاب طلایی: فقط دو پایه و طاق، بدون خط پایین
+    O=arch(cx,w,fy-h*.52,fy-h,n=4,bot=fy+400);c.save();c.clipRect(skia.Rect.MakeLTRB(-400,-2000,W+400,fy+3))
+    for w_,col,a_,bl in((60,'#02181d',.55,24),(44,'#ffb84a',.5,18),(22,'#93601f',1,0),(17,'#e2ae58',1,0),(6,'#fff0c4',1,0)):
+        pt=skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=w_*(.35+q*1.3),Color4f=C(col,a_*al),AntiAlias=True)
+        if bl:pt.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,bl))
+        if bl==18:pt.setBlendMode(skia.BlendMode.kScreen)
+        c.drawPath(O,pt)
+    c.restore()
+    # پله‌های کاغذی آستانه
+    for i,(e,col,co2) in enumerate(((1.16,'#f3d9a8','#c99a55'),(1.34,'#fbe7c4','#dcb578'))):
+        hh=w*.075;y=fy+i*hh-2;S_=skia.Path();S_.addRoundRect(skia.Rect.MakeLTRB(cx-w*e,y,cx+w*e,y+hh),hh*.2,hh*.2);c.saveLayerAlpha(None,int(255*al));paper(c,S_,col,co2,edge='#fff6df',ew=max(1.2,w*.008),sh=max(6,w*.08),dy=w*.02);c.restore()
 if __name__=='__main__':
     im=[]
     for kind,p,a,b in(('arch',.55,'star','five'),('cloud',.36,'five','family'),('cloud',.75,'five','family'),('flash',.35,'crack','tawaf')):

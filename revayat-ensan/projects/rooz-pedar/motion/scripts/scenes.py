@@ -19,7 +19,7 @@ def frame(c,cam,t,p=1.,a=1.,clouds=True,v=0):
         lay(c,cam,n1,-150-(1-e2)*560+w,-6-(1-e2)*160,s*.98,1.6,a,shadow=30)
         lay(c,cam,n2,W+150-1672*s*.98+(1-e2)*560-w,-6-(1-e2)*160,s*.98,1.6,a,shadow=30)
 def sun(c,cam,x,y,d,t,r=420,a=1.,star=300,ray=1500):
-    c.save();cam.ap(c,d);spr(c,glow_img('gold','#f7c468',1.35),x,y,r*2.7,.80*a,mode=skia.BlendMode.kSrcOver);glow(c,x,y,r*1.25,.6*a);glow(c,x,y,r*.6,.9*a,'white')
+    c.save();cam.ap(c,d);spr(c,glow_img('gold','#eda03a',1.5),x,y,r*2.5,.36*a,mode=skia.BlendMode.kSrcOver);glow(c,x,y,r*1.25,.6*a);glow(c,x,y,r*.6,.9*a,'white')
     spr(c,rays_img(3),x,y,ray,.34*a,rot=t*3.1);spr(c,rays_img(8),x,y,ray*.85,.26*a,rot=-t*2.3)
     if star:spr(c,star_img(),x,y,star*(1+.05*math.sin(t*2.6)),a,rot=math.sin(t*.4)*4)
     c.restore()
@@ -52,7 +52,7 @@ def s_five(c,t,D,cue={}):
     bgfan(c,cam,t,1)
     t0=cue.get('lights',1.0);st=cue.get('step',.42);on=sum(outQ(seg(t,t0+i*st,.9)) for i in range(5))/5
     sun(c,cam,540,1010,.5,t,lerp(200,520,on),lerp(.25,.8,on),0,1700)
-    c.save();cam.ap(c,.5);spr(c,glow_img('gold','#f7c468',1.35),540,1090,1500,.95*on,mode=skia.BlendMode.kSrcOver,sy=.62);c.restore()
+    c.save();cam.ap(c,.5);spr(c,glow_img('gold','#eda03a',1.5),540,1090,1500,.95*on,mode=skia.BlendMode.kSrcOver,sy=.62);c.restore()
     for k,i in enumerate((2,1,3,0,4)):
         a=t0+k*st;e=outQ(seg(t,a,1.0));p=seg(t,a,1.)
         if p<=0:continue
@@ -87,7 +87,7 @@ def s_family(c,t,D,cue={}):
     e=outX(seg(t,0,1.7));lay(c,cam,'star_fg',-1350,540,1.5,1.35,dy=(1-e)*420,shadow=30);lay(c,cam,'crack_fg',-760,590,1.5,1.5,dy=(1-e)*460,shadow=34)
     dust(c,t,1,50,6);frame(c,cam,t,1,v=1)
 # ============ ۴. شکافتن کعبه
-CR=[(817,122),(817,175),(817,238),(806,262),(812,290),(822,322),(818,352),(806,382),(796,412),(778,448),(766,486),(779,522),(800,560),(797,610),(815,668),(812,730),(818,800),(812,860),(816,960)]
+CR=[(817,122),(817,175),(817,240),(811,268),(813,292),(822,322),(825,350),(826,380),(818,408),(812,436),(804,466),(806,498),(799,530),(803,566),(806,604),(815,646),(816,700),(818,760),(817,820),(818,880),(817,960)]
 def crackpath(p,w0=0.,j=0):
     P=skia.Path();n=len(CR)-1;q=p*n;pts=[]
     for i,(x,y) in enumerate(CR):
@@ -98,6 +98,19 @@ def crackpath(p,w0=0.,j=0):
             break
     if len(pts)<2:return P,pts
     P.addPoly([skia.Point(*a) for a in pts],False);return P,pts
+def crackshape(p,w):
+    """شکاف دندانه‌دار: پهنا در طول مسیر کم‌وزیاد می‌شود و نوکش تیز است"""
+    r=np.random.default_rng(3);n=90;q=[];cum=[0]
+    for a,b in zip(CR[:-1],CR[1:]):cum.append(cum[-1]+math.hypot(b[0]-a[0],b[1]-a[1]))
+    xs=np.interp(np.linspace(0,cum[-1],n),cum,[a[0] for a in CR]);ys=np.interp(np.linspace(0,cum[-1],n),cum,[a[1] for a in CR])
+    j=np.cumsum(r.normal(0,1,n));j=(j-np.linspace(j[0],j[-1],n))*.55;L0,R0=[],[]
+    for i in range(n):
+        u=i/(n-1)
+        if u>p:break
+        f=(.35+.65*math.sin(math.pi*min(1,u*1.15))**.8)*min(1,(p-u)*9+.04);wl=w*f*(.55+.9*r.random());wr=w*f*(.55+.9*r.random());L0.append((xs[i]+j[i]*.4-wl,ys[i]+r.uniform(-2,2)));R0.append((xs[i]+j[i]*.4+wr,ys[i]+r.uniform(-2,2)))
+    P=skia.Path()
+    if len(L0)>1:P.addPoly([skia.Point(*a) for a in L0+R0[::-1]],True)
+    return P
 def s_crack(c,t,D,cue={}):
     s=1.5;ox,oy=540-817*s,508;tc=cue.get('crack',3.0);to=cue.get('open',tc+1.5)
     sh=14*math.exp(-max(0,t-tc)*2.2)*(t>tc)+10*math.exp(-max(0,t-to)*2.6)*(t>to)
@@ -118,7 +131,7 @@ def s_crack(c,t,D,cue={}):
             c_.drawImage(I,0,0,LIN,p);c_.restore()
     if gp>.5:  # نور پشت شکاف
         c.save();cam.ap(c,.85);P,_=crackpath(1);c.translate(ox,oy);c.scale(s,s)
-        c.drawPath(P,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=2*gp/s+5,Color4f=C('#fff2c8'),AntiAlias=True));c.restore()
+        c.drawPath(P,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=2*gp/s+14,Color4f=C('#ffe9b0'),AntiAlias=True));c.drawPath(P,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=2*gp/s*.7+2,Color4f=C('#fffdf0'),AntiAlias=True,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,3)));c.restore()
     halves(c,'crack_closed')
     if cp>0:   # گسترش نور روی دیوار
         P,pts=crackpath(cp);c.saveLayer();halves(c,'crack_back');c.save();cam.ap(c,.85);c.translate(ox,oy);c.scale(s,s)
@@ -126,12 +139,16 @@ def s_crack(c,t,D,cue={}):
         rec=skia.PictureRecorder();k=rec.beginRecording(skia.Rect.MakeLTRB(-600,-600,2300,1700));w=lerp(16,2300,inQ(L_))
         k.drawPath(P,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=w,Color4f=C('#ffffff'),AntiAlias=True,StrokeCap=skia.Paint.kRound_Cap,StrokeJoin=skia.Paint.kRound_Join,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,max(4,min(w*.22,120)))))
         c.saveLayer(None,m);c.drawPicture(rec.finishRecordingAsPicture());c.restore();c.restore();c.restore()
-        # خط داغ و جرقه‌ها
-        c.save();cam.ap(c,.85);c.translate(ox,oy);c.scale(s,s)
-        for w_,col,a_,bl in((46,'#ff9a2a',.55,16),(18,'#ffd27a',.8,5),(lerp(5,10,o),'#fffdf2',1,0)):
-            p=skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=w_*(1+.08*math.sin(t*9)),Color4f=C(col,a_*lerp(1,.75,o)),AntiAlias=True,BlendMode=skia.BlendMode.kScreen,StrokeJoin=skia.Paint.kRound_Join)
-            if bl:p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,bl))
-            c.drawPath(P,p)
+        # خط داغ: با پیدا شدن شکاف نقاشی‌شده محو می‌شود
+        k_=1-io(cl(L_*1.5));gw=lerp(3.2,7,cp)
+        c.save();cam.ap(c,.85);c.translate(ox,oy);c.scale(s,s);G=crackshape(cp,gw)
+        if o>0:
+            PP,_=crackpath(1)
+            for sw_,bl,col,a_ in((2*gp/s+26,16,'#ffb648',.75),(2*gp/s+6,5,'#fff0c0',.9)):c.drawPath(PP,skia.Paint(Style=skia.Paint.kStroke_Style,StrokeWidth=sw_,StrokeJoin=skia.Paint.kRound_Join,Color4f=C(col,a_*o),AntiAlias=True,BlendMode=skia.BlendMode.kScreen,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,bl)))
+        if k_>0:
+            c.save();c.translate(1.6,2.4);c.drawPath(crackshape(cp,gw+3),skia.Paint(Color4f=C('#01090c',.75*k_),AntiAlias=True,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,1.6)));c.restore()
+            for bl,col,a_ in((22,'#ff9a2a',.8),(8,'#ffc35c',.85)):c.drawPath(crackshape(cp,gw+4),skia.Paint(Color4f=C(col,a_*k_),AntiAlias=True,BlendMode=skia.BlendMode.kScreen,MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,bl)))
+            c.drawPath(G,skia.Paint(Color4f=C('#fff4d2',k_),AntiAlias=True))
         c.restore()
         hx,hy=ox+pts[-1][0]*s,oy+pts[-1][1]*s;c.save();cam.ap(c,.85)
         if cp<1:spr(c,star_img(),hx,hy,380,1,rot=t*90)
@@ -144,7 +161,7 @@ def s_crack(c,t,D,cue={}):
         # پرتوهای بیرون‌زده
         x,y=ox+790*s,oy+520*s;spr(c,rays_img(21,k=16),x,y,1900*o,.55*o,rot=t*2);glow(c,x,y,520*o,.55*o);glow(c,x,y,210*o,.6*o,'white');c.restore()
     e=outX(seg(t,.4,1.8));fl=lerp(.42,1,L_)
-    lay(c,cam,'crack_fig',ox,oy,s,1.1,dy=(1-e)*560,dx=(1-e)*160+14*o,filt=cm(lerp(.62,1.02,L_),lerp(.74,1,L_),lerp(.82,.98,L_)),shadow=34,sx=1+.006*math.sin(t*1.6))
+    lay(c,cam,'crack_fig',ox,oy,s,1.1,dy=(1-e)*560,dx=(1-e)*160+14*o,filt=cm(lerp(.62,1.02,L_),lerp(.74,1,L_),lerp(.82,.98,L_)),shadow=34*(1-L_),sx=1+.006*math.sin(t*1.6))
     e=outX(seg(t,.1,1.7));lay(c,cam,'crack_fg',ox,oy,s,1.4,dy=(1-e)*420,filt=cm(lerp(.55,1,L_),lerp(.68,1,L_),lerp(.78,1,L_)),shadow=30)
     dust(c,t,.4+.6*o,60,9,40+60*o);frame(c,cam,t,1,v=1)
     f=math.exp(-max(0,t-to)*3.2)*(t>=to)

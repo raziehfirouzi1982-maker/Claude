@@ -32,7 +32,7 @@ _c={}
 if 'logo' not in OFF:OFF['logo']=(0,0,988,988)
 def np2img(a):
     a=a.astype(np.float32);al=a[...,3:4]/255.;o=np.dstack([a[...,:3]*al,a[...,3]]).round().astype(np.uint8).copy(order='C')
-    return skia.Image.fromarray(o,colorType=skia.kBGRA_8888_ColorType,copy=True).withDefaultMipmaps()
+    return skia.Image.fromarray(o,colorType=skia.kBGRA_8888_ColorType,alphaType=skia.kPremul_AlphaType,copy=True).withDefaultMipmaps()
 def L(n):
     if n not in _c:_c[n]=np2img(cv2.imread(f'{R}/lay/{n}.png',-1))
     return _c[n]
