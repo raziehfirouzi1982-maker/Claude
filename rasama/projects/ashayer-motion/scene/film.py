@@ -171,9 +171,9 @@ def set_cam(p,q,lens,focus=None,fst=.5,roll=0):
     p=Vector(p);q=Vector(q); camo.location=p; camo.rotation_quaternion=(q-p).to_track_quat('-Z','Y'); cam.lens=lens; cam.dof.focus_distance=focus or (q-p).length; cam.dof.aperture_fstop=fst
 def camera(t):
     if t<CUT1:
-        p,q,l=spline(CAM[0],t); f=np.linalg.norm(p-np.array([0,0,1.7])) if t>10 else np.linalg.norm(p-np.array([0,0,0]))+max(0,min(7,(t-2.6)*6)); 
+        p,q,l=spline(CAM[0],t); f=lerp(np.linalg.norm(p)+max(0,min(7,(t-2.6)*6)),np.linalg.norm(p-np.array([0,0,1.7])),seg(t,9.2,10.8)); 
         k=math.exp(-(t-14.23)*7)*math.sin((t-14.23)*55)*.10 if t>14.23 else 0   # لرزش برخورد
-        set_cam(p+[0,0,k],q+[0,0,k*.6],l,f,.55 if t>4 else .9)
+        set_cam(p+[0,0,k],q+[0,0,k*.6],l,f,lerp(.9,.55,seg(t,3.2,4.8)))   # فوکوس و دیافراگم پیوسته، بدون پرش
     elif t<CUT2:
         x=HX(t); a=seg(t,31.4,33.6); b=seg(t,33.4,36.2); c=seg(t,35.4,37.5,'in')
         p=np.array([x+lerp(-1.6,.55,a)-.30*c,HY-lerp(5.6,6.8,a)-.4*b+.8*c,1.00+.30*a+GC]); q=np.array([x-.42+.08*a-.55*c,HY,1.20+.42*a+.25*b+GC]); set_cam(p,q,40,HY-p[1]-.3,.35)
