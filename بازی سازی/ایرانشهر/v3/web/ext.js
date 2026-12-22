@@ -114,7 +114,7 @@ E.buy = function(t, k){ const c=S.C[t]; const L=(D.SELLERS[S.era]||{})[t]; if(!c
   if(S.buys.filter(b=>b.from===t).length>=3) return 'سه سفارش باز از این کشور داری';
   S.cash-=p; const days=Math.round((k==='ship'||k==='sub'||k==='fighter'?180:k==='heli'?120:60)*(0.8+rnd()*0.5));
   S.buys.push({k, n:D.PACK[k], from:t, t:days}); _.relAdd(t,2); if(k==='fighter'||k==='sub') S.usT+=2;
-  log('سفارش '+fa(D.PACK[k])+' '+D.EQ[k].n+' از '+E.name(t)+' ('+E.fmtT(p)+' میلیارد تومان، '+fa(days)+' روز)','mil'); E.recalc(); return null; };
+  log('سفارش '+fa(D.PACK[k])+' '+D.EQ[k].n+' از '+E.name(t)+' ('+E.money(p)+'، '+fa(days)+' روز)','mil'); E.recalc(); return null; };
 
 /* ───────── آموزش یگان با ادوات ───────── */
 const canTrain0=E.canTrain, trainU0=E.trainU;

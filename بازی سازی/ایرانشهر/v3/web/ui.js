@@ -300,13 +300,14 @@ function topbar(){ if(UI.goalPill) UI.goalPill();
   $('#date').textContent=E.jstr(E.jdate());
   const TB=UI.TBIC||{}; const chip=(k,v,cls,ic)=>'<div class="chip '+(cls||'')+'">'+(ic?'<img class="tbi" src="ic/'+(TB[ic]||ic)+'.webp" alt="">':'')+'<b>'+v+'</b><span>'+k+'</span></div>';
   const net=st.net;
+  const cm=E.moneyP(S.cash), nm=E.moneyP(net);
   $('#res').innerHTML =
     chip('قدرت سیاسی', fa(S.pp), 'key', 'crown') +
-    chip('خزانه (میلیارد تومان)', E.fmtT(S.cash), S.cash<0?'neg':'', 'vault') +
-    chip('خالص روزانه', '<span class="sgn">'+(net>0?'+':'')+E.fmtT(net)+'</span>', net<0?'neg':'pos', net<0?'chartdown':'chartup') +
+    chip('خزانه ('+cm[1]+' تومان)', cm[0], S.cash<0?'neg':'', 'vault') +
     chip('رضایت مردم', fa(st.sat)+'٪', st.sat<35?'neg':'', 'megaphone') +
-    chip('حامیان نظام', fa(S.sup)+'٪', '', 'flag') +
     chip('تورم سالانه', fa(S.infl*100)+'٪', S.infl>0.35?'neg':'', 'inflation') +
+    chip('روزانه ('+nm[1]+' تومان)', '<span class="sgn">'+(net>0?'+':'')+nm[0]+'</span>', net<0?'neg':'pos', net<0?'chartdown':'chartup') +
+    chip('حامیان نظام', fa(S.sup)+'٪', '', 'flag') +
     chip('دلار (تومان)', fa(S.rate), '', 'cash') +
     chip('نفت (دلار/بشکه)', fa(st.px), '', 'barrel') +
     chip('نیروی انسانی (هزار)', fa(S.mp), '', 'helmet') +
@@ -329,7 +330,7 @@ const btn=(act,label,cls,dis,title)=>'<button class="b '+(cls||'')+'" data-act="
 const relBar=v=>{ v=Math.max(-100,Math.min(100,v||0)); const w=Math.abs(v)/2; return '<div class="relb" dir="ltr"><div class="tr"><i class="z"></i><i class="f" style="'+(v>=0?'left:50%':'right:50%')+';width:'+w+'%;background:'+(v>=0?'#2fb36a':'#d23b3b')+'"></i></div><div class="lb"><span>−۱۰۰ دشمنی</span><span>۰</span><span>دوستی +۱۰۰</span></div></div>'; };
 const bar=(v,col)=>'<span class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%;background:'+col+'"></i></span>';
 const row=(k,v)=>'<div class="row"><span>'+k+'</span><b>'+v+'</b></div>';
-const T=v=>E.fmtT(v)+' میلیارد تومان';
+const T=v=>E.money(v);
 
 /* دولت */
 function shGov(){ return (UI.sheets.gov||shGov0)(); }
@@ -360,17 +361,15 @@ function shCab(slot){ const pool=(D.POOL[S.era]||{})[slot]||[]; const cur=S.cab[
 
 /* اقتصاد */
 function shEco(){ return (UI.sheets.eco||shEco0)(); }
-function shEco0(){ const s=S.stat; const yr=v=>E.fmtT(v*365);
+function shEco0(){ const s=S.stat; const yr=v=>E.money(v*365);
   let h='<div class="card">'+row('درآمد نفت (روزانه)',T(s.oilInc))+'<p class="mut">صادرات '+fa(s.exp,2)+' میلیون بشکه در روز · قیمت '+fa(s.px)+' دلار · سطح تحریم '+fa(S.sanc)+' از ۳'+(s.block>0?' · محاصرهٔ دریایی '+fa(s.block*100)+'٪':'')+'</p>'+
     row('مالیات و درآمد داخلی',T(s.tax))+row('تجارت خارجی',T(s.trade))+'<hr>'+
     row('هزینه‌های جاری دولت',T(s.base))+row('نگهداری ارتش و ساختمان‌ها',T(s.up))+(s.mslc?row('تولید موشک',T(s.mslc)):'')+'<hr>'+
-    row('خالص روزانه','<span class="'+(s.net<0?'neg':'pos')+'">'+T(s.net)+'</span>')+row('برآورد سالانه',yr(s.net)+' میلیارد تومان')+'</div>';
-  h+='<div class="card">'+row('تورم سالانه',fa(S.infl*100)+'٪')+row('قیمت دلار',fa(S.rate)+' تومان')+row('بودجهٔ سالانهٔ دولت',yr(s.spend)+' میلیارد تومان')+
+    row('خالص روزانه','<span class="'+(s.net<0?'neg':'pos')+'">'+T(s.net)+'</span>')+row('برآورد سالانه',yr(s.net))+'</div>';
+  h+='<div class="card">'+row('تورم سالانه',fa(S.infl*100)+'٪')+row('قیمت دلار',fa(S.rate)+' تومان')+row('بودجهٔ سالانهٔ دولت',yr(s.spend))+
     '<p class="mut">کسری بودجه و بدهی تورم را بالا می‌برد و تورم رضایت را کم می‌کند. پول درون بازی به دلار حساب می‌شود و با نرخ روز به تومان نشان داده می‌شود.</p></div>';
   h+='<h3>کارخانه‌ها</h3><div class="card">'+row('کارخانهٔ اقتصادی',fa(countB('civ')))+row('کارخانهٔ نظامی',fa(countB('milf')))+row('پالایشگاه',fa(countB('ref')))+row('دانشگاه و مرکز پژوهش',fa(countB('uni')))+
     '<p class="mut">برای ساخت، روی یک استان در نقشه بزن. هر استان به‌اندازهٔ جمعیتش جایگاه اقتصادی دارد (۲ تا ۶) و ۵ جایگاه نظامی. سرمایه‌گذاری خارجی هم از همان‌جاست.</p></div>';
-  h+='<h3>فروشگاه (نمایشی)</h3><div class="card"><p class="mut">در نسخهٔ منتشرشده خرید با درگاه بازار یا مایکت انجام می‌شود. این دکمه‌ها فقط برای آزمایش‌اند و پولی نمی‌گیرند.</p>'+
-    btn('shop:cash','بستهٔ بودجه (۲٪ بودجهٔ سالانه)')+btn('shop:mp','۵۰ هزار نیروی انسانی')+'</div>';
   return ['اقتصاد و بودجه', h]; }
 function countB(k){ let n=0; S.R.forEach(x=>{ if(x.c==='IRN') n+=x.eb.filter(b=>b===k).length+x.mb.filter(b=>b===k).length; }); return n; }
 
@@ -404,23 +403,23 @@ function shDip0(){ const tags=Object.keys(S.C).filter(t=>t!=='REB'&&!S.C[t].dead
   const pri=t=>{ const c=S.C[t]; return (c.st==='war'?1000:0)+(c.st==='ally'?500:0)+(c.st==='aligned'?400:0)+(nb.has(t)?300:0)+c.pow*3+Math.abs(c.rel); };
   tags.sort((a,b)=>pri(b)-pri(a));
   let h='<div class="legend">'+['ally','aligned','neutral','hostile','war'].map(s=>'<span><i style="background:'+ST_COL[s]+'"></i>'+ST_NAME[s]+'</span>').join('')+'</div><div class="card">';
-  tags.slice(0,60).forEach(t=>{ const c=S.C[t], st=E.status(t);
-    h+='<div class="row clk" data-act="ctry:'+t+'"><span><i class="dot" style="background:'+ST_COL[st]+'"></i>'+E.name(t)+(nb.has(t)?' <small>همسایه</small>':'')+'</span><b>'+ST_NAME[st]+' · رابطه '+E.sg(c.rel)+'</b></div>'; });
+  tags.forEach(t=>{ const c=S.C[t], st=E.status(t);
+    h+='<div class="row clk" data-n="'+E.name(t)+'" data-g="'+(nb.has(t)?'nb ':'')+st+'" data-act="ctry:'+t+'"><span><i class="dot" style="background:'+ST_COL[st]+'"></i>'+E.name(t)+(nb.has(t)?' <small>همسایه</small>':'')+'</span><b>'+ST_NAME[st]+' · رابطه '+E.sg(c.rel)+'</b></div>'; });
   h+='</div><p class="mut">پیمان اتحاد و دولت همسو همیشگی نیستند: با افت رابطه یا نفوذ رقیب از دست می‌روند. هر کشوری را می‌توانی از روی نقشه هم انتخاب کنی.</p>';
   return ['دیپلماسی جهانی', h]; }
 function shCountry(t){ return (UI.sheets.country||shCountry0)(t); }
 function shCountry0(t){ const c=S.C[t]; if(!c) return ['کشور','']; const st=E.status(t);
   const regs=S.R.filter(x=>x.c===t).length, own=S.R.filter(x=>x.o===t).length, occ=S.R.filter(x=>x.o===t&&x.c==='IRN').length;
   let h='<div class="card">'+row('وضعیت','<span class="pill" style="background:'+ST_COL[st]+'">'+ST_NAME[st]+'</span>')+
-    (c.leader?row('رهبر',c.leader):'')+row('رابطه با ایران','<span class="'+(c.rel>=0?'pos':'neg')+'">'+'<span class="sgn">'+(c.rel>0?'+':'')+fa(c.rel)+'</span>'+'</span>')+relBar(c.rel)+(E.edevName&&t!==S.me?'<div class="actc">'+btn('edev:'+t,'گسترش همکاری اقتصادی ('+E.fmtT(E.edevCost(t))+' میلیارد تومان)','sm',(c.edev||0)>=5||c.rel<30||c.st==='war')+'<div class="ad">سطح همکاری: '+fa(c.edev||0)+' از ۵ · «'+E.edevName(c.edev||0)+'». هر سطح درآمد ماهانهٔ تجارت و نفوذ ایران را بیشتر می‌کند. رابطه باید دست‌کم +۳۰ باشد.</div></div>':'')+
+    (c.leader?row('رهبر',c.leader):'')+row('رابطه با ایران','<span class="'+(c.rel>=0?'pos':'neg')+'">'+'<span class="sgn">'+(c.rel>0?'+':'')+fa(c.rel)+'</span>'+'</span>')+relBar(c.rel)+(E.edevName&&t!==S.me?'<div class="actc">'+btn('edev:'+t,'گسترش همکاری اقتصادی ('+E.money(E.edevCost(t))+')','sm',(c.edev||0)>=5||c.rel<30||c.st==='war')+'<div class="ad">سطح همکاری: '+fa(c.edev||0)+' از ۵ · «'+E.edevName(c.edev||0)+'». هر سطح درآمد ماهانهٔ تجارت و نفوذ ایران را بیشتر می‌کند. رابطه باید دست‌کم +۳۰ باشد.</div></div>':'')+
     row('نفوذ ایران',fa(c.inf)+'٪')+bar(c.inf,'#86bdf2')+row('قدرت نظامی',fa(c.pow))+(E.ctyEco&&E.ctyEco(t)?(q=>row('اقتصاد',fa(Math.round(q.gdp))+' میلیارد دلار · رشد '+'<span class="sgn">'+fa(Math.round(q.gr*1000)/10)+'٪</span>')+row('خزانه و لجستیک',(q.tr>0?fa(Math.round(q.tr))+' میلیارد دلار':'<span class="neg">بی‌پول</span>')+' · لجستیک '+fa(Math.round(q.lg*10)/10)+' از ۵'))(E.ctyEco(t)):'')+row('مناطق',fa(regs)+(own!==regs?' (خاک رسمی '+fa(own)+')':''))+
     (E.blocsOf(t).length?row('پیمان‌ها',E.blocsOf(t).join('، ')):'')+(c.trade?row('تجارت','قرارداد فعال'):'')+'</div>';
   if(st==='war'){ h+='<div class="card">'+row('امتیاز جنگ',fa(E.warScore(t),1))+row('مناطق اشغال‌شده توسط ایران',fa(occ))+
-      btn('peace:'+t+':white','صلح سفید')+btn('peace:'+t+':annex','صلح و الحاق مناطق اشغالی','',!occ)+btn('peace:'+t+':puppet','صلح و دولت همسو','',!occ)+'</div>'; }
+      (E.offer?btn('neg:'+t,'میز مذاکره',''):btn('peace:'+t+':white','صلح سفید'))+'</div>'; }
   else { h+='<div class="card">'+
       btn('dip:'+t+':improve','بهبود رابطه (۲۵ قدرت سیاسی)')+btn('dip:'+t+':trade','قرارداد تجاری (۳۰)','',!!c.trade)+
       (st==='ally'?btn('dip:'+t+':unally','لغو پیمان','warn'):btn('dip:'+t+':ally','پیمان اتحاد (۶۰، رابطه +۶۰)'))+
-      btn('dip:'+t+':influence','نفوذ سیاسی و امنیتی ('+E.fmtT(E.infCost())+' میلیارد تومان، ۱۵)'+((c.infT||0)>S.day?' · '+fa(c.infT-S.day)+' روز دیگر':''),'',(c.infT||0)>S.day)+
+      btn('dip:'+t+':influence','نفوذ سیاسی و امنیتی ('+E.money(E.infCost())+'، ۱۵)'+((c.infT||0)>S.day?' · '+fa(c.infT-S.day)+' روز دیگر':''),'',(c.infT||0)>S.day)+
       btn('dip:'+t+':war','اعلان جنگ','danger')+'</div><p class="mut">با نفوذ ۶۰٪ دولت آن کشور همسو می‌شود. نیروهایت فقط در خاک متحدان و دولت‌های همسو جابه‌جا می‌شوند. پیمان و همسویی دائمی نیست: اگر رابطه یا نفوذ افت کند از دست می‌رود. اعلان جنگ بدون بهانه (رابطهٔ زیر ‎−۳۰) رضایت و روابط جهانی را کم می‌کند و هم‌پیمانانش ممکن است وارد جنگ شوند.</p>'; }
   return [E.name(t), h]; }
 
@@ -447,7 +446,7 @@ function shRegion0(i){ const x=S.R[i], r=REG[i]; const mine=x.c==='IRN'&&x.o==='
     (x.oil?row('نفت و گاز','★'.repeat(x.oil)):'')+(x.o==='IRN'?row('سطح توسعه',fa(x.dev)+' از ۵'):'')+'</div>';
   if(x.c==='IRN'){
     h+='<h3>راه و لجستیک</h3><div class="card">'+row('سطح راه',fa(x.inf)+' از '+fa(D.INFRA.max))+bar(x.inf*20,'#3aa0e0')+
-      '<p class="mut">راه بهتر حرکت لشکرها و تولید را سریع‌تر می‌کند.</p>'+btn('infra:'+i,'توسعهٔ راه ('+E.fmtT(E.infraCost(i))+' میلیارد تومان)','',x.inf>=D.INFRA.max)+'</div>';
+      '<p class="mut">راه بهتر حرکت لشکرها و تولید را سریع‌تر می‌کند.</p>'+btn('infra:'+i,'توسعهٔ راه ('+E.money(E.infraCost(i))+')','',x.inf>=D.INFRA.max)+'</div>';
     if(mine){
       const cap=E.econSlots(i); h+='<h3>جایگاه‌های اقتصادی ('+fa(x.eb.length)+' از '+fa(cap)+')</h3><div class="slots">';
       for(let k=0;k<Math.max(cap,x.eb.length);k++){ const b=x.eb[k]; h+= b? '<div class="slot f"><b>'+D.B[b].n+'</b>'+(d=>d>0? '<i class="bdm'+(d>=60?' bad':'')+'">آسیب '+fa(Math.round(d))+'٪</i>'+((x.rep||[]).some(r=>r.a==='e'&&r.j===k)?'<i class="bdm rp">بازسازی…</i>':btn('rep:'+i+':e:'+k,'بازسازی '+T(E.repCost(i,'e',k)),'xs')) : '')((x.ebd||[])[k]||0)+btn('demo:'+i+':'+b,'تخریب','xs ghost')+'</div>' : '<div class="slot e">خالی</div>'; }
@@ -546,10 +545,10 @@ E.onPeaceOffer=t=>{ const occ=S.R.filter(x=>x.o===t&&x.c===S.me).length;
   E.pendingEvent= occ? {ev:{t:E.name(t)+' پیشنهاد صلح می‌دهد', cat:'int', x:'دولت '+E.name(t)+' خسته از جنگ، حاضر است '+fa(occ)+' منطقهٔ اشغالی را به ایران واگذار کند و صلح کند.', o:[{t:'پذیرش و الحاق مناطق', e:{sat:2}, fx2:'peaceA:'+t},{t:'صلح سفید و بازگشت به مرزها', e:{sat:3}, fx2:'peace:'+t},{t:'ادامهٔ جنگ', e:{sup:1}}]}}
   : {ev:{t:E.name(t)+' پیشنهاد صلح می‌دهد', cat:'int', x:'دولت '+E.name(t)+' خواستار آتش‌بس و صلح سفید است. با پذیرش، نیروها به مرزهای پیشین برمی‌گردند.', o:[{t:'پذیرش صلح', e:{sat:3}, fx2:'peace:'+t},{t:'ادامهٔ جنگ', e:{sup:1}}]}}; };
 function showEvent(){ const P=E.pendingEvent; if(!P) return; const ev=P.ev; pause(true);
-  saveGame(true); $('#ev').classList.toggle('dg',ev.cat==='dg'); $('#ev .cat').textContent={dg:'هشدار',pol:'سیاست',eco:'اقتصاد',mil:'نظامی',int:'بین‌الملل',sci:'علم',nat:'طبیعت'}[ev.cat]||'رویداد';
+  saveGame(true); $('#ev').classList.toggle('dg',ev.cat==='dg'); $('#ev').classList.toggle('big',!!(ev.big||(E.isBig&&E.isBig(ev)))); $('#ev').classList.toggle('ec',ev.cat==='ec'); $('#ev .cat').textContent={dg:'هشدار',ec:'پژواک تصمیم تو',dm:'خواستهٔ مردم',pol:'سیاست',eco:'اقتصاد',mil:'نظامی',int:'بین‌الملل',sci:'علم',nat:'طبیعت'}[ev.cat]||'رویداد';
   $('#ev h2').textContent=ev.t; $('#ev .d').textContent=E.jstr(E.jdate())+(P.hist?' · رویداد تاریخی':P.rand?' · رویداد تصادفی':'');
   $('#ev p').textContent=ev.x;
-  $('#ev .opts').innerHTML=ev.o.map((o,k)=>'<button class="b" data-ev="'+k+'">'+o.t+'<small>'+[o.note,effText(o)].filter(Boolean).join(' · ')+'</small></button>').join('');
+  $('#ev .opts').innerHTML=ev.o.map((o,k)=>'<button class="b" data-ev="'+k+'">'+o.t+'<small>'+[o.note,effText(o)].filter(Boolean).join(' · ')+'</small>'+(E.optHint&&E.optHint(P,k)?'<em>'+E.optHint(P,k)+'</em>':'')+'</button>').join('');
   $('#ev').hidden=false; }
 function effText(o){ const e=o.e||{}, p=[]; const sg=v=>(v>0?'+':'')+fa(v);
   if(e.cash) p.push('خزانه '+sg(Math.round(E.toT(e.cash/100*D.ERAS[S.era].eco.spend*1000)))+' میلیارد تومان');

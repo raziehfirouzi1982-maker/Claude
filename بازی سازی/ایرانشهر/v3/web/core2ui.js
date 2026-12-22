@@ -2,7 +2,7 @@
 (function(){
 const E=window.ENG, D=window.GD, U=window.UI, REG=E.REG, fa=E.fa; const S=()=>U.getS();
 const $=q=>document.querySelector(q), btn=U.btn;
-const T=v=>E.fmtT(v)+' میلیارد تومان';
+const T=v=>E.money(v);
 const mk=(id,cls,html)=>{ const d=document.createElement('div'); d.id=id; d.className=cls; d.hidden=true; d.innerHTML=html||''; document.body.appendChild(d); return d; };
 const ls={get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }, del:k=>{ try{ localStorage.removeItem(k); }catch(e){} }};
 
@@ -75,13 +75,14 @@ const hideOver=()=>{ over.hidden=true; };
 function chart(H){ if(!H||H.length<3) return ''; const W=300,h=92, n=H.length, X=i=>W-(i/(n-1))*W; // راست به چپ: گذشته سمت راست
   const mx=Math.max(60,...H.map(r=>r[4])); const L=(k,m)=>H.map((r,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+(h-6-Math.min(1,r[k]/m)*(h-14)).toFixed(1)).join('');
   return '<svg class="ch" viewBox="0 0 '+W+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 '+(h-6)+'H'+W+'"/><path class="s" pathLength="1" d="'+L(1,100)+'"/><path class="f" pathLength="1" d="'+L(4,mx)+'"/></svg><div class="lg"><span><i class="s"></i>رضایت</span><span><i class="f"></i>تورم</span><small>از روز اول (راست) تا پایان (چپ)</small></div>'; }
+U.chart=chart;
 function showOver(){ const s=S(); if(!s||!s.over) return; U.pause(true); U.closeSheet(); $('#ev').hidden=true; tourEnd(); const R=E.report(), o=R.over, sc=R.score, lose=o.k==='lose';
-  const ttl=lose?'باختی: '+E.DANGER[o.why].n:o.k==='world'?'جهان زیر یک پرچم':'پایان دوره';
-  let h='<div class="c1"><span class="cat">'+E.jstr(o.j)+' · '+fa(Math.max(1,Math.round(R.days/365)))+' سال</span><h2>'+ttl+'</h2>'+(o.txt?'<p>'+o.txt+'</p>':'')+
-    '<div class="sc"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" pathLength="100"/></svg><b>۰</b><span><i>'+sc.rank+'</i>'+sc.say+'</span></div>'+chart(R.hist)+
+  const ttl=lose?'باختی: '+E.whyN(o.why):o.k==='world'?'جهان زیر یک پرچم':'پایان دوره';
+  let h='<div class="c1"><span class="cat">'+E.jstr(o.j)+' · '+fa(Math.max(1,Math.round(R.days/365)))+' سال</span><h2>'+ttl+'</h2>'+(R.end&&R.end.n?'<div class="edn"><b>'+R.end.n+'</b>'+R.end.x+'</div>':'')+(o.txt?'<p>'+o.txt+'</p>':'')+
+    '<div class="sc"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" pathLength="100"/></svg><b>۰</b><span><i>'+sc.rank+'</i>'+sc.say+'</span></div>'+chart(R.hist)+(U.overExtra?U.overExtra(R):'')+
     '<div class="bt">'+(lose?(has('cp')?btn('ov:cp','برگشت به آغاز بحران',''):'')+btn('ov:new','بازی تازه',has('cp')?'ghost':''):btn('ov:go',o.k==='world'?'ادامه بده':'ده سال دیگر ادامه بده','')+btn('ov:new','بازی تازه','ghost'))+btn('ov:map','نگاه به نقشه','ghost')+'</div></div>'+
-    '<div class="c2"><table><tr><th></th><th>دولت تو</th><th>'+(R.real?'تاریخ، '+R.real:'روز اول')+'</th></tr>'+R.rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+(R.real?r[2]:r[2].replace('روز اول ',''))+'</td></tr>').join('')+'</table>'+R.goals.map(g=>'<div class="gl3 '+g.st+(g.big?' big':'')+'"><i>'+(ICN[g.st]||'–')+'</i><span>'+g.t+(g.big?' <small>هدف بزرگ</small>':'')+'</span></div>').join('')+'</div>';
-  const b=over.querySelector('.box'); b.className='box '+(lose?'lose':sc.total>=66?'good':''); b.innerHTML=h; over.hidden=false; b.scrollTop=0;
+    '<div class="c2">'+(U.overMem?U.overMem(R):'')+'<table><tr><th></th><th>دولت تو</th><th>'+(R.real?'تاریخ، '+R.real:'روز اول')+'</th></tr>'+R.rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+(R.real?r[2]:r[2].replace('روز اول ',''))+'</td></tr>').join('')+'</table>'+R.goals.map(g=>'<div class="gl3 '+g.st+(g.big?' big':'')+'"><i>'+(ICN[g.st]||'–')+'</i><span>'+g.t+(g.big?' <small>هدف بزرگ</small>':'')+'</span></div>').join('')+'</div>';
+  const b=over.querySelector('.box'); b.className='box '+(lose?'lose':sc.total>=66?'good':''); b.innerHTML=h; over.hidden=false; b.scrollTop=0; U.onEnding&&U.onEnding(R);
   const v=b.querySelector('.sc .v'), n=b.querySelector('.sc b'), t0=performance.now(); const run=()=>{ const q=Math.min(1,(performance.now()-t0-350)/1300); if(q>0){ const e=1-Math.pow(1-q,4); n.textContent=fa(Math.round(sc.total*e)); v.style.strokeDashoffset=100-sc.total*e; } if(q<1&&!over.hidden) requestAnimationFrame(run); }; requestAnimationFrame(run); }
 E.onOver=()=>{ U.skipStop(); if(U.saveGame) U.saveGame(true); setTimeout(showOver,50); };
 U.acts.ov=p=>{ if(p[1]==='map'){ hideOver(); U.toast('برای دیدن کارنامه نشان هدف را بزن'); return true; }

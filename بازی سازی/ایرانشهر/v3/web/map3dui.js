@@ -4,6 +4,7 @@
 (function(){
 const U=window.UI, E=window.ENG, D=window.GD, M3=window.MAP3D, M=window.MAPDATA, REG=E.REG, fa=E.fa;
 if(!M3 || !window.THREE || /[?&]flat=1/.test(location.search)) return;
+try{ if(localStorage.getItem('iranshahr-flat')==='1') return; }catch(e){}
 try{ const t=document.createElement('canvas'); if(!(t.getContext('webgl2')||t.getContext('webgl'))) return; }catch(e){ return; }
 const el=document.createElement('div'); el.id='m3'; const cv=document.getElementById('map'); cv.parentNode.insertBefore(el, cv);
 document.body.classList.add('m3on');

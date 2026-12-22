@@ -25,6 +25,9 @@ E.faD = faD;
 E.toT = musd => musd * S.rate / 1000;
 E.fmtT = musd => { const t=E.toT(musd); const a=Math.abs(t);
   return E.fa(t, a<10?1:0); };
+// عدد و واحد با هم؛ مبلغ کوچک به میلیون
+E.moneyP = musd => { const t=E.toT(musd), a=Math.abs(t); return a>=0.95||a===0?[E.fmtT(musd),'میلیارد']:[E.fa(t*1000,0),'میلیون']; };
+E.money = musd => { const p=E.moneyP(musd); return p[0]+' '+p[1]+' تومان'; };
 // تبدیل میلادی به شمسی (الگوریتم استاندارد)
 function g2j(gy,gm,gd){ const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];
   let jy=(gy<=1600)?0:979; gy-=(gy<=1600)?621:1600; const gy2=(gm>2)?(gy+1):gy;

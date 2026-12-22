@@ -202,8 +202,10 @@ E.report=function(){ st(); const R=S.decY?null:REAL[S.era], o=ownN(); const rows
    ['سال‌های جنگ زمینی', (S.gs.warD||0)>36?fa(S.gs.warD/365,1)+' سال':'بدون جنگ', R&&R.war?R.war:'—'],
    ['تحریم', 'سطح '+fa(S.sanc)+' از ۳', R?R.sanc:'روز اول سطح '+fa(S.gs.sanc)]];
   return {over:S.over, score:E.score(), rows, real:R?R.y:null, goals:E.goalList(), hist:S.hist, days:S.day}; };
-function finish(k,why){ if(S.over&&!S.over.cont) return; S.over={k, why:why||null, d:S.day, j:E.jdate(), txt:k==='lose'?DG[why].lose:k==='world'?'همهٔ کشورهای جهان زیر پرچم ایران درآمدند.':null}; S.evq=[]; E.pendingEvent=null;
-  log(k==='lose'?'پایان بازی: '+DG[why].n:'پایان دوره','pol'); E.onOver&&E.onOver(S.over); }
+const LOSE2={vote:'مردم در رأی سرنوشت، جریان رقیب را انتخاب کردند. کلید دفتر را تحویل دادی.'};
+E.lose=w=>finish('lose',w); E.whyN=w=>(DG[w]||{n:'شکست در رأی مردم'}).n;
+function finish(k,why){ if(S.over&&!S.over.cont) return; S.over={k, why:why||null, d:S.day, j:E.jdate(), txt:k==='lose'?(DG[why]||{lose:LOSE2[why]}).lose:k==='world'?'همهٔ کشورهای جهان زیر پرچم ایران درآمدند.':null}; S.evq=[]; E.pendingEvent=null;
+  log(k==='lose'?'پایان بازی: '+E.whyN(why):'پایان دوره','pol'); E.onOver&&E.onOver(S.over); }
 E.cont=function(){ st(); if(!S.over||S.over.k==='lose') return 'این بازی تمام شده است'; const wasWorld=S.over.k==='world'; S.ends=(S.ends||[]).concat([{k:S.over.k,d:S.over.d,s:E.score().total}]); S.over=null; if(wasWorld) return null;
   S.decY=E.jdate()[0]+10; S.gs.civN=cnt('civ'); S.goals={}; return null; };
 const tick0=E.tick;

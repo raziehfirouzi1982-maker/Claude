@@ -110,7 +110,7 @@ function edevMonth(){ const inc=S.stat.inc||0, n=E.edevIncome(); if(n){ S.cash+=
   if(E.pendingEvent || rnd()>0.3) return;
   const cand=Object.keys(S.C).filter(t=>t!==S.me&&!S.C[t].dead&&S.C[t].st!=='war'&&S.C[t].rel>=40&&(S.C[t].edev||0)<5&&S.R.some(x=>x.c===t));
   if(!cand.length) return; const t=cand[Math.floor(rnd()*cand.length)], c=S.C[t], lv=(c.edev||0)+1;
-  E.pendingEvent={ev:{t:E.name(t)+' درخواست توسعهٔ اقتصادی داد', cat:'eco', x:E.name(t)+' پیشنهاد می‌دهد همکاری اقتصادی به سطح '+fa(lv)+' («'+EDN[lv]+'») برسد. هزینه حدود '+E.fmtT(E.edevCost(t)*0.8)+' میلیارد تومان است و بعد هر ماه درآمد تجاری و نفوذ ایران در آنجا بیشتر می‌شود.',
+  E.pendingEvent={ev:{t:E.name(t)+' درخواست توسعهٔ اقتصادی داد', cat:'eco', x:E.name(t)+' پیشنهاد می‌دهد همکاری اقتصادی به سطح '+fa(lv)+' («'+EDN[lv]+'») برسد. هزینه حدود '+E.money(E.edevCost(t)*0.8)+' است و بعد هر ماه درآمد تجاری و نفوذ ایران در آنجا بیشتر می‌شود.',
     o:[{t:'قبول همکاری', e:{}, fx2:'edev:'+t+':yes'},{t:'فعلاً نه', e:{}, fx2:'edev:'+t+':no'}]}, hist:0}; }
 
 /* ───── ۸. گروه‌های همسو ───── */
@@ -185,7 +185,7 @@ const om=U.sheets.mil; if(om) U.sheets.mil=function(){ const r=om(); const s=S()
   const my=s.U.filter(u=>u.o===s.me&&u.k==='div'); const cnt=[0,0,0,0,0]; my.forEach(u=>cnt[E.rankOf(u)]++);
   const names=['تازه‌کار','آموزش‌دیده','کارآزموده','زبده','نخبه'];
   const card='<div class="card"><div class="row"><b>درجهٔ لشکرها</b><span>'+names.map((n,k)=>cnt[k]?n+' '+fa(cnt[k]):'').filter(Boolean).join(' · ')+'</span></div>'+
-    '<div class="actc">'+U.btn('manv','مانور بزرگ نظامی (۲۰ قدرت)','',(s.manT||0)>s.day)+'<div class="ad">همهٔ یگان‌ها تجربه می‌گیرند و درجه‌شان بالا می‌رود. هزینه حدود '+E.fmtT(E.maneuverCost())+' میلیارد تومان؛ هر ۶۰ روز یک بار.'+((s.manT||0)>s.day?' <b>مانور بعدی: '+fa(s.manT-s.day)+' روز دیگر</b>':'')+'</div></div>'+
+    '<div class="actc">'+U.btn('manv','مانور بزرگ نظامی (۲۰ قدرت)','',(s.manT||0)>s.day)+'<div class="ad">همهٔ یگان‌ها تجربه می‌گیرند و درجه‌شان بالا می‌رود. هزینه حدود '+E.money(E.maneuverCost())+'؛ هر ۶۰ روز یک بار.'+((s.manT||0)>s.day?' <b>مانور بعدی: '+fa(s.manT-s.day)+' روز دیگر</b>':'')+'</div></div>'+
     '<div class="mut">یگان‌ها در زمان صلح آرام‌آرام و در نبرد سریع‌تر تجربه می‌گیرند. هر درجه حدود ۷٪ به قدرتشان اضافه می‌کند.</div></div>';
   const h=r[1], i=h.indexOf('<div class="seg'); if(i>=0){ const j=h.indexOf('</div>',i)+6; return [r[0], h.slice(0,j)+card+h.slice(j)]; }
   return [r[0], h+card]; };
