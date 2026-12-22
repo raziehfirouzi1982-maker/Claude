@@ -227,12 +227,12 @@ def pose(t):
     if A and pv:
         a=seg(t,16.7,18.5,'out'); fold=1-seg(t,23.85,24.70,'back')*(1-2*TH/math.pi); bob=.10*math.sin(t*1.7)
         cx=lerp(9,1.45,a); y=lerp(7,3.,a); z=lerp(12,4.35,a)+bob; rz=lerp(3.6,.30,a)
-        z+=9*(seg(t,19.3,20.5)-seg(t,22.7,23.9)); b=seg(t,22.0,22.6); cx=lerp(cx,0,b); z=lerp(z,5.6,b) if t<23 else 5.6+bob*.6+9*(1-seg(t,22.7,23.9)); rz=lerp(rz,0,b); tilt=-.12*b
+        z+=9*(seg(t,19.3,20.5)-seg(t,23.0,23.95)); b=seg(t,22.0,22.6); cx=lerp(cx,0,b); z=z if t<21.5 else 5.6+bob*.6+9*(1-seg(t,23.0,23.95)); rz=lerp(rz,0,b); tilt=-.12*b
         op=seg(t,23.85,24.70); yaw=rz+TH*op
         c=seg(t,26.9,27.9); fold=lerp(fold,1,c); yaw=lerp(yaw,0,c); cx=lerp(cx,BX,c); z=lerp(z,6.55,c); y=lerp(y,.05,c); tilt=lerp(tilt,0,c)
         dn=seg(t,29.2,29.9,'in'); z=lerp(z,2.16,dn); fc=cl((fold-2*TH/math.pi)/(1-2*TH/math.pi))
         PN.fold(max(0,fold)); PN.set((cx+2.5*fc*math.cos(yaw),y+2.5*fc*math.sin(yaw),z),(tilt,0,yaw))
-    if F: PN.fold(2*.10/math.pi); PN.set((0,1.6,6.5+.07*math.sin(t*1.5)),(-.16,0,.10+.03*math.sin(t*.9)),.97)
+    if F: PN.fold(2*.10/math.pi); PN.set((0,1.6,6.18+.07*math.sin(t*1.5)),(-.16,0,.10+.03*math.sin(t*.9)),.97)
     # نخ نور
     for i,(o,k) in enumerate(SUNT):
         g=seg(t,24.45+.03*k,25.05+.03*k); o.hide_render=not(A and 24.4<t<26.5); o.data.bevel_factor_end=g; o.data.bevel_factor_start=seg(t,25.45+.03*k,25.95+.03*k,'in')

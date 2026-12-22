@@ -95,7 +95,7 @@ def captions(cv,t):
         if t<first-.4 or t>t1+.4: continue
         y=238
         for li,(sz,wt,rb,ws) in enumerate(lines):
-            lh=sz*1.42 if not rb else sz*1.62; base=y+lh*.70; items=[]
+            lh=sz*1.42 if not rb else sz*1.72; base=y+lh*(.70 if not rb else .69); items=[]
             for w,tw in ws:
                 txt=w
                 if w[0]=='#': txt=fa(int(round(40*seg(t,tw+N0-.05,tw+N0+.6,'out'))))
@@ -103,7 +103,7 @@ def captions(cv,t):
                 if w[0]=='#': wd=max(wd,shape(w[1:],sz,wt)[1])
                 items.append((P,wd,tw+N0))
             gap=sz*.27; tot=sum(i[1] for i in items)+gap*(len(items)-1); x=W/2+tot/2; te=t1+.03*li
-            if rb: ribbon(cv,W/2,base-sz*.30,tot+sz*.95,sz*1.42,t,items[0][2],te)
+            if rb: ribbon(cv,W/2,base-sz*.30,tot+sz*.95,sz*1.54,t,items[0][2],te)
             for P,wd,tw in items: draw_word(cv,P,x,base,wd,sz,t,tw,te-(.05 if rb else 0),shadow=.0 if rb else .62); x-=wd+gap
             y+=lh+6
 # ---------- کاور ----------
@@ -161,16 +161,16 @@ def ending(cv,t):
     te=49.62; items=[('#۳۰',T(14,1)),('ماه',T(14,2))]; sz=88; ps=[]
     if 45<t<te+.4:
         n=fa(int(round(30*seg(t,45.35,46.0,'out')))); A=shape(n,sz,'Black'); B=shape('ماه',sz,'Black'); wa=shape('۳۰',sz,'Black')[1]; Z=[shape(x,58,'ExtraBold') for x in ('ضمانتِ','معتبر')]
-        rw=wa+B[1]+22; zw=Z[0][1]+Z[1][1]+15; tot=rw+70+26+zw; x=W/2+tot/2; cy=y0+88
+        rw=wa+B[1]+22; zw=Z[0][1]+Z[1][1]+15; tot=rw+70+26+zw; x=W/2+tot/2; cy=y0+84
         ribbon(cv,x-(rw+70)/2,cy,rw+70,sz*1.28,t,45.44,te); draw_word(cv,A[0],x-35,cy+sz*.30,wa,sz,t,45.44,te-.05,shadow=0); draw_word(cv,B[0],x-35-wa-22,cy+sz*.30,B[1],sz,t,T(14,2)+N0,te-.05,shadow=0)
         x-=rw+70+26
         for z,tw in zip(Z,(T(14,3),T(14,4))): draw_word(cv,z[0],x,cy+20,z[1],58,t,tw+N0,te,col=NV,shadow=0); x-=z[1]+15
     if t>49.7:
-        sz=92; Q=[(shape(x,sz,'Black'),tw+N0) for x,tw in (('برق،',T(16,0)),('همیشه',T(16,1)),('همراه',T(16,2)))]; tot=sum(q[0][1] for q in Q)+24*2; x=W/2+tot/2; cy=y0+92
+        sz=92; Q=[(shape(x,sz,'Black'),tw+N0) for x,tw in (('برق،',T(16,0)),('همیشه',T(16,1)),('همراه',T(16,2)))]; tot=sum(q[0][1] for q in Q)+24+66; x=W/2+tot/2; cy=y0+86
         for i,((P,w),tw) in enumerate(Q):
             if i==2: ribbon(cv,x-w/2,cy,w+64,sz*1.40,t,tw,99); draw_word(cv,P,x,cy+sz*.30,w,sz,t,tw,99,shadow=0)
             else: draw_word(cv,P,x,cy+sz*.30,w,sz,t,tw,99,col=NV,shadow=0)
-            x-=w+(24 if i==0 else 52)
+            x-=w+(24 if i==0 else 66)
 def title(cv,t):
     """تایتل کاور در آسمان"""
     te=1.74
