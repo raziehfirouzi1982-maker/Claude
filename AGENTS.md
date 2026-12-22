@@ -22,6 +22,7 @@
   elements/          المان‌ها و پک‌های گرافیکی
   projects/<slug>/   هر پروژه یا قسمت موشن (نام انگلیسی کوتاه با خط تیره، مثل part-03)
 _backup/             بکاپ اسکیل‌ها، حافظه و وضعیت پروژه‌ها
+sounds/              کتابخانهٔ صدا برای همهٔ پروژه‌ها؛ اول sounds/README.md را ببین
 _unsorted/           فایل‌هایی که جایشان روشن نیست
 ```
 شرکت‌ها: aktischicht، janfada، maha، nareen-tib، nosakhe-mehr، ojan، rasama، revayat-ensan، sepina، shahrdari-mantaghe5، ai-course.
