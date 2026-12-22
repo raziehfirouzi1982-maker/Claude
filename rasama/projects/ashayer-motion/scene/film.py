@@ -261,7 +261,7 @@ def pose(t):
     if A and bv:
         for P,x,t0,dv,setp in ((BB,BX,28.45,29.93,'flap'),(SB,SX,28.75,30.05,'lid')):
             g=seg(t,t0,t0+.7,'elastic'); s=t-dv; sq=1+(-.09*math.exp(-8*s)*math.cos(s*24) if s>0 else 0); g=max(g,.001); P.set((x,0,0),(0,0,(-.10 if P is SB else .10)*0),(lerp(.6,1,g)/math.sqrt(sq),lerp(.6,1,g)/math.sqrt(sq),g*sq))
-            o_=seg(t,t0+.25,t0+.75,'back')*(1-seg(t,dv+.12,dv+.62,'back')); getattr(P,setp)(o_)
+            o_=seg(t,t0+.25,t0+.75,'back')*(1-seg(t,dv+.12,dv+.62,'back')); o_=o_ if o_>=0 else -.6*o_; getattr(P,setp)(o_)   # در به تن کیف می‌خورد و کمی برمی‌گردد، داخلش نمی‌رود
     if F:
         BB.set((2.02,.55,.04),(0,0,-.10),.95); BB.flap(0); SB.set((-3.05,.3,0),(0,0,.20),.95); SB.lid(0)
     for a,(dx,dy,sc) in zip(HC,HD):
@@ -279,7 +279,8 @@ def pose(t):
             q=1-seg(t,b,b+.22,'in')
             if i==0: g=seg(t,a,a+.55,'back'); r.location=(0,1.7,5.95+.10*math.sin(t*3)-(1-g)*1.2); r.scale=(max(.001,g*q),)*3; r.rotation_euler=(0,.05*math.sin(t*2.6),0)
             if i==1: g=seg(t,a-.05,a+.10,'in'); s=t-a-.10; r.location=(0,1.7,5.7+(1-g)*5); k=1-.16*math.exp(-9*max(s,0))*math.cos(max(s,0)*28) if s>0 else 1; r.scale=(max(.001,q/k**.5),q or .001,max(.001,k*q)); r.rotation_euler=(0,0,0)
-            if i==2: g=seg(t,a,a+.6,'back'); r.location=((1-g)*3.2,1.7,5.85); r.scale=(max(.001,g*q),)*3; r.rotation_euler=(0,0,(1-g)*-.9)
+            if i==2:   # جهش کم، تا «حمل» از لبهٔ چپ بیرون نزند؛ دنباله‌روی فقط در چرخش
+                g=seg(t,a,a+.6,'back'); e=seg(t,a,a+.6,'out'); g2=e+(g-e)*.22; r.location=((1-g2)*3.2,1.7,5.85); r.scale=(max(.001,g2*q),)*3; r.rotation_euler=(0,0,(1-g)*-.9)
     # شب
     show(tree(TT),N); 
     for i,(a,p,yw) in enumerate(zip(SIT,((-1.80,1.15,.03),(1.62,1.75,.03),(-.88,2.75,.03)),(-.75,math.pi+.95,-1.2))):

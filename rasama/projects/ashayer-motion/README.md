@@ -17,9 +17,12 @@
 | `overlay/cover_fix.py` | عوض کردن کیف‌های کاور با رندر کیف واقعی |
 | `overlay/comp.py` | کاور زنده، اصلاح رنگ، متن کلمه‌به‌کلمه، لوگو |
 | `overlay/seq.py` | نشاندن کاور، رنگ، متن و لوگو روی دنبالهٔ رندر: `seq.py <رندر> <خروجی> <از> <تا> <گام> <عرض>` |
+| `overlay/encode.sh` | ساخت MP4 نهایی (دو مرحله‌ای، حدود ۵ مگابیت): `encode.sh <پوشهٔ کار>` |
 | `audio/narration-words.json` | زمان هر کلمهٔ نریشن |
 | `audio/build.py` | موسیقی، افکت و میکس (همه ساختهٔ کد) |
 
 زمان ویدیو = زمان نریشن + ۱.۴ ثانیه. نیازها: `pip install bpy opencv-python-headless skia-python uharfbuzz fonttools scikit-image shapely scipy librosa` و فونت آزاد Vazirmatn (npm `vazirmatn`).
 
 صداهای جداگانه با مشخصات در `sounds/sfx/INDEX.md` (بخش «عشایر») و موسیقی در `sounds/music/INDEX.md` است. نکتهٔ سرعت: خاموش بودن نمونه‌گیری نور از متریال‌های نورانی (`emission_sampling='NONE'`) رندر را حدود ۶ برابر تندتر کرد.
+
+وضعیت: فریم‌ها، عنوان و رندر نهایی ۲۲ دسامبر ۲۰۲۶ تأیید شد؛ ویدیوی نهایی ساخته شد (۵۳.۶ ثانیه، ۳۶ مگابایت). ویدیو در این ریپو نیست.
