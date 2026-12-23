@@ -31,7 +31,7 @@ U.drawIcon = function(c,k,x,y,col){ c.save(); c.translate(x,y);
 const FX=[]; const now=()=>performance.now();
 function nearestOf(tag, to, pred){ const s=S(); let best=-1, bd=1e18; const t=REG[to];
   s.R.forEach((x,i)=>{ if(x.c!==tag) return; if(pred && !pred(x,i)) return; const d=(REG[i].lx-t.lx)**2+(REG[i].ly-t.ly)**2; if(d<bd){bd=d;best=i;} }); return best; }
-E.onFx = function(kind,o){ const s=S(); if(!s) return; if(o.to==null||!REG[o.to]) return;
+E.onFx = function(kind,o){ const s=S(); if(!s) return; if(o.to==null||!REG[o.to]) return; if(U.m3&&U.m3.took) return;
   let from=o.from;
   if(from==null){ const side=o.side||'IRN'; from = kind==='msl'? nearestOf(side,o.to,(x)=>x.mb.includes('msl')) : nearestOf(side,o.to,(x)=>x.mb.includes('air')); if(from<0) from=nearestOf(side,o.to); }
   if(from==null||from<0) from=o.to;

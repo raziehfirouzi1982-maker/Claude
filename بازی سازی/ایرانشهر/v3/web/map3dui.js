@@ -1,6 +1,6 @@
-/* ایرانشهر — نقشهٔ سه‌بعدی جهان در بازی (۱.۳)
+/* ایرانشهر — نقشهٔ سه‌بعدی جهان در بازی (۱.۶، نقشهٔ نسخهٔ ۲)
    زمین WebGL با پستی‌وبلندی زیر بوم دوبعدی؛ رنگ مناطق، مرزها و راه‌ها روی زمین کشیده می‌شوند،
-   برچسب‌ها و یگان‌ها با دوربین کج جابه‌جا می‌شوند و ساختمان‌های هر منطقه مدل سه‌بعدی دارند. */
+   برچسب‌ها و یگان‌ها با دوربین کج جابه‌جا می‌شوند و ساختمان‌ها، شهرها، راه‌ها، نیروها و جنگ مدل سه‌بعدی دارند. */
 (function(){
 const U=window.UI, E=window.ENG, D=window.GD, M3=window.MAP3D, M=window.MAPDATA, REG=E.REG, fa=E.fa;
 if(!M3 || !window.THREE || /[?&]flat=1/.test(location.search)) return;
@@ -13,29 +13,25 @@ const ARC=M.arcs.map(a=>{ const o=new Float32Array(a.length); let x=0,y=0; for(l
 const rings=i=>{ const r=REG[i]; if(r._rings) return r._rings; return r._rings=M.r[i][3].map(ring=>{ const pts=[]; for(const ai of ring){ const a=ARC[ai<0?~ai:ai], n=a.length/2; for(let k=0;k<n;k++){ const id=ai<0?n-1-k:k; pts.push(a[id*2],a[id*2+1]); } } return pts; }); };
 function inPoly(i,x,y){ const b=REG[i].bb; if(x<b[0]||x>b[2]||y<b[1]||y>b[3]) return false; let ins=false;
   for(const p of rings(i)){ for(let a=0,c=p.length-2;a<p.length;c=a,a+=2){ const xi=p[a],yi=p[a+1],xj=p[c],yj=p[c+1]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) ins=!ins; } } return ins; }
-const SL={};
-function slots(i){ if(SL[i]) return SL[i]; const r=REG[i], out=[], coast=[]; const step=Math.max(0.35, Math.sqrt(r.km||1000)/180);
-  for(let k=0;k<700 && out.length<12;k++){ const a=k*2.39996, rr=step*Math.sqrt(k)*0.9; const x=r.lx+Math.cos(a)*rr, y=r.ly+Math.sin(a)*rr;
-    if(!inPoly(i,x,y)||!M3.isLand(x,y)) continue; if(M3.slopeAt(x,y)>0.09) continue; if(out.some(p=>Math.hypot(p[0]-x,p[1]-y)<0.62)) continue; out.push([x,y]); }
+/* جای ساختمان‌ها: بیرون شهر، با فاصلهٔ کافی؛ در منطقه‌های کوچک فشرده‌تر */
+const SL={}, US={};
+const okPt=(i,x,y,sl)=>inPoly(i,x,y)&&M3.isLand(x,y)&&M3.slopeAt(x,y)<=sl;
+function slots(i){ if(SL[i]) return SL[i]; const r=REG[i], out=[], coast=[]; const big=Math.max(1.25,Math.min(2.2,Math.sqrt(r.km||1000)/170));
+  for(const [r0,sp,sl] of [[2.0,big,.09],[1.5,1.2,.12],[.9,.9,.2],[0,.6,.4]]){ if(out.length>=12) break;
+    for(let k=0;k<1500 && out.length<12;k++){ const a=k*2.39996, rr=r0+sp*.42*Math.sqrt(k); if(rr>r0+14*sp) break; const x=r.lx+Math.cos(a)*rr, y=r.ly+Math.sin(a)*rr;
+      if(out.some(p=>Math.hypot(p[0]-x,p[1]-y)<sp)||!okPt(i,x,y,sl)) continue; out.push([x,y]); } if(out.length>=8) break; }
   if(r.coast) for(let k=0;k<1600 && coast.length<3;k++){ const a=k*2.39996, rr=0.3*Math.sqrt(k); const x=r.lx+Math.cos(a)*rr, y=r.ly+Math.sin(a)*rr;
     if(!inPoly(i,x,y)||!M3.isLand(x,y)) continue; let w=0; for(let t=0;t<8;t++){ if(!M3.isLand(x+Math.cos(t*0.785)*0.45,y+Math.sin(t*0.785)*0.45)) w++; }
-    if(w>=2 && w<=5 && !coast.some(p=>Math.hypot(p[0]-x,p[1]-y)<0.7)) coast.push([x,y]); }
+    if(w>=2 && w<=5 && !coast.some(p=>Math.hypot(p[0]-x,p[1]-y)<1.1)) coast.push([x,y]); }
   if(!out.length) out.push([r.lx,r.ly]); return SL[i]={s:out, c:coast}; }
-/* راه‌ها با سطح x.inf هر منطقه */
-let RD=null; (window.M3J&&window.M3J['roads.json']? Promise.resolve(window.M3J['roads.json']) : fetch('map3d/data/roads.json').then(r=>r.json())).then(j=>{ j=JSON.parse(JSON.stringify(j)); RD=j; RD.E.forEach(e=>{ let L=0; const p=e.p, cum=[0]; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  for(let i=0;i<p.length;i+=2){ x0=Math.min(x0,p[i]); x1=Math.max(x1,p[i]); y0=Math.min(y0,p[i+1]); y1=Math.max(y1,p[i+1]); if(i){ L+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]); cum.push(L); } }
-  e.L=L; e.cum=cum; e.bb=[x0-0.2,y0-0.2,x1+0.2,y1+0.2]; }); if(M3.invalidateOverlay) M3.invalidateOverlay(); }).catch(()=>{});
-function pathPart(g,p,cum,s0,s1){ g.beginPath(); let st=false; for(let k=1;k<cum.length;k++){ const a=cum[k-1], b=cum[k]; if(b<s0) continue; if(a>s1) break;
-  const t0=Math.max(0,(s0-a)/(b-a||1)), t1=Math.min(1,(s1-a)/(b-a||1)); const x0=p[k*2-2]+(p[k*2]-p[k*2-2])*t0, y0=p[k*2-1]+(p[k*2+1]-p[k*2-1])*t0, x1=p[k*2-2]+(p[k*2]-p[k*2-2])*t1, y1=p[k*2-1]+(p[k*2+1]-p[k*2-1])*t1;
-  if(!st){ g.moveTo(x0,y0); st=true; } g.lineTo(x1,y1); } }
-function road(g,e,s0,s1,lv,ppu){ if(lv<=0.01||s1<=s0) return; const px=1/ppu, W=(a,m)=>Math.max(a,m*px); g.lineCap='round'; g.lineJoin='round';
-  if(lv<1.5){ pathPart(g,e.p,e.cum,s0,s1); g.strokeStyle='rgba(120,84,48,.5)'; g.lineWidth=W(0.03,1.1); g.setLineDash([W(0.06,3),W(0.04,2)]); g.stroke(); g.setLineDash([]); return; }
-  const w= lv<2.5? 0.045 : lv<3.5? 0.07 : 0.11; pathPart(g,e.p,e.cum,s0,s1); g.strokeStyle='rgba(30,28,26,0.35)'; g.lineWidth=W(w*1.45,2.2); g.stroke();
-  g.strokeStyle= ppu<40?'rgba(70,70,72,.8)':'#55575a'; g.lineWidth=W(w,1.3); g.stroke();
-  if(lv>=4.5){ g.strokeStyle='#6f8a4a'; g.lineWidth=W(0.012,0.5); g.stroke(); } }
+/* جای ایستادن نیروها: پایین شهر، تا نشان دوبعدی زیرشان بنشیند */
+function uslots(i){ if(US[i]) return US[i]; const r=REG[i], out=[];
+  for(const R of [1.7,1.2,2.6,.8]) for(const a of [1.57,.75,2.4,-.1,3.24,4.71]){ if(out.length>=6) break; const x=r.lx+Math.cos(a)*R, y=r.ly+Math.sin(a)*R; if(out.some(p=>Math.hypot(p[0]-x,p[1]-y)<.9)||!okPt(i,x,y,.2)) continue; out.push([x,y]); }
+  if(!out.length) out.push([r.lx,r.ly]); return US[i]=out; }
+let RD=null; const J0=window.M3J&&window.M3J['roads.json'];
+/* راه‌ها نوار سه‌بعدی‌اند؛ سطح و آسیب هر منطقه را خود نقشه از موتور می‌خواند */
+function bindRoads(j){ RD=j; const R=i=>{ const S=U.getS(); return S&&S.R[i]; }; M3.roads(RD.E,{level:i=>{ const x=R(i); return x?x.inf||0:0; }, dmg:i=>{ const x=R(i), v=x?(x.dmg||0)*100:0; return v>12?Math.min(100,v):0; }}); }
 function overlay(g,rect,ppu,view){ const S=U.getS(); if(!S) return; U.drawLand(g,rect,1/ppu,true);
-  if(RD && view.z>2.2){ for(const e of RD.E){ const b=e.bb; if(b[2]<rect[0]||b[0]>rect[2]||b[3]<rect[1]||b[1]>rect[3]) continue; const xa=S.R[e.a], xb=S.R[e.b]; if(!xa||!xb) continue; const h=e.L/2;
-      road(g,e,0,h,xa.inf||0,ppu); road(g,e,e.L-h,e.L,xb.inf||0,ppu); } }
   // نشانهٔ ساختمان‌ها در زوم کم
   if(view.z<9 && view.z>3.4){ const px=1/ppu; S.R.forEach((x,i)=>{ const r=REG[i]; if(r.lx<rect[0]||r.lx>rect[2]||r.ly<rect[1]||r.ly>rect[3]) return; let n=0; const s=4.2*px;
       const put=(b,d,mil)=>{ g.fillStyle=d>=60?'#d0402c':d>12?'#e07a2c':(mil?'#4b6a2e':'#3d6f9a'); g.fillRect(r.lx+(n%4-1.5)*s*1.5-s/2, r.ly+(Math.floor(n/4)+1.4)*s*1.5-s/2, s, s); n++; };
@@ -43,32 +39,110 @@ function overlay(g,rect,ppu,view){ const S=U.getS(); if(!S) return; U.drawLand(g
 }
 /* همگام‌سازی مدل ساختمان‌ها با موتور، فقط برای مناطق دیده‌شده */
 const LIVE=new Map(); let lastSync=0;
-function syncSites(){ const S=U.getS(); if(!S) return; const now=performance.now(); if(now-lastSync<400) return; lastSync=now;
-  const c=U.cam; const want=new Set();
-  if(c.z>=8){ const [vw,vh]=U.vw(); const hw=vw/c.z*1.2, hh=vh/c.z*1.6;
-    for(let i=0;i<REG.length;i++){ const r=REG[i]; if(Math.abs(r.lx-c.x)>hw+3||Math.abs(r.ly-c.y)>hh+3) continue; const x=S.R[i]; const sl=slots(i); let si=0, ci=0;
-      const add=(id,k,st,prog,dmg,rep)=>{ let pos; if(k==='nav'){ pos=sl.c[ci++]||sl.s[si++%sl.s.length]; } else pos=sl.s[si++%sl.s.length]; if(!pos) return;
-        const key=[k,st,Math.round(prog*20),Math.round(dmg/5),rep?1:0].join(':'); want.add(id);
-        if(LIVE.get(id)!==key){ LIVE.set(id,key); M3.site(id,{k,x:pos[0],y:pos[1],st,prog,dmg,rep}); } };
+const near=(x,y,p)=>{ const c=U.cam,[vw,vh]=U.vw(); return Math.abs(x-c.x)<vw/c.z*.62+p && Math.abs(y-c.y)<vh/c.z*.95+p; };
+function syncSites(S){ const now=performance.now(); if(now-lastSync<400) return; lastSync=now; const want=new Set(); let bud=8;
+  if(U.cam.z>=8) for(let i=0;i<REG.length;i++){ const r=REG[i]; if(!near(r.lx,r.ly,4)) continue; const x=S.R[i]; if(!x.eb.length&&!x.mb.length&&!(x.q&&x.q.length)) continue;
+      if(!SL[i]&&bud--<=0){ lastSync=0; continue; } const sl=slots(i), lv=1+Math.min(2,Math.floor((x.inf||0)/2)); let si=0, ci=0;
+      const add=(id,k,st,prog,dmg,rep)=>{ let pos; if(k==='nav') pos=sl.c[ci++]; if(!pos) pos=sl.s[si++%sl.s.length];
+        const key=[k,st,Math.round(prog*20),Math.round(dmg/5),rep?1:0,lv].join(':'); want.add(id);
+        if(LIVE.get(id)!==key){ LIVE.set(id,key); M3.site(id,{k,x:pos[0],y:pos[1],st,prog,dmg,rep,lv,side:colOf(x.c)}); } };
       x.eb.forEach((b,j)=>{ const d=(x.ebd||[])[j]||0; add('e'+i+'_'+j,b,d>=60?'ruin':'ok',1,d,(x.rep||[]).some(r=>r.a==='e'&&r.j===j)); });
       x.mb.forEach((b,j)=>{ const d=(x.mbd||[])[j]||0; add('m'+i+'_'+j,b,d>=60?'ruin':'ok',1,d,(x.rep||[]).some(r=>r.a==='m'&&r.j===j)); });
-      (x.q||[]).forEach((q,j)=>{ if(q.k==='inf'||!D.B[q.k]) return; add('q'+i+'_'+j,q.k,'build',j===0? 1-q.t/(q.t0||q.t||1) : 0,0,false); }); } }
+      (x.q||[]).forEach((q,j)=>{ if(q.k==='inf'||!D.B[q.k]) return; add('q'+i+'_'+j,q.k,'build',j===0? 1-q.t/(q.t0||q.t||1) : 0,0,false); }); }
   for(const id of [...LIVE.keys()]) if(!want.has(id)){ M3.removeSite(id); LIVE.delete(id); } }
+/* شهرها: یک بار برای هر بازی */
+let gameRef=null;
+function newGame(S){ gameRef=S; for(const id of UL.keys()) M3.removeUnit(id); UL.clear(); PREV=null; PL.clear(); own='';
+  REG.forEach((r,i)=>M3.city('c'+i,{x:r.lx,y:r.ly,pop:Math.min(1,Math.max(.1,(Math.log10(r.w||1e5)-4.6)/2.6)),inf:0,iran:S.R[i].o==='IRN'})); }
+/* ───── نیروها ───── */
+const MINE='#e0ad2e', FOE='#c8432f';
+const foe=t=>E.enemy(t)||t==='REB'||t==='ISIS';
+const colOf=t=>t==='IRN'?MINE:foe(t)?FOE:E.status(t)==='ally'?'#2f7fe0':'#8a8f98';
+const ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const UL=new Map(), PL=new Map(); let PREV=null, MV=[], lastU=0, plSig='';
+const visOf=(r,o)=>o==='IRN'||E.status(o)==='ally'||((foe(o)||o==='USA'||U.cam.z>2.5)&&(!E.seeAt||E.seeAt(r,o)));
+function mvPos(u){ const a=REG[u.r], b=REG[u.path[0]], e=ez(Math.min(1,(u.pg||0)+U.dayFrac()/Math.max(1,u.leg||1))); return [a.lx+(b.lx-a.lx)*e, a.ly+(b.ly-a.ly)*e]; }
+/* خط جبهه: آخرین نقطهٔ خاک خودی در راه منطقهٔ هدف */
+const FR={}; function front(a,b){ const k=a+'>'+b; if(FR[k]) return FR[k]; const A=REG[a], B=REG[b]; let p=uslots(a)[0], q=[B.lx,B.ly]; for(let t=.06;t<.98;t+=.03){ const x=A.lx+(B.lx-A.lx)*t, y=A.ly+(B.ly-A.ly)*t; if(inPoly(b,x,y)){ q=[x,y]; break; } if(inPoly(a,x,y)&&M3.isLand(x,y)) p=[x,y]; } return FR[k]={p,q}; }
+const lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+/* نقطهٔ آب نزدیک بندر یا مرکز پهنهٔ دریا */
+const WP={}; function water(key,x,y,max){ if(key in WP) return WP[key]; for(let k=0;k<1400;k++){ const a=k*2.39996, rr=.35*Math.sqrt(k); if(rr>max) break; const X=x+Math.cos(a)*rr, Y=y+Math.sin(a)*rr; if(M3.isLand(X,Y)) continue; let ok=1; for(let t=0;t<8&&ok;t++) if(M3.isLand(X+Math.cos(t*.785)*.7,Y+Math.sin(t*.785)*.7)) ok=0; if(ok) return WP[key]=[X,Y]; } return WP[key]=null; }
+function legPos(a,to,left,len){ if(to==null) return [a[0],a[1]]; const b=D.SEA.lab[to]; let bx=b[0]; if(Math.abs(bx-a[0])>2000) bx+=bx<a[0]?4000:-4000; const e=ez(Math.max(0,Math.min(1,1-Math.max(0,left)/Math.max(1,len)))); return [a[0]+(bx-a[0])*e,a[1]+(b[1]-a[1])*e]; }
+function groups(S){ const G=new Map(), nst={}; const put=(id,o)=>{ let g=G.get(id); if(!g){ g=o(); g.id=id; g.c=0; G.set(id,g); } g.c++; return g; };
+  S.U.forEach((u,ix)=>{ if(u.k==='nv'&&u.sz!=null){ if(u.o!=='IRN'||!D.SEA) return; const mv=u.sp&&u.sp.length, pk=mv?'mv|'+ix:'sea|'+u.sz; const p=legPos(D.SEA.lab[u.sz],mv?u.sp[0]:null,(u.sleg||0)-U.dayFrac(),u.slegT); put('n|'+pk,()=>({k:'nv',o:u.o,x:p[0],y:p[1],w:1,pk,mv:0})); return; }
+    if(u.r==null||!REG[u.r]) return; const r=REG[u.r];
+    if(U.isMoving(u)){ const j=u.path[0]; const p=mvPos(u); put('v|'+u.r+'>'+j+'|'+(u.tpl||'inf'),()=>({k:u.tpl||'inf',o:u.o,x:p[0],y:p[1],mv:1,u,r:u.r,to:j})); return; }
+    const at=u.k==='div'&&u.atk>=0&&REG[u.atk]?u.atk:-1;
+    put([u.r,u.o,u.k,u.k==='div'?(u.tpl||'inf'):'',at].join('|'),()=>({k:u.k==='div'?(u.tpl||'inf'):u.k,d:u.k,o:u.o,r:u.r,at,mv:0})); });
+  /* در هر منطقه برای هر طرف دو نوع پرشمارتر نشان داده می‌شود تا نقشه شلوغ نشود */
+  const by={}; for(const g of G.values()) if(g.r!=null&&!g.mv) (by[g.r+'|'+g.o+'|'+g.d]=by[g.r+'|'+g.o+'|'+g.d]||[]).push(g);
+  for(const k in by){ by[k].sort((a,b)=>(b.at>=0)-(a.at>=0)||b.c-a.c); by[k].forEach((g,n)=>{ if(n>1){ G.delete(g.id); by[k][0].c+=g.c; } }); }
+  if(D.SEA){ (E.enemyFleets?E.enemyFleets():[]).forEach(f=>{ if((E.seaSee&&!E.seaSee(f.z))||(S.wf||[]).some(w=>w.t===f.t)) return; const L=D.SEA.lab[f.z]; put('en|'+f.t,()=>({k:'nv',o:f.t,x:L[0]+18,y:L[1]+10,w:1,pk:'en|'+f.t})).c=Math.max(1,Math.round(f.n)); });
+    (S.wf||[]).forEach((f,k)=>{ if(f.gone||(E.seaSee&&!E.seaSee(f.z)&&E.status(f.t)!=='ally')) return; const p=legPos(D.SEA.lab[f.z],f.to,(f.lg||0)-U.dayFrac(),f.lt); let x=p[0], y=p[1]; const wt=(X,Y)=>U.seaAt?U.seaAt(X,Y)>=0:!M3.isLand(X,Y); if(!wt(x,y)){ const L=D.SEA.lab[f.to!=null&&f.lg<f.lt/2?f.to:f.z]; x=L[0]; y=L[1]; } const ox=((k%3)-1)*10, oy=10+((k>>1)%2)*8; if(wt(x+ox,y+oy)){ x+=ox; y+=oy; } /* کنار نشان همان ناوگان در world2.js */ put('wf|'+f.t+'|'+f.n,()=>({k:'nv',o:f.t,x,y:y-1.2,w:1})).c=f.sz||1; }); }
+  for(const g of G.values()) if(g.r!=null&&!g.mv){ if(!near(REG[g.r].lx,REG[g.r].ly,20)){ g.x=REG[g.r].lx; g.y=REG[g.r].ly; g.off=1; continue; } if(g.d==='nv'){ const r=REG[g.r], p=water('p'+g.r,r.lx,r.ly,9); if(!p){ g.off=1; continue; } g.x=p[0]; g.y=p[1]; g.pk=g.r+'|'+g.o+'|nv'; continue; }
+      const n=nst[g.r]=(nst[g.r]==null?-1:nst[g.r])+1; g.pk=g.r+'|'+g.o+'|'+g.d; const s=uslots(g.r); let p=s[n%s.length]; if(g.at>=0){ const f=front(g.r,g.at).p; p=[f[0]+(n?.8:0),f[1]+(n?.6:0)]; } g.x=p[0]; g.y=p[1]; }
+    else if(g.w){ const p=M3.isLand(g.x,g.y)?water(g.id+Math.round(g.x)+'_'+Math.round(g.y),g.x,g.y,14):null; if(p){ g.x=p[0]; g.y=p[1]; } }
+  return G; }
+function syncUnits(S){ const now=performance.now(); const hide=U.getMode()===2||U.cam.z<M3.unitMinZ;
+  if(!hide) for(const g of MV){ const u=g.u, p=u.r===g.r&&u.path[0]===g.to? mvPos(u) : [REG[g.to].lx,REG[g.to].ly]; M3.unit(g.id,{x:p[0],y:p[1]}); }
+  if(now-lastU<260) return; lastU=now;
+  if(hide){ if(UL.size){ for(const id of UL.keys()) M3.removeUnit(id); UL.clear(); PL.clear(); } PREV=null; MV=[]; return; }
+  const G=groups(S); MV=[]; PL.clear(); const show=[...G.values()].filter(g=>!g.off&&near(g.x,g.y,3)&&(g.w||g.mv||visOf(g.r,g.o))); if(show.length>90){ const c=U.cam; show.sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y)); show.length=90; }
+  const want=new Set(show.map(g=>g.id)); const gone=PREV?[...PREV.values()].filter(p=>!G.has(p.id)&&UL.has(p.id)):[];
+  for(const g of show){ const o={k:g.k,n:g.c,side:colOf(g.o)};
+    if(!UL.has(g.id)){ let q=null; if(PREV&&!PREV.has(g.id)&&!g.w){ /* همان نیرو با شناسهٔ تازه: از جای قبلی‌اش راه می‌افتد */
+        const lk=p=>p.o===g.o&&p.k===g.k&&(p.r===g.r||p.to===g.r||(g.r!=null&&p.r!=null&&(REG[g.r].nb||[]).includes(p.r)));
+        const a=gone.find(lk)||(g.mv||g.at>=0?[...PREV.values()].find(p=>UL.has(p.id)&&p.o===g.o&&p.k===g.k&&p.r===g.r):null); const u=a&&M3.units.get(a.id); if(u) q=[u.x+u.ox,u.y+u.oy]; }
+      if(q){ M3.unit(g.id,{...o,x:q[0],y:q[1]}); if(g.mv) M3.unit(g.id,{x:g.x,y:g.y}); else if(Math.hypot(q[0]-g.x,q[1]-g.y)>.15) M3.move(g.id,[q,[g.x,g.y]],{dur:1.8}); } else M3.unit(g.id,{...o,x:g.x,y:g.y}); }
+    else M3.unit(g.id,{...o,x:g.x,y:g.y});
+    UL.set(g.id,g); if(g.mv) MV.push(g); if(g.pk&&!PL.has(g.pk)) PL.set(g.pk,g.id); }
+  for(const id of [...UL.keys()]) if(!want.has(id)){ M3.removeUnit(id); UL.delete(id); }
+  PREV=G; let sg=''; for(const [k,id] of PL){ const u=M3.units.get(id); if(u) sg+=k+Math.round((u.x+u.tx)*4)+','+Math.round((u.y+u.ty)*4)+';'; } if(sg!==plSig){ plSig=sg; U.setDirty(); } }
+/* نشان دوبعدی زیر مدل همان نیرو می‌نشیند (ui.js این را می‌پرسد) */
+function plate(s){ if(!ready||U.cam.z<M3.unitMinZ) return null; const id=PL.get(s.key||s.r+'|'+s.o+'|'+s.k), u=id&&M3.units.get(id); if(!u) return null; const p=M3.project(u.x+(u.path?0:u.tx),u.y+(u.path?0:u.ty)); return [p[0],p[1]+Math.min(34,10+M3.unitScale()*U.cam.z*.2)+(u.d==='air'?4:0)]; }
+/* ───── جنگ و حمله ───── */
+const inV=(x,y,m)=>{ const p=M3.project(x,y), [vw,vh]=U.vw(); return p[2]!==false&&p[0]>-m&&p[1]>-m&&p[0]<vw+m&&p[1]<vh+m; };
+const rnd=(a,b)=>a+Math.random()*(b-a), later=(f,ms)=>setTimeout(()=>{ try{ f(); }catch(e){} },ms);
+function siteIn(i,want){ const A=[]; for(const id of LIVE.keys()){ const m=/^([em])(\d+)_/.exec(id); if(m&&+m[2]===i){ const s=M3.sites.get(id); if(s&&(!want||s.k===want)) A.push(s); } } return A; }
+function aim(i,want){ const A=siteIn(i,want); if(A.length&&(want||Math.random()<.75)){ const s=A[Math.random()*A.length|0]; return [s.x,s.y]; } const r=REG[i], a=Math.random()*6.28, d=want?0:rnd(.2,1.1); return [r.lx+Math.cos(a)*d,r.ly+Math.sin(a)*d]; }
+function baseOf(side,to,b){ const S=U.getS(), t=REG[to]; let best=-1,bd=1e18; for(const need of [b,null]){ S.R.forEach((x,i)=>{ if(x.c!==side||(need&&!x.mb.includes(need))) return; const d=(REG[i].lx-t.lx)**2+(REG[i].ly-t.ly)**2; if(d<bd){ bd=d; best=i; } }); if(best>=0) break; } return best; }
+/* اگر مبدأ بیرون قاب است، پرواز از لبهٔ دید آغاز می‌شود */
+function src(a,b){ if(inV(a[0],a[1],60)) return [a,false]; const c=U.cam,[vw]=U.vw(), L=Math.hypot(a[0]-b[0],a[1]-b[1])||1, d=Math.min(L,vw/c.z*.75+2); return [lp(b,a,d/L),true]; }
+const RECENT=[]; const LAST={};
+function salvo(from,to,n,hit,kind,side){ const N=Math.min(6,n>6?Math.ceil(n/2):n), H=hit>=n?N:Math.min(N-1,hit>0?Math.max(1,Math.round(hit/n*N)):0); const seq=[]; for(let q=0;q<N;q++) seq.push(q<H); seq.sort(()=>Math.random()-.5);
+  seq.forEach((h,q)=>later(()=>{ const b=typeof to==='function'?to():to, [a,far]=src(typeof from==='function'?from():from,b); M3.strike(a,b,kind,null,h?undefined:()=>{},{far,tryAd:h&&n>1&&Math.random()<.4}); },q*rnd(300,460))); }
+function show(kind,o){ const S=U.getS(); if(!ready||!S||U.cam.z<4||kind==='cap') return false; const i=o.to; if(i==null||!REG[i]) return false; const t=REG[i];
+  if(!inV(t.lx,t.ly,120)&&!(o.from!=null&&inV(REG[o.from].lx,REG[o.from].ly,40))) return true;
+  const now=performance.now(); while(RECENT.length&&now-RECENT[0]>3000) RECENT.shift(); if(kind!=='battle'){ if(RECENT.length>7) return true; RECENT.push(now); }
+  const side=o.side||'IRN', col=colOf(side), n=Math.max(1,o.n||1), hit=o.hit==null?n:o.hit; const fr=o.from!=null?o.from:baseOf(side,i,kind==='msl'?'msl':kind==='naval'?'nav':'air');
+  if(kind==='msl'){ if(fr<0) return false; salvo(()=>aim(fr,'msl'),()=>aim(i),n,hit,'msl',side); return true; }
+  if(kind==='air'||kind==='bomb'){ if(fr<0) return false; const b=aim(i), [a,far]=src(aim(fr,'air'),b); const N=Math.max(2,Math.min(4,n)), lose=o.hit==null?0:Math.min(N-1+(hit?0:1),n-hit,2); M3.sortie(a,b,{k:kind==='bomb'&&n>=4?'bomb':'sq',n:N,side:col,air:far?1:0,lose,dur:far?7.5:9}); return true; }
+  if(kind==='naval'){ const b=aim(i,'nav'); const s=[...UL.values()].find(g=>g.k==='nv'&&g.o===side&&Math.hypot(g.x-t.lx,g.y-t.ly)<30); const w=s?[s.x,s.y]:water('p'+fr,REG[fr].lx,REG[fr].ly,9)||[REG[fr].lx,REG[fr].ly]; if(s&&Math.hypot(w[0]-b[0],w[1]-b[1])*U.cam.z<420) M3.attack(s.id,b,{salvos:4}); else salvo(w,b,2,1,'cru',side); return true; }
+  if(kind==='battle'){ if(LAST[i]&&now-LAST[i]<2600) return true; LAST[i]=now; const A=[...UL.values()].filter(g=>g.at===i), B=[...UL.values()].filter(g=>g.r===i&&!g.mv&&g.d==='div'&&g.at<0&&g.o!==side); const f=front(o.from!=null?o.from:i,i), c=M3.unitScale();
+    const mid=lp(f.q,[t.lx,t.ly],Math.min(.6,1.5*c/(Math.hypot(t.lx-f.q[0],t.ly-f.q[1])||1)));
+    A.slice(0,3).forEach((g,q)=>later(()=>M3.attack(g.id,[mid[0]+rnd(-.4,.4)*c,mid[1]+rnd(-.4,.4)*c],{salvos:5}),q*260)); B.slice(0,2).forEach((g,q)=>{ const u=M3.units.get(g.id); if(u&&Math.hypot(u.x-f.p[0],u.y-f.p[1])*U.cam.z<460) later(()=>M3.attack(g.id,f.p,{salvos:4}),500+q*300); });
+    if(!A.length) for(let q=0;q<3;q++) later(()=>M3.boom(mid[0]+rnd(-.7,.7)*c,mid[1]+rnd(-.7,.7)*c,q===0),q*240); return true; }
+  return false; }
+const fx0=E.onFx; E.onFx=function(k,o){ let took=false; try{ took=o?show(k,o):false; }catch(e){ warn(e); } if(U.m3) U.m3.took=took; const r=fx0&&fx0.apply(this,arguments); if(U.m3) U.m3.took=false; return r; };
+/* حمله به ناوگان: موتور جای ناوگان را به جلوه‌ها نمی‌دهد، پس از همین‌جا گرفته می‌شود */
+if(E.strikeFleet){ const f0=E.strikeFleet; E.strikeFleet=function(k,how){ const S=U.getS(), f=S&&S.wf&&S.wf[k]; const L=f&&D.SEA.lab[f.z]; const r=f0.apply(this,arguments);
+  try{ if(ready&&L&&r&&r.hit!=null&&U.cam.z>=4&&inV(L[0],L[1],120)){ const g=UL.get('wf|'+f.t+'|'+f.n), b=g?[g.x,g.y]:L; const ne=need=>{ let m=-1,d0=1e18; S.R.forEach((x,i)=>{ if(x.c==='IRN'&&x.mb.includes(need)){ const d=(REG[i].lx-b[0])**2+(REG[i].ly-b[1])**2; if(d<d0){ d0=d; m=i; } } }); return m<0?[REG[0].lx,REG[0].ly]:aim(m,need); };
+      if(how==='msl') salvo(ne('msl'),b,r.n,r.hit,'cru','IRN'); else if(how==='air'){ const [a,far]=src(ne('air'),b); M3.sortie(a,b,{k:'sq',n:Math.max(2,Math.min(4,r.n)),side:MINE,air:far?1:0,lose:Math.min(2,r.lost||0)}); }
+      else { const s=[...UL.values()].find(q=>q.k==='nv'&&q.o==='IRN'); if(s) M3.attack(s.id,b,{salvos:5}); else salvo(ne('nav'),b,3,r.hit,'cru','IRN'); } } }catch(e){ warn(e); } return r; }; }
 /* راه‌اندازی */
-let sig='', own='', nFr=0, ready=false;
-function ownSig(S){ let s=''; for(let i=0;i<S.R.length;i++){ const x=S.R[i]; s+=x.c+(x.inf||0); } return s; }
-function frame(){ if(!ready) return; const c=U.cam, S=U.getS(); M3.setView(c.x,c.y,c.z);
-  if(S && (++nFr%20===0 || !own)){ const o=ownSig(S)+'|'+(U.getMode()!==1? S.day : ''); if(o!==own){ own=o; M3.invalidateOverlay(); } }
-  const s2=U.layerSig(); if(s2!==sig){ sig=s2; M3.invalidateOverlay(); }
-  syncSites(); }
-U.m3={frame:()=>{}};
-M3.init({el, base:'map3d/data/', drawOverlay:overlay}).then(()=>{ ready=true; M3.minZ=0.25; M3.maxZ=420; U.maxZ=260;
+let sig='', own='', nFr=0, ready=false, wrn=0; const warn=e=>{ if(wrn++<3) console.warn('نقشهٔ سه‌بعدی',e); };
+function ownSig(S){ let s=''; for(let i=0;i<S.R.length;i++) s+=S.R[i].c; return s; }
+function frame(){ if(!ready) return; const c=U.cam; M3.setView(c.x,c.y,c.z); const s2=U.layerSig(); if(s2!==sig){ sig=s2; M3.invalidateOverlay(); } }
+function tick(){ const S=U.getS(); if(!S||!S.R) return; try{ if(S!==gameRef) newGame(S);
+    if(++nFr%20===0||!own){ const o=ownSig(S)+'|'+(U.getMode()!==1? S.day : ''); if(o!==own){ own=o; M3.invalidateOverlay(); } }
+    M3.setView(U.cam.x,U.cam.y,U.cam.z); syncSites(S); syncUnits(S); }catch(e){ warn(e); } }
+{ const st=document.createElement('style'); st.textContent='#m3 .m3u{display:none!important}'; document.head.appendChild(st); } // شمار نیرو روی نشان دوبعدی نوشته می‌شود
+U.m3={frame:()=>{}, plate:()=>null, took:false};
+M3.init({el, base:'map3d/data/', drawOverlay:overlay}).then(()=>{ ready=true; M3.minZ=0.25; M3.maxZ=420; U.maxZ=260; M3.unitMinZ=6;
   U.setProj((x,y)=>{ const p=M3.project(x,y); return [p[0],p[1]]; }, (sx,sy)=>{ const p=M3.pick(sx,sy); if(p) return p; const c=U.cam, [vw,vh]=U.vw(); return [(sx-vw/2)/c.z+c.x,(sy-vh/2)/c.z+c.y]; });
-  U.m3.frame=frame; U.m3.ready=true; U.setDirty();
+  if(J0) bindRoads(J0); else fetch('map3d/data/roads.json').then(r=>r.json()).then(bindRoads).catch(()=>{});
+  M3.onFrame=tick; U.m3.frame=frame; U.m3.plate=plate; U.m3.ready=true; U.setDirty();
   addEventListener('resize',()=>{ M3.resize(); U.setDirty(); }); }).catch(e=>{ console.warn('نقشهٔ سه‌بعدی بار نشد',e); el.remove(); document.body.classList.remove('m3on'); U.m3=null; U.setDirty(); });
 // بازسازی از برگهٔ منطقه
 U.acts.rep=p=>{ const r=E.repair(+p[1],p[2],+p[3]); if(r) return r; U.toast('بازسازی آغاز شد'); U.topbar(); U.renderSheet(); U.setDirty(); return true; };
-// نمایش حمله و انفجار روی زمین سه‌بعدی
-const fx0=E.onFx; E.onFx=function(k,o){ try{ if(ready && o && o.to!=null && REG[o.to]){ const t=REG[o.to]; const n=Math.min(4,Math.max(1,o.hit||1));
-    for(let q=0;q<n;q++) setTimeout(()=>M3.boom(t.lx+(Math.random()-0.5)*0.6, t.ly+(Math.random()-0.5)*0.6, q===0), q*180); } }catch(e){} return fx0&&fx0.apply(this,arguments); };
 })();

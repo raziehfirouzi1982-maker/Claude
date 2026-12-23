@@ -34,10 +34,10 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
       const w=c.measureText(txt).width+10; c.fillStyle='rgba(12,16,22,.85)'; tok(c,L[0]-w/2,L[1]-24,w,16,6); c.fill(); c.fillStyle='#ffe08a'; c.fillText(txt,L[0],L[1]-16); } });
   // ۳) لشکرهای در حال حرکت
   const grp={}; s.U.forEach(u=>{ if(!moving(u)) return; const key=u.r+'>'+u.path[0]; (grp[key]=grp[key]||{key:'mv|'+key,r:u.r,o:'IRN',k:'div',u:[]}).u.push(u); });
-  Object.values(grp).forEach(g=>{ const [wx,wy,ang]=posOf(g.u[0]); const [sx,sy0]=U.toS(wx,wy); const sy=sy0+14; if(sx<-40||sx>innerWidth+40||sy<-40||sy>innerHeight+40) return;
+  Object.values(grp).forEach(g=>{ const [wx,wy,ang]=posOf(g.u[0]); const [sx,sy0]=U.toS(wx,wy); const sy=sy0+(U.m3&&U.m3.ready&&U.cam.z>=6?22:14); if(sx<-40||sx>innerWidth+40||sy<-40||sy>innerHeight+40) return;
     const w=50,h=26,x0=sx-w/2,y0=sy-h/2, on=sel&&sel.key===g.key, bob=Math.sin(t/140)*1.2;
     // گرد و خاک پشت لشکر در حال حرکت
-    { const dx=Math.cos(ang), dy=Math.sin(ang); for(let k=0;k<5;k++){ const ph=((t/520)+k/5)%1; const d=24+ph*26, px=sx-dx*d+Math.sin(k*2.3+t/400)*3, py=sy-dy*d+4-ph*4;
+    if(!(U.m3&&U.m3.ready&&U.cam.z>=6)){ const dx=Math.cos(ang), dy=Math.sin(ang); for(let k=0;k<5;k++){ const ph=((t/520)+k/5)%1; const d=24+ph*26, px=sx-dx*d+Math.sin(k*2.3+t/400)*3, py=sy-dy*d+4-ph*4;
       c.globalAlpha=0.32*(1-ph); c.fillStyle='#c8b48a'; c.beginPath(); c.arc(px,py,3+ph*6,0,7); c.fill(); } c.globalAlpha=1; }
     c.save(); c.translate(0,bob); c.fillStyle='rgba(12,16,22,.92)'; tok(c,x0,y0,w,h,6); c.fill(); c.lineWidth=on?2.6:1.6; c.strokeStyle=on?'#fff':(U.IRC||'#d6a72c'); c.stroke();
     // نشان جهت

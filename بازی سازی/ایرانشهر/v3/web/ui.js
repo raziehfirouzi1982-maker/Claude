@@ -20,7 +20,8 @@ const RP = M.r.map(r=>{ const p=new Path2D();
   return p; });
 let ALLB = new Path2D(); ARCP.forEach(p=>ALLB.addPath(p));
 // مرز استان‌ها؛ میان بخش‌های یک استانِ ادغام‌شده خطی کشیده نمی‌شود
-UI.rebuildProvBorders=function(){ ALLB=new Path2D(); ARCP.forEach((p,a)=>{ const u=M.au[a]; if(u&&u.length===2&&REG[u[0]].grp&&REG[u[0]].grp===REG[u[1]].grp) return; ALLB.addPath(p); }); try{ dirty=true; }catch(e){} };
+const landB=()=>{ if(!UI.ALLL){ UI.ALLL=new Path2D(); ARCP.forEach((p,a)=>{ const u=M.au[a]; if(!u||u.length!==2||(REG[u[0]].grp&&REG[u[0]].grp===REG[u[1]].grp)) return; UI.ALLL.addPath(p); }); } return UI.ALLL; };
+UI.rebuildProvBorders=function(){ UI.ALLL=null; ALLB=new Path2D(); ARCP.forEach((p,a)=>{ const u=M.au[a]; if(u&&u.length===2&&REG[u[0]].grp&&REG[u[0]].grp===REG[u[1]].grp) return; ALLB.addPath(p); }); try{ dirty=true; }catch(e){} };
 // تصویر زمین زیر نقشه
 const TER={w:new Image(), m:new Image()}; TER.w.src='mapimg/terrain-world.webp'; TER.m.src='mapimg/terrain-mideast.webp';
 TER.w.onload=TER.m.onload=()=>{ try{ dirty=true; }catch(e){} };
@@ -28,7 +29,7 @@ const TERM=[2266.67,723.89,2888.89,1073.89];
 const terOK=i=>i.complete&&i.naturalWidth>0;
 function grpSat(g){ let a=0,n=0; for(let i=0;i<NR;i++){ if(REG[i].grp===g){ a+=S.R[i].sat*S.R[i].pop; n+=S.R[i].pop; } } return n?a/n:0; }
 let CTRYB = null; // مرز کشورها (بر اساس کنترل)
-function buildCountryBorders(){ CTRYB=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; if(u.length===1 || S.R[u[0]].c!==S.R[u[1]].c) CTRYB.addPath(ARCP[a]); }); }
+function buildCountryBorders(){ CTRYB=new Path2D(); UI.CTRYL=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; if(u.length===2 && S.R[u[0]].c!==S.R[u[1]].c) UI.CTRYL.addPath(ARCP[a]); if(u.length===1 || S.R[u[0]].c!==S.R[u[1]].c) CTRYB.addPath(ARCP[a]); }); }
 
 /* ───── رنگ‌ها ───── */
 const IRC='#d6a72c';
@@ -131,7 +132,7 @@ function drawClusters(st){ const items=[];
 function drawUnits(){ tokens=[]; if(mode===2) return;
   const st=stacks(); const per={};
   if(cam.z<CLZ) drawClusters(st); else for(const s of st){ const ally = E.status(s.o)==='ally'; const vis = s.o==='IRN' || ally || ((E.enemy(s.o) || s.o==='REB' || s.o==='ISIS' || s.o==='USA' || cam.z>2.5) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue; const known = !E.seeCnt || E.seeCnt(s.r,s.o);
-    const r=REG[s.r]; const n=(per[s.r]=(per[s.r]||0)+1)-1; let [sx,sy]=toS(r.lx,r.ly); sx += (n%3-1)*26; sy += 16+Math.floor(n/3)*22;
+    const r=REG[s.r]; const n=(per[s.r]=(per[s.r]||0)+1)-1; let [sx,sy]=toS(r.lx,r.ly); sx += (n%3-1)*26; sy += 16+Math.floor(n/3)*22; { const q=UI.m3&&UI.m3.plate&&UI.m3.plate(s); if(q){ sx=q[0]; sy=q[1]; } }
     if(sx<-20||sx>VW+20||sy<-20||sy>VH+20) continue;
     const mine=s.o==='IRN'; const col = mine? IRC : E.enemy(s.o)||s.o==='REB'||s.o==='ISIS'? '#d23b3b' : E.status(s.o)==='ally'? '#2f7fe0':'#8a8f98';
     const ico = s.k==='div'?'⚔':s.k==='sq'?'✈':'⚓';
@@ -152,7 +153,7 @@ function drawUnits(){ tokens=[]; if(mode===2) return;
     ctx.setLineDash([4,5]); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(140,210,255,.8)';
     S.U.forEach(u=>{ if(u.k!=='nv'||u.o!=='IRN'||u.sz==null||!(u.sp&&u.sp.length)) return; ctx.beginPath(); let [x,y]=toS(...pos(u)); ctx.moveTo(x,y); u.sp.forEach(z=>{ const [a,b]=toS(SE.lab[z][0],SE.lab[z][1]); ctx.lineTo(a,b); }); if(u.dockAt!=null){ const [a,b]=toS(REG[u.dockAt].lx,REG[u.dockAt].ly); ctx.lineTo(a,b); } ctx.stroke(); });
     ctx.setLineDash([]);
-    list.forEach(s=>{ let [sx,sy]=toS(s.p[0],s.p[1]); sy+=6; if(sx<-30||sx>VW+30||sy<-30||sy>VH+30) return;
+    list.forEach(s=>{ let [sx,sy]=toS(s.p[0],s.p[1]); sy+=6; { const q=UI.m3&&UI.m3.plate&&UI.m3.plate(s); if(q){ sx=q[0]; sy=q[1]; } } if(sx<-30||sx>VW+30||sy<-30||sy>VH+30) return;
       const col=s.enemy?'#d23b3b':IRC, w=50,h=26,x0=sx-w/2,y0=sy-h/2; const on=sel&&sel.key===s.key;
       ctx.fillStyle='rgba(8,22,38,.92)'; roundRect(x0,y0,w,h,11); ctx.fill(); ctx.lineWidth=on?2.5:1.4; ctx.strokeStyle=on?'#fff':col; ctx.stroke();
       const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length; ctx.fillStyle=col; ctx.fillRect(x0+5,y0+h-4,(w-10)*str/100,2);
@@ -189,7 +190,7 @@ function drawSeaVec(){ const V=D.SEAV;
   if(terOK(TER.w)){ ctx.imageSmoothingEnabled=true; ctx.drawImage(TER.w,0,0,W,H); if(cam.z>2.2 && terOK(TER.m)) ctx.drawImage(TER.m,TERM[0],TERM[1],TERM[2]-TERM[0],TERM[3]-TERM[1]); }
   const hs=UI.seaHi; if(hs&&hs.size) SEAVP.f.forEach((p,z)=>{ if(hs.has(z)){ ctx.fillStyle='rgba(80,170,240,.28)'; ctx.fill(p); } });
   ctx.save(); ctx.lineWidth=1.3/cam.z; ctx.setLineDash([5/cam.z,4/cam.z]); ctx.strokeStyle='rgba(120,185,235,.55)'; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke(SEAVP.l); ctx.restore(); }
-function seaAt(wx,wy){ const SE=D.SEA; if(!seaZ) return -1; const x=Math.floor(wx/SE.sc), y=Math.floor(wy/SE.sc); if(x<0||y<0||x>=SE.w||y>=SE.h) return -1; return seaZ[y*SE.w+x]; }
+function seaAt(wx,wy){ const SE=D.SEA; if(!seaZ&&SE) buildSea(); if(!seaZ) return -1; const x=Math.floor(wx/SE.sc), y=Math.floor(wy/SE.sc); if(x<0||y<0||x>=SE.w||y>=SE.h) return -1; return seaZ[y*SE.w+x]; }
 UI.seaAt=seaAt;
 
 /* ───── رسم ───── */
@@ -203,10 +204,10 @@ function drawLand(ctx,rect,px,on3d){ const [wx0,wy0,wx1,wy1]=rect; const zz=1/px
     if(tgts && tgts.has(i)){ ctx.globalAlpha=0.45; ctx.fillStyle='#ff3b3b'; ctx.fill(RP[i]); }
   }
   ctx.globalAlpha=1;
-  if(zz>1.6){ ctx.lineWidth=0.6/zz*Math.min(2,zz/1.6); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke(ALLB); }
-  ctx.lineWidth=1.3/zz; ctx.strokeStyle='rgba(8,10,14,.9)'; ctx.stroke(CTRYB);
+  if(zz>1.6){ ctx.lineWidth=0.6/zz*Math.min(2,zz/1.6); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke(on3d?landB():ALLB); }
+  ctx.lineWidth=1.3/zz; ctx.strokeStyle='rgba(8,10,14,.9)'; ctx.stroke(on3d&&UI.CTRYL?UI.CTRYL:CTRYB);
   // مرز ایران
-  if(S._irB){ ctx.lineWidth=2.2/zz; ctx.strokeStyle='#ffd766'; ctx.stroke(S._irB); }
+  if(S._irB){ const ib=on3d&&UI.IRL?UI.IRL:S._irB; if(on3d){ ctx.lineWidth=5/zz; ctx.strokeStyle='rgba(70,32,0,.6)'; ctx.stroke(ib); } ctx.lineWidth=(on3d?2.6:2.2)/zz; ctx.strokeStyle='#ffd766'; ctx.stroke(ib); }
   if(sel && sel.r!=null){ ctx.lineWidth=2.5/zz; ctx.strokeStyle='#fff'; ctx.stroke(RP[sel.r]); }
   if(flash!=null){ ctx.lineWidth=3/zz; ctx.strokeStyle='#ff5'; ctx.stroke(RP[flash]); }
 }
@@ -223,7 +224,7 @@ function draw(){
 }
 const cache={c:null, ok:false}; let wasAnim=false;
 function drawFx(){ if(!cache.ok){ draw(); return; } ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(cache.c,0,0); ctx.setTransform(DPR,0,0,DPR,0,0); UI.drawHooks.forEach(f=>f(ctx)); }
-function buildIranBorder(){ const p=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; const A=S.R[u[0]].c==='IRN', B=u.length>1&&S.R[u[1]].c==='IRN'; if(A!==B) p.addPath(ARCP[a]); }); S._irB=p; }
+function buildIranBorder(){ const p=new Path2D(); UI.IRL=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; const A=S.R[u[0]].c==='IRN', B=u.length>1&&S.R[u[1]].c==='IRN'; if(A!==B){ p.addPath(ARCP[a]); if(u.length>1) UI.IRL.addPath(ARCP[a]); } }); S._irB=p; }
 function mapChanged(){ buildCountryBorders(); buildCountryLabels(); buildIranBorder(); dirty=true; }
 E.onMapChange=mapChanged;
 let lastOwn='';
