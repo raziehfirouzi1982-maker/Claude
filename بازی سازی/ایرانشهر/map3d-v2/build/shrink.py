@@ -3,7 +3,7 @@ import numpy as np, sys, os, io, json
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 Image.MAX_IMAGE_PIXELS=None
-S,D=sys.argv[1],sys.argv[2]
+S,D=(sys.argv+["",""])[1:3]
 def blur(a,s):
     r=int(s*3)+1; k=np.exp(-np.arange(-r,r+1)**2/(2*s*s)); k/=k.sum()
     for ax in (0,1):

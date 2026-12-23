@@ -43,6 +43,8 @@ body.cin #cap{opacity:1;pointer-events:auto}
 .btn{border:0;border-radius:12px;min-height:40px;padding:0 12px;font-size:13px;font-weight:700;background:#ffffff18}.btn.y{background:#e8b437;color:#1d1505}.btn.r{background:#bd3a2d}.btn.g{background:#2f7d49}.btn:disabled{opacity:.35}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
 #toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-24px);opacity:0;transition:.4s cubic-bezier(.2,.9,.3,1.2);background:#0e1b26ee;border-radius:13px;padding:8px 16px;font-size:14px;font-weight:700;pointer-events:none;max-width:90vw;text-align:center}
+#cnt{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;opacity:0;transform:translateY(-20px);transition:.45s cubic-bezier(.2,.9,.3,1.2);background:#0b2027e6;border:1px solid #37d6d655;color:#a9f5f2;border-radius:13px;padding:7px 14px;font-size:15px;font-weight:800;pointer-events:none}
+#cnt.on{opacity:1;transform:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#0d1a26;z-index:9;transition:opacity .7s}
 #load b{font-size:30px;font-weight:800}#load span{font-size:14px;opacity:.75}
@@ -50,10 +52,10 @@ body.cin #cap{opacity:1;pointer-events:auto}
 </style></head><body>
 <div id="map"></div>
 <div id="side"><button id="zin" aria-label="نزدیک‌تر">+</button><button id="zout" aria-label="دورتر">−</button></div>
-<div id="bar"><button class="go" id="tour">گشت سه‌بعدی</button><button id="fight">نبرد خلیج فارس</button><button id="nb">شب</button></div>
+<div id="bar"><button class="go" id="tour">گشت سه‌بعدی</button><button id="ground">نبرد زمینی</button><button id="shield">پدافند</button><button id="fight">نبرد دریایی</button><button id="nb">شب</button></div>
 <div id="cap"><p id="ct"></p><button id="stop">پایان گشت</button></div>
 <div id="sheet"><button class="x" id="sx" aria-label="بستن">✕</button><div id="sc"></div></div>
-<div id="toast"></div>
+<div id="cnt"></div><div id="toast"></div>
 <div id="load"><b>ایرانشهر</b><span>نقشه آماده می‌شود…</span></div>
 <script src="../map.js"></script>
 <script src="../countries.js"></script>
