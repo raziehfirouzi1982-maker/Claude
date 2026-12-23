@@ -5,8 +5,11 @@
 | فهرست | چه دارد |
 |---|---|
 | [`sfx/INDEX.md`](sfx/INDEX.md) | افکت‌ها: ضربه، شلیک، مکانیکی، گذار، محیط |
-| [`music/INDEX.md`](music/INDEX.md) | بسترهای موسیقی: طبل، کر، تریلری |
+| [`music/INDEX.md`](music/INDEX.md) | بسترهای موسیقی: طبل، کر، تریلری، معنوی ایرانی |
 | [`tools/synth.py`](tools/synth.py) | سازندهٔ صداهای کدی؛ با تغییر پارامتر، نسخهٔ تازه می‌دهد |
+| [`tools/sacred.py`](tools/sacred.py) | سازهای ایرانی (سنتور، نی، دف، زهی، کر) و افکت‌های نور، کاغذ و سنگ |
+| [`tools/drums_launch.py`](tools/drums_launch.py) | دف، تنبک، تایکو، برام، خودرو، جک و شلیک |
+| [`tools/daf_beat.py`](tools/daf_beat.py) | موسیقی ضربدار ۱۲۰ با همان سازها |
 | [`tools/synth_mastic.py`](tools/synth_mastic.py) | سازندهٔ صداهای آب، قیر، بتن، فلز و موسیقی صنعتی |
 
 ## فایل‌ها کجاست
@@ -22,7 +25,7 @@ cp /tmp/private/sounds/sfx/vault-door-slam.mp3 <پوشهٔ کار>/   # فقط �
 بررسی‌شده در ۲۲ دسامبر ۲۰۲۶؛ پیش از کار مهم دوباره نگاه کن.
 - **ElevenLabs، فایل تکی:** [شرایط رسمی](https://elevenlabs.io/creative-terms) پخش خروجی را «به‌صورت فایل صوتی جدا یا نمونه» یا در کتابخانهٔ صدا ممنوع می‌کند. استفاده داخل ویدیو مجاز است.
 - **ElevenLabs، طرح رایگان:** طبق [راهنمای رسمی](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) استفادهٔ تجاری مجاز نیست و در انتشار غیرتجاری، نام `elevenlabs.io` یا `11.ai` باید در عنوان بیاید. صداهای فعلی با طرح رایگان ساخته شده‌اند.
-- **صداهای کدی:** از صفر با `synth.py` ساخته شده‌اند و محدودیت ElevenLabs ندارند.
+- **صداهای کدی:** از صفر با `synth.py` و `sacred.py` ساخته شده‌اند و محدودیت ElevenLabs ندارند.
 
 ## افزودن صدای تازه
 1. نام فایل: انگلیسی کوتاه با خط تیره که خود صدا را بگوید، نه پروژه را (`vault-door-slam.mp3`). برداشت‌های یک پرامپت: پسوند `-a` و `-b`.
