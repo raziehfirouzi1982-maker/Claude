@@ -1,0 +1,2 @@
+// حالت سبک، نبود وب‌جی‌ال
+const m=require('./harness');(async()=>{ const a=process.argv[2]; m.boot(a==='flat'?{ls:{'iranshahr-flat':'1'}}:{nogl:1}); await m.start('e57'); const {U,E}=m,S=U.getS(); console.log(a,'m3',U.m3,m.w.document.getElementById('m3')); S.C.IRQ.st='war'; S.C.IRQ.airWar=99; S.C.IRQ.air=9; S.C.IRQ.msls=99; for(let k=0;k<30;k++){ if(E.pendingEvent) E.chooseEvent(0); E.tick(); U.cam.z=2+k%9; U.setDirty(); await m.step(.3); } console.log(a,'خطا',m.errs.length,m.errs.slice(0,3)); process.exit(); })();

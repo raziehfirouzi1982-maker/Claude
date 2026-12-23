@@ -1,0 +1,9 @@
+// بازی تند ۲۴۰ روزه با جنگ، حالت‌ها، زوم‌ها، ذخیره و بار کردن؛ بدون رندر
+const m=require('./harness');(async()=>{ const t0=Date.now(); m.boot(); await m.start(process.argv[2]||'e84'); await m.ready(); const {U,E,M3}=m; let S=U.getS(); const R=E.REG; const f0=E.onFx, ev={}; E.onFx=function(k,o){ ev[k]=(ev[k]||0)+1; const r=f0.apply(this,arguments); return r; };
+ const nb=E.neighbors('IRN').filter(t=>S.C[t].st!=='ally').slice(0,2); nb.forEach(t=>{ S.C[t].st='war'; S.C[t].warStart=S.day; S.C[t].airWar=200; S.C[t].air=8; S.C[t].msls=99; }); let mxU=0,mxS=0,mxC=0,slow=0,nan=0;
+ const spots=[[2571,862,12],[2520,900,30],[2560,965,9],[2500,870,6.5],[2540,905,60],[2571,862,3],[2430,870,20],[2600,980,14]];
+ const T=+(process.argv[3]||40); for(let d=0;d<T;d++){ const q=spots[d%spots.length]; U.cam.x=q[0]; U.cam.y=q[1]; U.cam.z=q[2]; U.setMode?U.setMode(1+(d>>2)%4):m.clk('[data-m="'+(1+(d>>2)%4)+'"]');
+  S.U.forEach(u=>{ if(u.o==='IRN'&&u.k==='div'&&!u.path.length&&Math.random()<.3){ const j=R[u.r].nb[Math.random()*R[u.r].nb.length|0]; if(S.R[j].c==='IRN'){ u.path=[j]; u.pg=0; u.leg=4; } else if(E.enemy(S.R[j].c)){ u.path=[j]; u.atk=j; } } if(u.o==='IRN'&&u.k==='sq'&&!u.mis){ const e=S.R.findIndex(x=>x.c===nb[0]); if(e>=0) u.mis={t:'bomb',r:e}; } });
+  for(let k=0;k<6;k++){ if(E.pendingEvent) E.chooseEvent(0); const a=Date.now(); E.tick(); S.satAdj=5; } U.setDirty(); await m.step(.9,20,()=>{ for(const u of M3.units.values()) if(!Number.isFinite(u.x+u.y+u.ox+u.oy)) nan++; }); const s=M3.stats(); mxU=Math.max(mxU,s.units); mxS=Math.max(mxS,s.sites); if(m.errs.length>3) break;
+  if(d===20){ const J=JSON.parse(JSON.stringify(E.save())); E.load?E.load(J):0; } }
+ while(E.pendingEvent) E.chooseEvent(0); console.log(process.argv[2],'روز',S.day,'جلوه‌ها',ev,'یگان',mxU,'ساختمان',mxS,'NaN',nan,'خطا',m.errs.length,m.errs.slice(0,4),Date.now()-t0); process.exit(); })();

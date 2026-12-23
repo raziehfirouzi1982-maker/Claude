@@ -1,0 +1,11 @@
+const m=require('./harness');(async()=>{ const t0=Date.now(); m.boot(); await m.start('e84'); await m.ready(); const {U,E,M3}=m; const S=U.getS(),R=E.REG; const at=(i,z,dx=0,dy=0)=>{ U.cam.x=R[i].lx+dx; U.cam.y=R[i].ly+dy; U.cam.z=z; U.setDirty(); };
+ const f=n=>R.findIndex(r=>r.n===n); const khz=f('خوزستان'); at(khz,5); await m.step(1); await m.shot('/tmp/gt/b0.jpg');
+ S.C.IRQ.st='war'; S.C.IRQ.warStart=S.day; S.C.IRQ.air=6; S.C.IRQ.msls=60; S.C.IRQ.airWar=99;
+ const to=R[khz].nb.find(j=>S.R[j].c==='IRQ'); const mine=S.U.filter(u=>u.o==='IRN'&&u.k==='div'&&u.r===khz); console.log('مهاجم',mine.length,'هدف',R[to].n); mine.forEach(u=>{ u.path=[to]; u.atk=to; u.org=100; }); 
+ const mv=S.U.find(u=>u.o==='IRN'&&u.k==='div'&&u.r!==khz); const p=E.order? 1:0; 
+ at(to,14,2,0); await m.step(1.5); const ids=[...M3.units.values()].map(u=>u.id+' '+u.x.toFixed(1)+','+u.y.toFixed(1)); console.log(ids);
+ const sig=JSON.stringify([to,khz]); let ev={}; const f0=E.onFx; E.onFx=function(k,o){ ev[k]=(ev[k]||0)+1; return f0.apply(this,arguments); };
+ E.onFx('battle',{to,from:khz,side:'IRN'}); await m.step(1.6); await m.shot('/tmp/gt/b1.jpg',.4);
+ E.onFx('msl',{to:khz,side:'IRQ',hit:2,n:6}); await m.step(2.6); await m.shot('/tmp/gt/b2.jpg',.3);
+ at(khz,34); await m.step(1); E.onFx('air',{to:khz,side:'IRQ',hit:1,n:3}); E.onFx('msl',{to:khz,side:'IRQ',hit:1,n:4}); await m.step(3.4); await m.shot('/tmp/gt/b3.jpg',.3);
+ console.log(ev,'busy',M3.isBusy(),M3.stats()); console.log('errs',m.errs.length,m.errs.slice(0,5),Date.now()-t0); process.exit(); })();

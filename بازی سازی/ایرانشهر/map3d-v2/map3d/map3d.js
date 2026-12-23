@@ -227,7 +227,7 @@ const SITES=new Map(); let siteList=[], layoutT=0, lastLZ=0, SV=0;
 /* اندازهٔ نمایش: در زوم میانی کوچک، نزدیک کم‌کم به اندازهٔ واقعی مدل می‌رسد */
 const pxCurve=(p,z0,e)=>{ const z=view.z; return z>=z0?p/z0:p*Math.pow(z/z0,e)/z; };
 const siteScale=M3.siteScale=()=>pxCurve(46,59,.50);
-const unitScale=()=>pxCurve(82,97.6,.46);
+const unitScale=M3.unitScale=()=>pxCurve(82,97.6,.46);
 const fxScale=()=>pxCurve(46,59,.30);
 M3.siteMinZ=8;
 M3.site=function(id,o){ let s=SITES.get(id); if(!s){ s={id,k:null,st:'ok',dmg:0,lv:1,ph:Math.random(),ox:0,oy:0,tx:0,ty:0,pop:0,born:NOW}; SITES.set(id,s); siteList.push(s); SV++; layoutT=0; }
