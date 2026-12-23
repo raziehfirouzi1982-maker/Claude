@@ -10,6 +10,7 @@
 | [`tools/sacred.py`](tools/sacred.py) | سازهای ایرانی (سنتور، نی، دف، زهی، کر) و افکت‌های نور، کاغذ و سنگ |
 | [`tools/drums_launch.py`](tools/drums_launch.py) | دف، تنبک، تایکو، برام، خودرو، جک و شلیک |
 | [`tools/daf_beat.py`](tools/daf_beat.py) | موسیقی ضربدار ۱۲۰ با همان سازها |
+| [`tools/synth_mastic.py`](tools/synth_mastic.py) | سازندهٔ صداهای آب، قیر، بتن، فلز و موسیقی صنعتی |
 
 ## فایل‌ها کجاست
 - **صدای ساخته‌شده با کد:** همین ریپو، کنار فهرست.
