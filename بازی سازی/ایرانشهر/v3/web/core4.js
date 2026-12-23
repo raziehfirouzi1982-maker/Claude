@@ -154,5 +154,5 @@ E.hooks.month.push(()=>{ st(); if(S.over) return; treatyMonth(); iraqMonth(); oc
 const dp0=E.diplo; E.diplo=function(t,a){ st(); if(a==='war'&&E.isClient&&E.isClient()&&(t==='USA'||t==='ISR')) return 'حکومت وابسته به آمریکا نمی‌تواند با متحدانش بجنگد'; if(a==='war'){ const T=(S.treaty||{})[t]; if(T&&T.x==='pact'&&S.day-T.d<1825){ S.satAdj-=4; S.agg=clamp((S.agg||0)+15,0,100); } } const before=S.C[t]&&S.C[t].st; const cb=E.cbWhy?E.cbWhy(t):1; const e=dp0(t,a); if(!e&&a==='war'&&before!=='war'){ S.C[t].mine=1; S.agg=clamp((S.agg||0)+(cb?5:12),0,100); } return e; };
 if(E.onPeaceOffer===undefined||true) E.onPeaceOffer=t=>{ st(); const c=S.C[t]; if((c.ofT||0)>S.day) return; c.ofT=S.day+170; const e=E.peaceOfferEv(t); if(e) E.pendingEvent={ev:e,hist:0}; };
 const ld4=E.load; E.load=function(o){ const s=ld4(o); S=s; for(const t in s.C){ const c=s.C[t]; if(c.st==='war'&&c.wK==null) c.wK=c.warStart; } return s; };
-E.wars4=landWars;
+E.wars4=()=>{ st(); return landWars(); };
 })();

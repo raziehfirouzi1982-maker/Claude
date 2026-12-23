@@ -142,7 +142,7 @@ U.sheets.res=function(){ const s=S(); const n=E.rSlots(); let h='<div class="car
     const done=s.techs[t.id], act=s.rs.some(r=>r.id===t.id), err=done||act?null:E.canStart(t.id);
     const days=Math.max(Math.ceil(E.tcost(t.id)/Math.max(0.05,s.stat.rpd*1.6)), E.techFloor?E.techFloor(t.id):0); const dsc=Math.round((1-E.techDisc(t.id))*100);
     h+='<div class="card tech '+(done?'done':act?'act':err?'lock':'')+'"><img class="tic" src="'+D.techIcon(t)+'" alt=""><div class="row"><b>'+t.n+'</b><span>'+(done?'✓ انجام شد':act?'در جریان':'≈'+(days>500?fa(Math.round(days/365))+' سال':fa(days)+' روز')+(dsc>0?' <em class="dsc">'+fa(dsc)+'٪ آسان‌تر</em>':''))+'</span></div><div class="mut">'+t.d+'</div>'+
-      (done||act?'':btn('res:'+t.id, err||'شروع پژوهش', err?'ghost':'', !!err))+'</div>'; });
+      (done||act?'':btn('res:'+t.id, err||'شروع پژوهش', err?'ghost':'', !!err)+(err&&E.resGoal&&s.rgoal!==t.id?btn('rgoal:'+t.id,'هدف من','ghost'):''))+'</div>'; });
   return ['پژوهش و فناوری', h]; };
 
 /* ───────── دولت: نظام، برنامهٔ سیاسی، اپوزیسیون، دین ───────── */

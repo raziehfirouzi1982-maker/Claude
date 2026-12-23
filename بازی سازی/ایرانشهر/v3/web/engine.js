@@ -338,7 +338,7 @@ E.canBuild = function(i,k){
   if(used>=cap) return 'جایگاه خالی نیست ('+E.fa(cap)+' از '+E.fa(cap)+')';
   { const e=E.need(B.cost); if(e) return e; }
   return null; };
-E.need = c=> S.cash>=c? null : 'خزانه کم است: '+E.fmtT(c)+' لازم است و '+(S.cash>0?E.fmtT(S.cash)+' داری':'خزانه خالی است')+' (میلیارد تومان)';
+E.need = c=> S.cash>=c? null : 'خزانه کم است: '+E.money(c)+' لازم است و '+(S.cash>0?E.money(S.cash)+' داری':'خزانه خالی است');
 E.build = function(i,k){ const err=E.canBuild(i,k); if(err) return err;
   const B=D.B[k]; S.cash -= B.cost; const tt=Math.round(B.t/(1+mod('build'))); S.R[i].q.push({k, t:tt, t0:tt}); return null; };
 E.infraCost = i=>D.INFRA.cost*(1+S.R[i].inf*0.6)*(1-mod('infra'));
