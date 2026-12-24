@@ -2,12 +2,12 @@
 """موسیقی ضربدار تاریک ۱۴۴ ضرب در دقیقه، سبک ادیت‌های ریلز؛ اصیل و بدون نمونه.
 سل، گام حجاز: 808 اشباع‌شده، کیک، کلپ، های‌هت، زنگ FM و استاب.
 استفاده: python3 sounds/tools/dark_reels_144.py <خروجی.wav> [--stems]  یا  --sounds <پوشه> برای صداهای تکی
-یک ضرب = 10 فریم در 24fps؛ یک میزان = 40 فریم؛ 8 میزان + دم.
+یک ضرب = 10 فریم در 24fps؛ یک میزان = 40 فریم؛ 8 میزان و نیم.
 """
 import sys,numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter,sosfilt,sosfiltfilt
-SR=48000;FR=SR//24;BEAT=10*FR;N=int(SR*(320/24));rng=np.random.default_rng(238)
+SR=48000;FR=SR//24;BEAT=10*FR;N=int(SR*(340/24));rng=np.random.default_rng(238)
 def filt(a,k,f,o=2): return sosfilt(butter(o,f,k,fs=SR,output='sos'),a,axis=0)
 def T(d): return np.arange(int(d*SR))/SR
 def nz(d): return rng.normal(size=int(d*SR))
@@ -109,16 +109,19 @@ def compose():
     put(fx,sweep(38/24,250,11000,2.8),241,.42)
     kk(280,1.1);put(bs,st(bass(G1-0,1.60,None,3.)),280,.85);put(ml,stab([43,55,59,62,67],1.2),280,.75);put(ml,pad([43,55,59,62],1.6,1600)*np.linspace(1,0,int(1.6*SR))[:,None]**1.2,280,1.3)
     for f,n,g in((280,79,.5),(286,86,.34),(292.5,91,.24),(300,91,.12)): put(ml,wide(bell(n,1.2),16),f,g)
+    put(fx,st(boom(.80,40,1.2,4.5)),320,.62);put(bs,st(filt(bass(G1,.5,drive=2.2),'lowpass',420)),320,.5);put(ml,wide(bell(67,1.0),11),320,.42);put(ml,pad([43,55,59,62],2.4,1100)*np.linspace(1,0,int(2.4*SR))[:,None]**1.3,281,.9)
     d=duck(K,.72,.15);return dr,bs*duck(K,.55,.09),ml*d,fx*duck([f for f in K if f not in(0,80,200,280)],.4,.12)
 # ---- picture-locked effects (light tubes, gates, whip, neon)
 def whoosh(d,pk,lo,hi,p0,p1):
     t=T(d)/d;e=np.where(t<pk,(t/pk)**2.4,((1-t)/(1-pk))**1.7);a=filt(nz(d),'bandpass',[lo,hi])*e;p=(p0+(p1-p0)*t+1)*np.pi/4;return np.stack([a*np.cos(p),a*np.sin(p)],-1)
 def tube(d=.5): t=T(d);a=(np.sign(np.sin(2*np.pi*100*t))*.3+np.sin(2*np.pi*200*t+.4)*.4+filt(nz(d),'bandpass',[3000,9000])*.25)*np.exp(-t*9);c=filt(nz(d),'bandpass',[2500,8000])*np.exp(-t*300)*1.4;return filt(a+c,'bandpass',[180,9000])
+def iris(d):  # tiny servo + metal leaves: the lens opening
+    t=T(d);w=np.sin(2*np.pi*np.cumsum(620+1500*(t/d)**.7)/SR)*.25*np.sin(np.pi*np.minimum(1,t/d*1.15))**.6;c=sum(filt(nz(d),'bandpass',[3200+300*i,9500])*np.exp(-np.abs(t-.03-.028*i)*420)*.6 for i in range(6));return w+c
 def jet(d): t=T(d);a=filt(nz(d),'lowpass',900)*.6+filt(nz(d),'bandpass',[900,3800])*.35;w=.12*np.sin(2*np.pi*np.cumsum(1450+260*np.sin(2*np.pi*.7*t))/SR);return wide(a+w,12)
 def sfx():
     b=np.zeros((N,2))
     for i,f in enumerate((0,10,20,30,40,50,60)): put(b,st(tube(.45),(0,-.7,.7,0,-.4,.4,0)[i]),f,.32)
-    put(b,sweep(.6,200,2600,1.6)*1.,55,.22)
+    put(b,sweep(.6,200,2600,1.6)*1.,55,.22);put(b,st(iris(.26)),.4,.55)
     j=jet(80/24);e=np.minimum(1,np.arange(len(j))/(.03*SR))*np.linspace(1,.8,len(j));put(b,j*e[:,None],80,.12);put(b,jet(80/24)*np.linspace(1,.5,80*FR)[:,None],200,.13)
     for f in GATE_HITS: put(b,whoosh(.17,.5,500,5200,-.8 if int(f)%2 else .8,.8 if int(f)%2 else -.8),f-2,.40)
     put(b,whoosh(1.0,.45,160,2600,-1,1),168,.75);put(b,whoosh(.9,.5,200,3600,1,-1),203,.55);put(b,whoosh(1.5,.8,150,2400,-.3,.3),244,.4)
@@ -132,14 +135,14 @@ def master(x,drive=.95):
 def singles(d):
     import os,subprocess
     os.makedirs(d,exist_ok=True);dr,bs,ml,fx=compose();src=(dr+bs*.9+ml*.8)[int(80*FR):int(120*FR)];j=jet(4.);j*=np.minimum(1,np.arange(len(j))/(.25*SR))[:,None]*np.minimum(1,(len(j)-np.arange(len(j)))/(.6*SR))[:,None]
-    S={'neon-tube-strike':st(tube(.7)),'light-gate-pass':whoosh(.30,.5,500,5200,-.8,.8),'camera-whip-long':whoosh(1.,.45,160,2600,-1,1),'small-jet-engine-bed':j,'beat-tape-stop':fade(tape_stop(src,16/24),.001,.06),'metal-bell-hijaz-hit':wide(bell(79,1.2),9),'distorted-808-slide-g':st(bass(G1,.9,G1+12))}
+    S={'neon-tube-strike':st(tube(.7)),'lens-iris-open':st(iris(.30)),'light-gate-pass':whoosh(.30,.5,500,5200,-.8,.8),'camera-whip-long':whoosh(1.,.45,160,2600,-1,1),'small-jet-engine-bed':j,'beat-tape-stop':fade(tape_stop(src,16/24),.001,.06),'metal-bell-hijaz-hit':wide(bell(79,1.2),9),'distorted-808-slide-g':st(bass(G1,.9,G1+12))}
     for n,a in S.items():
         a=a/np.abs(a).max()*.88;wavfile.write('/tmp/_s.wav',SR,(a*32767).astype('i2'));subprocess.run(['ffmpeg','-y','-loglevel','error','-i','/tmp/_s.wav','-b:a','160k',f'{d}/{n}.mp3'],check=True)
 if __name__=='__main__':
     if sys.argv[1]=='--sounds': singles(sys.argv[2]);sys.exit()
     dr,bs,ml,fx=compose();s=sfx();music=filt(dr,'lowpass',120)*.50+filt(dr,'highpass',120)*.98+bs*.46+ml*1.02+fx*.60
     # the opening stays about 5 dB under the drop, and the bar before each drop leans back
-    e=np.interp(np.arange(N)/FR,[0,3,39,40,69,70,79.9,80,160,162,199.9,200,320],[.86,.55,.55,.62,.72,.60,.60,1,1,.92,.80,1.04,1.04])[:,None];music=music*e;s=s*np.sqrt(e)
+    e=np.interp(np.arange(N)/FR,[0,3,39,40,69,70,79.9,80,160,162,199.9,200,340],[.86,.55,.55,.62,.72,.60,.60,1,1,.92,.80,1.04,1.04])[:,None];music=music*e;s=s*np.sqrt(e)
     dip=np.ones(N)
     for c,ms in((80,60),(200,45),(280,70)): i=int(c*FR);n=int(ms*SR/1000);dip[i-n:i]*=np.linspace(1,.12,n)**.6
     music=music*dip[:,None];s=s*dip[:,None]
