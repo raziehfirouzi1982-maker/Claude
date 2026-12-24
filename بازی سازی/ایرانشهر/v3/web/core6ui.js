@@ -7,6 +7,7 @@ const wrap=(k,f)=>{ const o=U.sheets[k]; if(o) U.sheets[k]=function(){ const r=o
 const act=(n,f)=>{ U.acts[n]=f; };
 
 /* ───── کار پیشنهادی بالای هر برگه ───── */
+act('front',p=>{ const e=p[1]==='send'?E.frontSend():p[1]==='reb'?E.rebGo():E.backGo(); if(!e) U.toast(p[1]==='send'?fa(E.frontN)+' لشکر راهی جبهه شد':p[1]==='reb'?'لشکرها راهی '+E.REG[E.frontN].n+' شدند':'حمله برای پس گرفتن '+E.REG[E.frontN].n+' آغاز شد'); return e; });
 const adv=k=>{ const L=E.advise(k); return L.length?'<div class="card adv6"><b>کار پیشنهادی</b>'+L.map(a=>'<button class="av" data-act="'+a.act+'"><b>'+a.t+'</b><small>'+a.why+'</small></button>').join('')+'</div>':''; };
 ['gov','mil','dip'].forEach(k=>wrap(k,r=>[r[0],adv(k)+r[1]]));
 

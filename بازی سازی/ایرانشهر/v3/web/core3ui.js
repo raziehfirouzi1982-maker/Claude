@@ -56,7 +56,7 @@ U.overExtra=R=>'<div class="fx">دولت تو: <b>'+R.face+'</b>'+(R.dem&&(R.dem
 U.overMem=R=>R.mem&&R.mem.length?'<div class="mm"><small>از این سال‌ها چه می‌ماند</small>'+R.mem.map(d=>'<p><b>'+esc(d.t)+'</b>: '+esc(d.o)+'</p>').join('')+'</div>':'';
 
 /* ───── سختی بازی ───── */
-const HK='iranshahr-hard', HN=['آسان','معمولی','سخت'], HX=['مردم صبورترند و دشمن ضعیف‌تر.','همان‌طور که طراحی شده؛ بی‌عملی می‌بازد.','قول شکسته گران‌تر، دشمن قوی‌تر.']; let hard=ls.get(HK)==null?1:+ls.get(HK);
+const HK='iranshahr-hard', HN=['آسان','معمولی','سخت'], HX=['برای بازی اول خوب است: مردم صبورتر، خزانه پرتر و فرصت نجات بیشتر.','همان‌طور که طراحی شده؛ بی‌عملی می‌بازد.','قول شکسته گران‌تر، دشمن قوی‌تر.']; let hard=ls.get(HK)==null?(ls.get('iranshahr-tour')?1:0):+ls.get(HK);
 const ng=E.newGame; E.newGame=(era,sd,h)=>ng(era,sd,h==null?hard:h);
 const hb=document.createElement('div'); hb.className='hsel'; const hdraw=()=>{ hb.innerHTML='<div class="seg">'+HN.map((n,i)=>'<button class="'+(i===hard?'on':'')+'" data-h="'+i+'">'+n+'</button>').join('')+'</div><small>'+HX[hard]+'</small>'; }; hdraw();
 hb.addEventListener('click',e=>{ const b=e.target.closest('[data-h]'); if(!b) return; hard=+b.dataset.h; ls.set(HK,hard); hdraw(); });

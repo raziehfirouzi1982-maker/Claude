@@ -112,15 +112,32 @@ const STEPS=[
  {k:'goals', q:'#goal', t:'این هدف توست', x:'هر دوره چند هدف کوتاه و یک هدف بزرگ دارد. رویش بزن و ببین.', done:'دیدم'},
  {k:'build', q:null, t:'یک استان را بساز', x:'روی هر استان ایران بزن و کارخانهٔ اقتصادی بساز. درآمد فردا از همین‌جا می‌آید.', on:()=>{ U.closeSheet(); U.setMode(1); if(E.focusIran) E.focusIran(); }},
  {k:'res', q:'#tabs [data-tab="res"]', t:'یک پژوهش آغاز کن', x:'برگهٔ پژوهش را باز کن و یکی را انتخاب کن. عدد روی زبانه یعنی جای خالی داری.', on:()=>U.closeSheet()},
+ {k:'fight', q:null, t:'اولین نبرد', x:'', on:()=>fightOn()},
  {k:'next', q:'#next', t:'حالا زمان را جلو ببر', x:'این دکمه روزها را تا اتفاق بعدی جلو می‌برد. هر وقت خواستی با ❚❚ بایست.', on:()=>U.closeSheet()}];
 let hi=null;
-function tourShow(){ if(hi){ hi.classList.remove('hi'); hi=null; } const s=STEPS[tour.i]; s.on&&s.on(); if(s.q){ hi=$(s.q); hi&&hi.classList.add('hi'); }
-  card.querySelector('.tx').innerHTML='<b>'+s.t+'</b><p>'+s.x+'</p>'; card.querySelector('.dots').innerHTML=STEPS.map((q,i)=>'<i class="'+(i<tour.i?'d':i===tour.i?'c':'')+'"></i>').join(''); card.querySelector('[data-t=next]').textContent=tour.i===STEPS.length-1?'تمام':'بعدی'; card.hidden=true; void card.offsetWidth; card.hidden=false; }
+/* نبرد آموزشی: دو حلقه روی نقشه جای لمس را نشان می‌دهد */
+const pinA=mk('tpinA','tpin','<i></i><span></span>'), pinB=mk('tpinB','tpin bad','<i></i><span></span>'); let fT=null, fGo=false, fit=null;
+const fightCan=()=>{ const s=S(); return !!E.tutStart&&!!s&&(!!s.tut||(s.day<=60&&!E.wars4().length)); };
+const fTx=(t,x,n)=>{ card.querySelector('.tx').innerHTML='<b>'+t+'</b><p>'+x+'</p>'; const b=card.querySelector('[data-t=next]'); b.hidden=!n; if(n) b.textContent=n; };
+function fightOn(){ U.closeSheet(); U.clearSel(); fGo=false; const t=E.tutStart(); if(!t){ STEPS[tour.i].x='این بار دشمنی نزدیک نیست.'; return; } const R=E.REG, A=R[t.from], B=R[t.r]; U.mapChanged(); U.setMode(3); const [vw,vh]=U.vw();
+  /* قاب خالی کنار کارت آموزش؛ چون دوربین کج است، چند بار سنجیده و جابه‌جا می‌شود */
+  const wide=vw>vh, fr=wide?[290,vh<480?120:170,vw-110,vh-85]:[60,370,vw-90,vh-130], cx=(fr[0]+fr[2])/2, cy=(fr[1]+fr[3])/2; U.cam.z=16; U.cam.x=(A.lx+B.lx)/2; U.cam.y=(A.ly+B.ly)/2;
+  fit={A,B,cx,cy,w:fr[2]-fr[0],h:fr[3]-fr[1],n:16}; document.body.classList.add('tfight'); U.setDirty();
+  STEPS[tour.i].x='گروهی مسلح <u>'+B.n+'</u> را گرفته. اول نشان سربازهایت در <u>'+A.n+'</u> را لمس کن، بعد خود '+B.n+' را.'; clearInterval(fT); fT=setInterval(fightTick,90); }
+function fitStep(){ const f=fit, a=U.toS(f.A.lx,f.A.ly), b=U.toS(f.B.lx,f.B.ly), q=Math.min(f.w/Math.max(1,Math.abs(a[0]-b[0])),f.h/Math.max(1,Math.abs(a[1]-b[1]))), ex=(a[0]+b[0])/2-f.cx, ey=(a[1]+b[1])/2-f.cy; if(--f.n<0||(q>=.98&&Math.hypot(ex,ey)<5)){ fit=null; return; }
+  U.cam.x+=ex/U.cam.z*.75; U.cam.y+=ey/U.cam.z*.75; if(q<1) U.cam.z=Math.max(6.2,U.cam.z*Math.max(.7,q*.98)); U.setDirty(); }
+function fightTick(){ const s=S(), t=s&&s.tut; if(!tour||!t){ fightOff(); return; } if(fit) fitStep(); const q=U.sel(), on=q&&q.units, R=E.REG, ev=!$('#ev').hidden; const put=(p,i,dy,tx,show)=>{ p.hidden=!show||ev||!!U.sheetKey(); if(p.hidden) return; const a=U.toS(R[i].lx,R[i].ly); p.style.transform='translate('+a[0].toFixed(1)+'px,'+(a[1]+dy).toFixed(1)+'px)'; p.lastChild.textContent=tx; };
+  put(pinA,t.from,18,'۱. سربازها',!fGo&&!on); put(pinB,t.r,0,fGo?'':'۲. حمله',fGo||on); }
+function fightOff(){ fit=null; document.body.classList.remove('tfight'); clearInterval(fT); fT=null; pinA.hidden=pinB.hidden=true; card.querySelector('[data-t=next]').hidden=false; }
+const or0=E.order; E.order=function(u,i){ const e=or0.apply(E,arguments); const s=S(); if(!e&&tour&&!fGo&&s&&s.tut&&s.tut.r===i&&STEPS[tour.i].k==='fight'){ fGo=true; setTimeout(()=>{ if(!tour||!fGo) return; const n=S().tut?E.REG[S().tut.r].n:''; fTx('نیروها درگیر شدند','زمان را راه انداختم. قدرت و روحیهٔ لشکر نتیجهٔ نبرد '+n+' را می‌سازد.',null); const b=$('#speed [data-s="2"]'); b?b.click():U.pause(false); },60); } return e; };
+E.onTut=k=>{ if(!tour||STEPS[tour.i].k!=='fight') return; fightOff(); fGo=false; U.pause(true); U.mapChanged(); U.topbar(); fTx(k==='win'?'پیروزی!':'آرامش برگشت',k==='win'?'استان آزاد شد: ۱۵ قدرت سیاسی و دو واحد رضایت گرفتی. لشکرها به پادگانشان برمی‌گردند. در جنگ واقعی هم همین دو لمس کافی است؛ منطقهٔ قرمز یعنی حمله.':'نیروی محلی گروه مسلح را بیرون کرد.','ادامه'); };
+function tourShow(){ if(hi){ hi.classList.remove('hi'); hi=null; } if(STEPS[tour.i].k==='fight'&&!fightCan()) tour.i++; const s=STEPS[tour.i]; s.on&&s.on(); if(s.q){ hi=$(s.q); hi&&hi.classList.add('hi'); }
+  card.querySelector('.tx').innerHTML='<b>'+s.t+'</b><p>'+s.x+'</p>'; card.querySelector('.dots').innerHTML=STEPS.map((q,i)=>'<i class="'+(i<tour.i?'d':i===tour.i?'c':'')+'"></i>').join(''); card.querySelector('[data-t=next]').textContent=tour.i===STEPS.length-1?'تمام':s.k==='fight'&&S().tut?'خودت حمله کن':'بعدی'; card.hidden=true; void card.offsetWidth; card.hidden=false; }
 function tourStart(){ if(!S()||S().over) return; U.pause(true); tour={i:0}; tourShow(); }
-function tourEnd(say){ if(!tour) return; const fin=tour.i>=STEPS.length-1; tour=null; card.hidden=true; if(hi){ hi.classList.remove('hi'); hi=null; }
+function tourEnd(say){ if(!tour) return; fightOff(); if(S()&&S().tut&&E.tutEnd){ E.tutEnd(false); U.mapChanged(); } const fin=tour.i>=STEPS.length-1; tour=null; card.hidden=true; if(hi){ hi.classList.remove('hi'); hi=null; }
   if(!ls.get(TK)){ ls.set(TK,'1'); if(fin&&S()&&!S().over){ S().pp+=30; U.toast('آموزش تمام شد: ۳۰ قدرت سیاسی هدیه'); U.topbar(); } else if(say) U.toast('آموزش از منوی ☰ دوباره باز می‌شود'); } }
 function tourDid(k){ if(!tour||STEPS[tour.i].k!==k) return; if(k==='goals') return; if(tour.i>=STEPS.length-1){ tourEnd(); return; } tour.i++; setTimeout(()=>{ if(tour) tourShow(); },k==='next'?0:900); }
-card.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b||!tour) return; if(b.dataset.t==='skip'){ tour.i=Math.min(tour.i,STEPS.length-2); tourEnd(1); U.pause(false); return; } if(tour.i>=STEPS.length-1){ tourEnd(); U.pause(false); return; } tour.i++; tourShow(); });
+card.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b||!tour) return; if(b.dataset.t==='skip'){ tour.i=Math.min(tour.i,STEPS.length-2); tourEnd(1); U.pause(false); return; } if(STEPS[tour.i].k==='fight'&&S().tut){ if(!fGo){ const t=S().tut; U.clearSel(); S().U.forEach(u=>{ if(u.o==='IRN'&&u.k==='div'&&u.r===t.from&&!u.path.length) E.order(u,t.r); }); } return; } if(tour.i>=STEPS.length-1){ tourEnd(); U.pause(false); return; } tour.i++; tourShow(); });
 U.acts.tour=()=>{ U.closeSheet(); tourStart(); return true; };
 const b0=E.build; E.build=function(){ const e=b0.apply(E,arguments); if(!e) tourDid('build'); return e; };
 if(E.startRes){ const r0=E.startRes; E.startRes=function(){ const e=r0.apply(E,arguments); if(!e) tourDid('res'); return e; }; }
