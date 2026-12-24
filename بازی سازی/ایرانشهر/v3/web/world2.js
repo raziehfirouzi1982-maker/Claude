@@ -228,7 +228,7 @@ const ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 
 // برگهٔ پایگاه آمریکا
 function shBase(id){ const s=S(), b=E.BASES[id], I=E.baseInfo(id); const lv=Math.min(3,1+Math.floor((E.jdate()[0]-b.a)/6));
-  let h='<div class="card"><div class="row"><b>'+b.n+'</b><span>'+E.name(b.t)+'</span></div><div class="mut">پایگاه نظامی آمریکا · سطح '+fa(lv)+(I.off?' · <b>از کار افتاده؛ '+fa(s.baseOff[id]-s.day)+' روز دیگر</b>':'')+'</div>';
+  let h='<div class="card"><div class="row"><b>'+b.n+'</b><span>'+E.name(b.t)+'</span></div><div class="mut">'+(k=>k.n+' آمریکا'+(k.ad?' با آتشبار پاتریوت':''))(E.baseKind(b))+' · سطح '+fa(lv)+(I.off?' · <b>از کار افتاده؛ '+fa(s.baseOff[id]-s.day)+' روز دیگر</b>':'')+'</div>';
   h+=U.bar(I.hp,'#e0433a')+'<div class="mut">استحکام پایگاه '+fa(Math.round(I.hp))+' از ۱۰۰؛ با رسیدن به صفر به‌کلی نابود می‌شود.</div>';
   h+='<div class="actc">'+U.btn('usb:msl:'+id,'🚀 حملهٔ موشکی (تا ۲۰ موشک · ۳۰ قدرت)','danger',!I.msl)+'<div class="ad">'+(I.msl?'موشک‌های بالستیک به باند، آشیانه‌ها و انبارهای پایگاه شلیک می‌شوند. پدافند آمریکا حدود نیمی را می‌زند.':'پایگاه بیرون از برد موشک‌هاست یا کمتر از ۶ موشک داری.')+'</div></div>';
   h+='<div class="actc">'+U.btn('usb:air:'+id,'✈ حملهٔ هوایی ('+fa(I.sq.length)+' اسکادران · ۳۰ قدرت)','danger',!I.sq.length)+'<div class="ad">'+(I.sq.length?'جنگنده‌ها پایگاه را بمباران می‌کنند؛ بخشی از آن‌ها ممکن است آسیب ببینند.':'هیچ اسکادرانی در برد این پایگاه نیست.')+'</div></div>';

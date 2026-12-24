@@ -244,7 +244,7 @@ cv.addEventListener('pointerup',endP); cv.addEventListener('pointercancel',e=>{ 
 cv.addEventListener('wheel',e=>{ e.preventDefault(); const m=toW(e.offsetX,e.offsetY); cam.z*=Math.exp(-e.deltaY*0.0015); clampCam(); cam.x=m[0]-(e.offsetX-VW/2)/cam.z; cam.y=m[1]-(e.offsetY-VH/2)/cam.z; clampCam(); dirty=true; },{passive:false});
 function regionAt(sx,sy){ const [wx,wy]=toW(sx,sy); for(let i=0;i<NR;i++){ const b=REG[i].bb; if(wx<b[0]||wx>b[2]||wy<b[1]||wy>b[3]) continue; if(ctx.isPointInPath(RP[i],wx,wy)) return i; } return -1; }
 function tap(sx,sy){
-  for(const t of (UI.extraTaps||[])){ if(Math.hypot(sx-t.x,sy-t.y)<16){ if(t.fn) t.fn(); else toast(t.msg); return; } }
+  for(const t of (UI.extraTaps||[])){ if(Math.hypot(sx-t.x,sy-t.y)<(t.r||16)){ if(t.fn) t.fn(); else toast(t.msg); return; } }
   // ابتدا ژتون یگان
   for(const t of (UI.mvTokens||[])){ if(sx>=t.x0-6&&sx<=t.x0+t.w+6&&sy>=t.y0-6&&sy<=t.y0+t.h+6){ selectStack(t.s); return; } }
   for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.cluster){ const [wx,wy]=toW(t.cluster.x,t.cluster.y); cam.x=wx; cam.y=wy; cam.z=Math.max(CLZ+0.4,cam.z*1.9); clampCam(); dirty=true; return; } if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
@@ -265,9 +265,9 @@ function strikeInfo(i){ const sq=S.U.filter(u=>u.o==='IRN'&&u.k==='sq'&&E.dist(u
   const nv=REG[i].coast? S.U.filter(u=>u.o==='IRN'&&u.k==='nv'&&(E.navReach?E.navReach(u,i):E.dist(u.home,i)<=D.U.nv.range)) : [];
   const mt=new Set(E.mslTargets()); return {sq, nv, msl: mt.has(i)&&S.msl>0}; }
 function shStrike(i){ const x=S.R[i], I=strikeInfo(i); let h='<div class="card"><div class="row"><b>'+REG[i].n+'</b><span>'+E.name(x.c)+' · در جنگ</span></div>';
-  h+='<div class="actc">'+btn('strk:air:'+i,'✈ بمباران هوایی ('+fa(I.sq.length)+' اسکادران)','',!I.sq.length)+'<div class="ad">'+(I.sq.length?'جنگنده‌های در برد این منطقه را بمباران می‌کنند و توان و روحیهٔ نیروهای آن پایین می‌آید.':'هیچ اسکادرانی در برد ۱۵۰۰ کیلومتری نیست. پایگاه هوایی نزدیک‌تر بساز یا اسکادران را جابه‌جا کن.')+'</div></div>';
-  h+='<div class="actc">'+btn('strk:nav:'+i,'⚓ حملهٔ دریایی و محاصره ('+fa(I.nv.length)+' ناوگروه)','',!I.nv.length)+'<div class="ad">'+(!REG[i].coast?'این منطقه ساحل ندارد.':I.nv.length?'ناوگروه‌ها ساحل را محاصره و بمباران می‌کنند و تجارت دشمن کم می‌شود.':'ناوگروهی در دریای کنار این ساحل نیست.')+'</div></div>';
-  h+='<div class="actc">'+btn('strk:msl:'+i,'🚀 حملهٔ موشکی ('+fa(Math.min(S.msl,25,E.mslLeft()))+' موشک)','danger',!I.msl||!E.mslLeft())+'<div class="ad">'+(I.msl?'هر پایگاه موشکی روزی ۸ پرتاب دارد؛ امروز '+fa(E.mslLeft())+' پرتاب مانده است.':'این منطقه بیرون از برد موشک‌هاست یا موشک نداری.')+'</div></div>';
+  h+='<div class="actc">'+btn('strk:air:'+i,'✈ بمباران هوایی ('+fa(I.sq.length)+' اسکادران · ۱ قدرت)','',!I.sq.length)+'<div class="ad">'+(I.sq.length?'جنگنده‌های در برد این منطقه را بمباران می‌کنند و توان و روحیهٔ نیروهای آن پایین می‌آید.':'هیچ اسکادرانی در برد ۱۵۰۰ کیلومتری نیست. پایگاه هوایی نزدیک‌تر بساز یا اسکادران را جابه‌جا کن.')+'</div></div>';
+  h+='<div class="actc">'+btn('strk:nav:'+i,'⚓ حملهٔ دریایی و محاصره ('+fa(I.nv.length)+' ناوگروه · ۱ قدرت)','',!I.nv.length)+'<div class="ad">'+(!REG[i].coast?'این منطقه ساحل ندارد.':I.nv.length?'ناوگروه‌ها ساحل را محاصره و بمباران می‌کنند و تجارت دشمن کم می‌شود.':'ناوگروهی در دریای کنار این ساحل نیست.')+'</div></div>';
+  h+='<div class="actc">'+btn('strk:msl:'+i,'🚀 حملهٔ موشکی ('+fa(Math.min(S.msl,25,E.mslLeft()))+' موشک · ۱ قدرت)','danger',!I.msl||!E.mslLeft())+'<div class="ad">'+(I.msl?'هر پایگاه موشکی روزی ۸ پرتاب دارد؛ امروز '+fa(E.mslLeft())+' پرتاب مانده است.':'این منطقه بیرون از برد موشک‌هاست یا موشک نداری.')+'</div></div>';
   h+=btn('strk:info:'+i,'جزئیات منطقه','ghost sm')+'</div>';
   return ['حمله به '+REG[i].n, h]; }
 
@@ -504,17 +504,17 @@ function act(a,ok){ const p=a.split(':'); let err=null; if(!ok && UI.guard && UI
       if(t==='none'){ sq.forEach(u=>u.mis=null); toast('جنگنده‌ها به پایگاه برگشتند'); break; }
       if(!sq.length){ err='اسکادران جنگنده نداری'; break; }
       const set=new Set(); S.R.forEach((x,i)=>{ const okT = t==='bomb'? E.enemy(x.c) : t==='ad'? x.c==='IRN' : (E.enemy(x.c)||x.c==='IRN'||E.status(x.c)==='ally'); if(okT && sq.some(u=>E.dist(u.home,i)<=D.U.sq.range)) set.add(i); });
-      startTarget(set, i=>{ let n=0; sq.forEach(u=>{ if(!E.setMission(u, t==='ad'?'sup':t, i)) n++; }); if(t==='ad') sq.forEach(u=>{ if(u.mis) u.mis.t='sup'; }); toast(fa(n)+' اسکادران به مأموریت رفت'); endTarget(); }, t==='bomb'?'منطقهٔ دشمن را برای بمباران لمس کن.':t==='ad'?'استانی را که باید از آسمانش دفاع شود لمس کن.':'منطقهٔ نبرد را برای برتری هوایی لمس کن.', 'هدفی در برد جنگنده‌ها نیست'); return; }
+      startTarget(set, i=>{ if(t==='bomb'&&E.milPP){ const e=E.milPP(); if(e){ toast(e); endTarget(); return; } } let n=0; sq.forEach(u=>{ if(!E.setMission(u, t==='ad'?'sup':t, i)) n++; }); if(t==='ad') sq.forEach(u=>{ if(u.mis) u.mis.t='sup'; }); toast(fa(n)+' اسکادران به مأموریت رفت'); endTarget(); }, t==='bomb'?'منطقهٔ دشمن را برای بمباران لمس کن.':t==='ad'?'استانی را که باید از آسمانش دفاع شود لمس کن.':'منطقهٔ نبرد را برای برتری هوایی لمس کن.', 'هدفی در برد جنگنده‌ها نیست'); return; }
     case 'nav': { const t=p[1]; const nv=S.U.filter(u=>u.o==='IRN'&&u.k==='nv');
       if(t==='none'){ nv.forEach(u=>u.mis=null); toast('ناوگان به پایگاه برگشت'); break; }
       if(!nv.length){ err='ناوگروه نداری'; break; }
       if(t==='escort'){ nv.forEach(u=>E.setMission(u,'escort')); toast(fa(nv.length)+' ناوگروه اسکورت نفتکش‌ها را آغاز کرد'); break; }
       const set=new Set(); S.R.forEach((x,i)=>{ if(E.enemy(x.c)&&REG[i].coast&&nv.some(u=>E.navReach?E.navReach(u,i):E.dist(u.home,i)<=D.U.nv.range)) set.add(i); });
-      startTarget(set, i=>{ let n=0; nv.forEach(u=>{ if(!E.setMission(u,'block',i)) n++; }); toast(fa(n)+' ناوگروه سواحل '+E.name(S.R[i].c)+' را محاصره کرد'); endTarget(); }, 'سواحل دشمن را برای محاصره لمس کن.', 'ساحل دشمنی در برد ناوگان نیست'); return; }
+      startTarget(set, i=>{ if(E.milPP){ const e=E.milPP(); if(e){ toast(e); endTarget(); return; } } let n=0; nv.forEach(u=>{ if(!E.setMission(u,'block',i)) n++; }); toast(fa(n)+' ناوگروه سواحل '+E.name(S.R[i].c)+' را محاصره کرد'); endTarget(); }, 'سواحل دشمن را برای محاصره لمس کن.', 'ساحل دشمنی در برد ناوگان نیست'); return; }
     case 'strk': { const k=p[1], i=+p[2], I=strikeInfo(i);
       if(k==='info'){ openRegion(i); return; }
-      if(k==='air'){ let n=0; I.sq.forEach(u=>{ if(!E.setMission(u,'bomb',i)) n++; }); if(!n){ err='اسکادرانی در برد نیست'; break; } toast(fa(n)+' اسکادران برای بمباران '+REG[i].n+' پرواز کرد'); if(UI.fxStrike) UI.fxStrike('air',i,I.sq); }
-      else if(k==='nav'){ let n=0; I.nv.forEach(u=>{ if(!E.setMission(u,'block',i)) n++; }); if(!n){ err='ناوگروهی در دسترس نیست'; break; } toast(fa(n)+' ناوگروه به سواحل '+REG[i].n+' رفت'); if(UI.fxStrike) UI.fxStrike('naval',i,I.nv); }
+      if(k==='air'){ let n=0; I.sq.forEach(u=>{ if(!E.setMission(u,'bomb',i)) n++; }); if(!n){ err='اسکادرانی در برد نیست'; break; } if(E.milPP&&(err=E.milPP())){ I.sq.forEach(u=>u.mis=null); break; } toast(fa(n)+' اسکادران برای بمباران '+REG[i].n+' پرواز کرد'); if(UI.fxStrike) UI.fxStrike('air',i,I.sq); }
+      else if(k==='nav'){ let n=0; I.nv.forEach(u=>{ if(!E.setMission(u,'block',i)) n++; }); if(!n){ err='ناوگروهی در دسترس نیست'; break; } if(E.milPP&&(err=E.milPP())){ I.nv.forEach(u=>u.mis=null); break; } toast(fa(n)+' ناوگروه به سواحل '+REG[i].n+' رفت'); if(UI.fxStrike) UI.fxStrike('naval',i,I.nv); }
       else if(k==='msl'){ const r=E.fireMissiles(i,Math.max(1,Math.min(S.msl,25,E.mslLeft()))); if(typeof r==='string'){ err=r; break; } toast('حمله به '+REG[i].n+': '+fa(r.hit)+' از '+fa(r.n)+' اصابت'); }
       closeSheet(); sel=null; topbar(); dirty=true; return; }
     case 'save': if(saveGame()) toast('بازی ذخیره شد'); return;

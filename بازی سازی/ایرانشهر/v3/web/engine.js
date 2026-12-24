@@ -506,8 +506,9 @@ function aiWarTick(){ // هفتگی
 }
 
 /* ───── حرکت و نبرد ───── */
+E.roadF=()=>1; // نسبت طول راه واقعی به خط راست؛ لایهٔ نقشه (war.js) آن را از خود راه‌ها می‌خواند
 function legDays(u, a, b){
-  const d = E.dist(a,b);
+  const d = E.dist(a,b)*E.roadF(a,b);
   const infA = S.R[a].c===S.me? S.R[a].inf : 2, infB = S.R[b].c===S.me? S.R[b].inf : 2;
   const sp = 38*(0.55+0.12*(infA+infB)/2)*(1+mod('speed')*(u.o===S.me?1:0))*(E.tm?E.tm(u,'s'):1);
   return Math.max(1, d/sp);
@@ -517,13 +518,16 @@ E.legDays = legDays;
 E.findPath = function(u, dst){
   const me=u.o; const ok = i=>{ const c=S.R[i].c; if(me===S.me) return E.passable(c) || E.enemy(c); return c===me || c===S.me || (S.C[c]&&S.C[c].st==='ally'&&me!=='REB'&&me!=='ISIS') || (me==='REB'||me==='ISIS'); };
   if(!ok(dst)) return null;
+  if(me===S.me && REG[u.r].nb.includes(dst)) return [dst]; // همسایه: یک‌راست از راه میان دو استان
+  const home=me===S.me && REG[u.r].o0==='IRN' && REG[dst].o0==='IRN';
+  const cost=(i,j)=> me!==S.me? E.dist(i,j) : legDays(u,i,j)*(home && REG[j].o0!=='IRN'?1.8:1); // سریع‌ترین راه، نه کوتاه‌ترین خط؛ میان دو استان ایران از خاک خودمان
   const dist=new Float64Array(NR).fill(1e18), prev=new Int32Array(NR).fill(-1), done=new Uint8Array(NR);
   dist[u.r]=0; const open=[u.r];
   while(open.length){ let bi=0; for(let k=1;k<open.length;k++) if(dist[open[k]]<dist[open[bi]]) bi=k;
     const i=open.splice(bi,1)[0]; if(done[i]) continue; done[i]=1; if(i===dst) break;
     const hostileHere = me===S.me && E.enemy(S.R[i].c) && i!==u.r;
     if(hostileHere) continue; // از منطقهٔ دشمن نمی‌توان رد شد؛ باید اول گرفته شود
-    for(const j of REG[i].nb){ if(done[j]||!ok(j)) continue; const nd=dist[i]+E.dist(i,j)*(E.enemy(S.R[j].c)?3:1);
+    for(const j of REG[i].nb){ if(done[j]||!ok(j)) continue; const nd=dist[i]+cost(i,j)*(E.enemy(S.R[j].c)?3:1);
       if(nd<dist[j]){ dist[j]=nd; prev[j]=i; open.push(j); } } }
   if(prev[dst]<0 && dst!==u.r) return amphib(u,dst);
   const p=[]; let k=dst; while(k!==u.r && k>=0){ p.unshift(k); k=prev[k]; } return p; };
@@ -559,6 +563,22 @@ function garrison(i, tag){ const x=S.R[i];
   if(tag==='REB'||tag==='ISIS') return 0.15;
   return (x.o===tag? 0.5+Math.min(1.4,x.pop*0.1) : 0.15) + (S.C[tag]?S.C[tag].pow/100:0.2); }
 E.garrison = garrison;
+/* توان مهاجم و مدافع در یک نبرد؛ هم نبرد و هم خط تعادل جنگ از همین می‌خوانند */
+function battlePow(i, live, side, defTag){ const x=S.R[i];
+    const defs = S.U.filter(u=>u.k==='div' && u.r===i && u.o===defTag);
+    const q0 = u=> (u.q||1)*(u.str/100)*(0.35+0.65*u.org/100);
+    const q = u=> q0(u)*(E.tm?E.tm(u,'a'):1), qd = u=> q0(u)*(E.tm?E.tm(u,'d'):1);
+    const atkMod = side===S.me? (1+mod('atk'))*(1+mod('morale')) : 1;
+    const defMod = defTag===S.me? (1+mod('def'))*(1+mod('morale')) : 1;
+    const A = live.reduce((a,u)=>a+q(u)*(u.amph?0.7:1)*(u._sur?1.6:1),0)*atkMod*airMod(i,side);
+    const garr = garrison(i, defTag);
+    const Dp = (defs.reduce((a,u)=>a+qd(u),0)+garr)*defMod*x.ter*(1+x.fort*0.12)*airMod(i,defTag);
+    return [A,Dp,defs]; }
+/* خط تعادل یک نبرد: ۱ یعنی مدافع زودتر می‌شکند، ‎−۱ یعنی مهاجم؛ صفر یعنی گره خورده */
+E.batBal = function(i){ const x=S.R[i], at=S.U.filter(u=>u.k==='div'&&u.atk===i); if(!at.length) return null; const side=at[0].o, live=at.filter(u=>u.o===side), dt=x.c; if(dt===side) return null;
+  const [A,Dp,defs]=battlePow(i,live,side,dt), k=7, dD=A*k, dA=Dp*k*0.85, nD=Math.max(1,defs.length); const g=Math.max(0,(x._gorg==null?100:x._gorg)-15)/Math.max(.01,dD/(defs.length+1)*1.3);
+  const tD=Math.max(g,...defs.map(u=>Math.max(0,Math.min(u.org-12,(u.str-10)*2.4))/Math.max(.01,dD/nD*1.1))), tA=Math.max(0,...live.map(u=>Math.max(0,u.org-15)/Math.max(.01,dA/live.length)));
+  return {side, def:dt, w:A+Dp, b:tA+tD>0?(tA-tD)/(tA+tD):0}; };
 function battleTick(){
   const fronts = {};
   S.U.forEach(u=>{ if(u.k==='div' && u.atk>=0){ (fronts[u.atk]=fronts[u.atk]||[]).push(u); } });
@@ -566,14 +586,7 @@ function battleTick(){
     const side = atks[0].o;
     const live = atks.filter(u=>u.o===side && (side===S.me? E.enemy(defTag) : defTag!==side));
     if(!live.length){ atks.forEach(u=>u.atk=-1); continue; }
-    const defs = S.U.filter(u=>u.k==='div' && u.r===i && u.o===defTag);
-    const q0 = u=> (u.q||1)*(u.str/100)*(0.35+0.65*u.org/100);
-    const q = u=> q0(u)*(E.tm?E.tm(u,'a'):1), qd = u=> q0(u)*(E.tm?E.tm(u,'d'):1);
-    const atkMod = side===S.me? (1+mod('atk'))*(1+mod('morale')) : 1;
-    const defMod = defTag===S.me? (1+mod('def'))*(1+mod('morale')) : 1;
-    let A = live.reduce((a,u)=>a+q(u)*(u.amph?0.7:1)*(u._sur?1.6:1),0)*atkMod*airMod(i,side);
-    const garr = garrison(i, defTag);
-    let Dp = (defs.reduce((a,u)=>a+qd(u),0)+garr)*defMod*x.ter*(1+x.fort*0.12)*airMod(i,defTag);
+    const [A,Dp,defs]=battlePow(i,live,side,defTag);
     const k=7;
     const dmgD = A*k*(0.8+rnd()*0.4), dmgA = Dp*k*0.85*(0.8+rnd()*0.4);
     const nD = Math.max(1,defs.length), nA=live.length;

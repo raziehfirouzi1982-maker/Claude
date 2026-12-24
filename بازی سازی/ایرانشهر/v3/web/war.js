@@ -9,7 +9,17 @@ const a0=U.anim; U.anim=()=>{ if(a0()) return true; const s=S(); if(!s) return f
   if(U.sel() && U.sel().k==='div') return true;
   return s.U.some(u=>u.o==='IRN'&&u.k==='div'&&u.path&&u.path.length) || s.R.some(x=>x._bat>0); };
 const ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function posOf(u){ const a=REG[u.r], b=REG[u.path[0]]; const f=Math.min(1,(u.pg||0)+U.dayFrac()/Math.max(1,u.leg||1)); const e=ez(f); return [a.lx+(b.lx-a.lx)*e, a.ly+(b.ly-a.ly)*e, Math.atan2(b.ly-a.ly,b.lx-a.lx)]; }
+/* راه میان دو منطقه: همان نواری که روی نقشه کشیده شده؛ نیرو روی خود راه می‌رود، نه خط راست میان دو شهر */
+let RX=null; const RC={}; U.road=function(a,b){ const k=a+'>'+b; if(k in RC) return RC[k]; const J=window.M3J&&window.M3J['roads.json']; if(!J) return null; if(!RX){ RX=new Map(); J.E.forEach(e=>{ RX.set(e.a+'>'+e.b,[e,0]); if(!RX.has(e.b+'>'+e.a)) RX.set(e.b+'>'+e.a,[e,1]); }); }
+  const q=RX.get(k); if(!q) return RC[k]=null; const M3=window.MAP3D; let p; if(M3&&M3.edgeGeo) p=M3.edgeGeo(q[0]).pt.map(z=>[z[0],z[1]]); else { p=[]; for(let i=0;i<q[0].p.length;i+=2) p.push([q[0].p[i],q[0].p[i+1]]); } if(q[1]) p=p.slice().reverse();
+  const A=REG[a], B=REG[b]; if(Math.hypot(p[0][0]-A.lx,p[0][1]-A.ly)>.3) p=[[A.lx,A.ly],...p]; else p[0]=[A.lx,A.ly]; const z=p[p.length-1]; if(Math.hypot(z[0]-B.lx,z[1]-B.ly)>.3) p=[...p,[B.lx,B.ly]]; else p[p.length-1]=[B.lx,B.ly]; const c=[0]; for(let i=1;i<p.length;i++) c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])); return RC[k]={p,c,L:c[c.length-1]}; };
+U.onRoad=function(a,b,e){ const g=U.road(a,b); if(!g||!g.L){ const A=REG[a], B=REG[b]; return [A.lx+(B.lx-A.lx)*e, A.ly+(B.ly-A.ly)*e, Math.atan2(B.ly-A.ly,B.lx-A.lx), 0]; }
+  const s=Math.max(0,Math.min(g.L,g.L*e)); let i=0, j=g.c.length-1; while(j-i>1){ const m=(i+j)>>1; if(g.c[m]>s) j=m; else i=m; } const t=(s-g.c[i])/((g.c[j]-g.c[i])||1), p=g.p[i], q=g.p[j]; return [p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t, Math.atan2(q[1]-p[1],q[0]-p[0]), i]; };
+E.roadF=(a,b)=>{ const g=U.road(a,b); if(!g||!g.L) return 1; const A=REG[a], B=REG[b]; return Math.max(1,Math.min(1.6,g.L/(Math.hypot(A.lx-B.lx,A.ly-B.ly)||1)/1.06)); };
+U.legE=u=>ez(Math.min(1,(u.pg||0)+U.dayFrac()/Math.max(1,u.leg||1)));
+function posOf(u){ return U.onRoad(u.r,u.path[0],U.legE(u)); }
+/* نقطه‌های مسیر برای کشیدن: از جای فعلی تا مقصد، روی راه‌ها */
+function track(u,mv){ const o=[]; let a=u.r; u.path.forEach((b,k)=>{ const g=U.road(a,b); let i0=0; if(!k){ const q=mv?U.onRoad(a,b,U.legE(u)):[REG[a].lx,REG[a].ly,0,0]; o.push([q[0],q[1]]); i0=mv&&g?q[3]+1:1; } if(g){ const st=Math.max(1,Math.round(1.6/U.cam.z*6)); for(let i=i0;i<g.p.length-1;i+=st) o.push(g.p[i]); } o.push([REG[b].lx,REG[b].ly]); a=b; }); return o; }
 function wTo(c){ const cam=U.cam, [VW,VH,DPR]=U.vw(); c.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(VW/2-cam.x*cam.z),DPR*(VH/2-cam.y*cam.z)); }
 function sTo(c){ const DPR=U.vw()[2]; c.setTransform(DPR,0,0,DPR,0,0); }
 function tok(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
@@ -22,10 +32,10 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
       c.lineWidth=(en?2.4:1.4)/cam.z; c.strokeStyle=en?'#ff6b5a':'#7fe0a0'; c.stroke(RP[j]); });
     c.lineWidth=(2.5+1.5*pulse)/cam.z; c.strokeStyle='#fff'; c.stroke(RP[sel.r]); sTo(c); }
   // ۲) مسیرها با خط‌چین متحرک و نشان مقصد
-  sTo(c); c.lineCap='round';
+  sTo(c); c.lineCap='round'; c.lineJoin='round'; const drawn=new Set();
   s.U.forEach(u=>{ if(u.o!=='IRN'||u.k!=='div'||!u.path||!u.path.length) return;
-    const atk=u.atk>=0; const start=moving(u)?posOf(u):[REG[u.r].lx,REG[u.r].ly];
-    const pts=[start,...u.path.map(j=>[REG[j].lx,REG[j].ly])].map(p=>U.toS(p[0],p[1]));
+    const atk=u.atk>=0; const tk=u.r+'>'+u.path.join()+'|'+(atk?'a':(u.pg||0).toFixed(2)); if(drawn.has(tk)) return; drawn.add(tk); /* چند لشکر روی یک مسیر، یک خط */
+    const pts=track(u,moving(u)).map(p=>U.toS(p[0],p[1]));
     c.setLineDash([7,6]); c.lineDashOffset=-(t/45)%13; c.lineWidth=2.4; c.strokeStyle=atk?'rgba(255,90,70,.95)':'rgba(255,224,138,.95)';
     c.beginPath(); c.moveTo(pts[0][0],pts[0][1]); for(let k=1;k<pts.length;k++) c.lineTo(pts[k][0],pts[k][1]); c.stroke(); c.setLineDash([]);
     const L=pts[pts.length-1]; c.fillStyle=atk?'#ff5a46':'#ffe08a'; c.beginPath(); c.arc(L[0],L[1],5,0,7); c.fill(); c.strokeStyle='#111'; c.lineWidth=1.5; c.stroke();
@@ -56,9 +66,10 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
     c.save(); c.translate(shake,0); c.fillStyle='rgba(30,8,8,.92)'; tok(c,x0,y0,w,h,7); c.fill(); c.lineWidth=1.6; c.strokeStyle=mineAtk?'#ffb347':'#ff5a46'; c.stroke();
     c.font='14px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('⚔️',x0+13,y0+11);
     c.font='700 9.5px Vazirmatn, Tahoma'; c.fillStyle='#fff'; c.fillText(mineAtk?'حملهٔ ما':'دفاع ما',x0+w/2+8,y0+9);
-    // نوار: مقاومت مدافع در برابر روحیهٔ مهاجم
+    // خط تعادل: زرد طرف ما، قرمز طرف دشمن؛ نشانه به سوی طرف قوی‌تر می‌رود
     const bx=x0+26,bw=w-32; c.fillStyle='#3a1414'; c.fillRect(bx,y0+18,bw,6);
-    c.fillStyle='#ff5a46'; c.fillRect(bx,y0+18,bw*dOrg/100,3); c.fillStyle='#ffd25a'; c.fillRect(bx,y0+21,bw*aOrg/100,3);
+    const bb=E.batBal(i); if(bb&&U.bal){ const v=U.balS('b'+i,mineDef||(bb.def!=='IRN'&&E.status(bb.def)==='ally')?-bb.b:bb.b); U.balDraw(c,bx,y0+17,bw,8,v); }
+    else { c.fillStyle='#ff5a46'; c.fillRect(bx,y0+18,bw*dOrg/100,3); c.fillStyle='#ffd25a'; c.fillRect(bx,y0+21,bw*aOrg/100,3); }
     c.restore();
     // جرقه‌ها
     for(let k=0;k<3;k++){ const ph=((t/600)+k/3)%1; c.globalAlpha=1-ph; c.fillStyle=k%2?'#ffb347':'#ff6b3b'; c.beginPath(); c.arc(sx+Math.sin(k*2.3+t/300)*14, sy-6-ph*14, 2.5*(1-ph)+1,0,7); c.fill(); }

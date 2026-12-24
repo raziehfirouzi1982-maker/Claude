@@ -146,6 +146,44 @@ B.ad=(g,l)=>{ g.pad(1.04,1.0,'#a8a276'); const pit=(x,z)=>{ const n=g.lo?6:9; fo
   // رادار آرایه‌ای چرخان
   const x=l>=3?0.0:0.26,z=l>=3?0.0:-0.24; g.box(0.17,0.045,0.11,K.olive2,x,0.02,z); g.cyl(0.022,0.02,0.14,K.steel2,x,0.065,z,6); g.anim(1,x,0,z); g.push(x,0.2,z,0,0,0.18); g.box(0.022,0.17,0.24,K.olive3,0,0,0); g.box(0.008,0.14,0.21,K.white,0.013,0.014,0); g.pop(); g.anim(0);
   g.box(0.11,0.05,0.06,K.olive,0,0.02,0.44); g.box(0.11,0.05,0.06,K.olive2,-0.44,0.02,0.02); g.mat(2).box(0.014,0.014,0.014,'#ff4030',x,0.38,z); g.mat(0); if(l>=2) g.dish(0.44,0.02,0.0,0.065); };
+/* ─────────── پایگاه‌های آمریکا: فرودگاه، بندر، اردوگاه، رادار و آتشبار پاتریوت ─────────── */
+const US={sand:'#cdbb93',tan:'#c9b48a',tan2:'#a8946c',gray:'#8f9aa3',gray2:'#6d7982',blue:'#2b4a7d'};
+const usflag=(g,x,z,h,b)=>{ b=b||1; g.cyl(0.007,0.005,h,K.steel,x,0.02,z,4); g.anim(2,x,0,z); const w=0.2*b,s=0.0165*b,y0=0.02+h-7*s,N=g.lo?1:4; for(let i=0;i<7;i++) for(let k=0;k<N;k++){ const x0=x+w*k/N,x1=x+w*(k+1)/N,C=hex(i%2?K.white:K.flagR); g.quad([x0,y0+i*s,z],[x1,y0+i*s,z],[x1,y0+i*s+s,z],[x0,y0+i*s+s,z],C); g.quad([x1,y0+i*s,z],[x0,y0+i*s,z],[x0,y0+i*s+s,z],[x1,y0+i*s+s,z],C); }
+  const C=hex(US.blue),a=x+w*0.42,y=y0+3*s,t=y0+7*s; for(const q of [0.0015,-0.0015]) q>0?g.quad([x,y,z+q],[a,y,z+q],[a,t,z+q],[x,t,z+q],C):g.quad([a,y,z+q],[x,y,z+q],[x,t,z+q],[a,t,z+q],C); g.anim(0); };
+/* دیوار بتنی پیرامون با دروازه */
+const twall=(g,W,D,gate)=>{ const n=g.lo?1:9; for(const s of [1,-1]){ for(let i=0;i<n;i++) g.box(W/n*0.94,0.05,0.016,i%2?K.conc:K.conc2,-W/2+W/n*(i+.5),0.02,s*D/2); if(!(gate&&s>0)) for(let i=0;i<n;i++) g.box(0.016,0.05,D/n*0.94,i%2?K.conc2:K.conc,s*W/2,0.02,-D/2+D/n*(i+.5)); } };
+const jet=(g,x,z,r,s)=>{ g.push(x,0.034,z,r,0,0,s||0.6); UNIT.sq(g,1); g.pop(); };
+const lifter=(g,x,z,r,s)=>{ g.push(x,0.05,z,r,0,0,s||1); g.rod(0.03,0.26,US.gray,-0.14,0.012,0,0,0,8,0.027); g.rod(0.027,0.05,US.gray,0.12,0.012,0,0,-0.12,8,0.006); g.rod(0.027,0.09,US.gray,-0.14,0.012,0,Math.PI,-0.16,8,0.006); g.mat(7).box(0.014,0.012,0.03,K.glass,0.145,0.026,0); g.mat(0); for(const q of [1,-1]){ const w=[[0.05,0.04,q*0.02],[-0.03,0.035,q*0.2],[-0.06,0.035,q*0.2],[-0.04,0.04,q*0.02]]; g.fin(q>0?w:w.slice().reverse(),US.gray2,0.006); for(const e of [0.075,0.135]) g.rod(0.012,0.05,K.dark,-0.02,0.024,q*e,0,0,6); const t=[[-0.2,0.115,0],[-0.235,0.115,q*0.075],[-0.255,0.115,q*0.075],[-0.245,0.115,0]]; g.fin(q>0?t:t.slice().reverse(),US.gray2,0.004); } const v=[[-0.17,0.04,0],[-0.215,0.12,0],[-0.255,0.12,0],[-0.23,0.03,0]]; g.fin(v,US.gray,0); g.fin(v.slice().reverse(),US.gray,0); g.pop(); };
+const radome=(g,x,z,r,h)=>{ g.mat(0).cyl(r*0.72,r*0.66,h,K.conc,x,0.02,z,10); g.ball(r,K.white,x,0.02+h+r*0.72,z,g.lo?6:12); };
+const barrack=(g,x,z,w,d,c)=>{ g.mat(1).box(w,0.06,d,c||US.tan,x,0.02,z); g.mat(0).roof(w+0.02,0.03,d+0.02,US.tan2,x,0.08,z); };
+B.usair=(g,l)=>{ g.pad(1.7,1.3,US.sand,0.12); twall(g,1.64,1.24,1);
+  g.box(1.58,0.006,0.17,K.asph,0,0.02,-0.44); if(!g.lo){ for(let i=0;i<13;i++) g.box(0.07,0.002,0.012,K.white,-0.7+i*0.117,0.026,-0.44); for(const s of [1,-1]) for(let i=0;i<5;i++) g.box(0.06,0.002,0.012,K.white,s*0.74,0.026,-0.5+i*0.03); } g.box(1.3,0.005,0.06,'#5c5f60',0,0.02,-0.25); for(const s of [-0.62,0,0.62]) g.box(0.06,0.005,0.2,'#5c5f60',s,0.02,-0.34); g.box(1.24,0.005,0.3,K.conc2,-0.08,0.02,-0.05);
+  g.mat(3); for(let i=0;i<(g.lo?0:11);i++) for(const s of [-1,1]) g.box(0.01,0.01,0.01,K.lamp,-0.75+i*0.15,0.022,-0.44+s*0.1); g.mat(0);
+  const n=l>=2?4:3; for(let i=0;i<n;i++){ g.hut(0.21,0.13,0.2,US.tan,-0.6+i*0.24,0.02,0.24,0,US.tan2); g.box(0.15,0.09,0.01,K.dark,-0.6+i*0.24,0.02,0.139); }
+  for(let i=0;i<(l>=2?5:3);i++) jet(g,-0.62+i*0.17,-0.06,Math.PI/2,0.58); lifter(g,0.36,-0.06,Math.PI/2+0.25,0.98); if(l>=3) lifter(g,-0.35,-0.44,0,1.05);
+  g.tap(0.08,0.32,0.08,0.06,0.06,K.white,0.56,0.02,0.2); g.mat(7).tap(0.11,0.06,0.11,0.14,0.14,K.glass,0.56,0.34,0.2,0,K.white); g.mat(2).box(0.014,0.02,0.014,'#ff4030',0.56,0.42,0.2); g.mat(0);
+  for(let i=0;i<(l>=2?4:2);i++) barrack(g,-0.6+i*0.23,0.48,0.19,0.1); usflag(g,0.4,0.5,0.42,1.3); radome(g,0.72,0.02,0.08,0.06); g.dish(0.7,0.02,0.42,0.075);
+  for(let i=0;i<(l>=2?3:2);i++) g.cyl(0.045,0.045,0.07,K.white,0.36+i*0.1,0.02,0.32,10,K.steel); if(l>=2){ g.push(0.2,0.03,0.24,0.5,0,0,0.62); UNIT.heli(g,1); g.pop(); } };
+B.usnav=(g,l)=>{ // خشکی در z منفی، دریا در z مثبت
+  g.push(0,0,-0.34); g.pad(1.5,0.66,US.sand,0.1); g.pop(); const q=(x,w,L)=>{ g.box(w,0.05,L,K.conc,x,-0.02,L/2-0.02); g.box(w*0.55,0.004,L,K.asph,x,0.03,L/2-0.02); if(!g.lo) for(let i=0;i<4;i++) g.box(0.03,0.02,0.02,K.yel,x+w/2-0.02,0.03,0.08+i*L/4.6); };
+  q(-0.42,0.12,0.86); q(0.3,0.12,0.7);
+  // ناو هواپیمابر
+  g.push(-0.12,0,0.5,-Math.PI/2,0,0,1.0); { const r=(w,L,y,b)=>[[-L/2,y,w/2],[L/2-b,y,w/2],[L/2,y,w*0.12],[L/2,y,-w*0.12],[L/2-b,y,-w/2],[-L/2,y,-w/2]]; g.loft(r(0.09,0.8,-0.03,0.2),r(0.13,0.86,0.06,0.16),US.gray2,false); g.loft(r(0.24,0.9,0.06,0.2),r(0.25,0.92,0.075,0.2),US.gray2,'#4b5157'); if(!g.lo){ g.push(0,0.0765,0,0.12); for(let i=0;i<8;i++) g.box(0.06,0.001,0.006,K.white,-0.34+i*0.09,0,0.0); g.pop(); } g.mat(1).box(0.12,0.08,0.04,US.gray,-0.06,0.075,0.098); g.mat(7).box(0.1,0.016,0.044,K.glass,-0.05,0.135,0.098); g.mat(0).box(0.012,0.09,0.012,US.gray,-0.06,0.155,0.098); g.anim(1,-0.06,0,0.098); g.box(0.008,0.026,0.06,K.white,-0.06,0.235,0.098); g.anim(0); for(let i=0;i<(l>=2?6:4);i++){ g.push(-0.36+i*0.075,0.088,i%2?0.075:-0.078,i%2?-0.7:0.7,0,0,0.34); UNIT.sq(g,1); g.pop(); } } g.pop();
+  g.push(0.47,0,0.3,-Math.PI/2,0,0,1.1); UNIT.nv(g,1); g.pop(); if(l>=2){ g.push(0.62,0,0.38,-Math.PI/2,0,0,0.95); UNIT.nv(g,1); g.pop(); }
+  for(let i=0;i<3;i++) barrack(g,-0.5+i*0.3,-0.5,0.24,0.14); g.mat(1).box(0.3,0.13,0.15,K.white,-0.45,0.02,-0.22,0,US.blue); g.mat(0); g.box(0.24,0.1,0.18,US.tan2,0.06,0.02,-0.22); g.roof(0.26,0.05,0.2,US.gray2,0.06,0.12,-0.22);
+  usflag(g,-0.18,-0.16,0.44,1.3); radome(g,0.56,-0.46,0.09,0.09); g.anim(6,0.5,0,-0.1); g.box(0.03,0.32,0.03,K.yel,0.5,0.02,-0.1); g.box(0.4,0.026,0.026,K.yel,0.42,0.34,-0.1); g.box(0.06,0.05,0.05,K.dark,0.58,0.32,-0.1); g.anim(0); };
+B.uscamp=(g,l)=>{ g.pad(1.4,1.16,US.sand,0.12); twall(g,1.34,1.1,1); g.box(0.16,0.005,1.1,'#a89a78',0.1,0.02,0); g.box(1.34,0.005,0.1,'#a89a78',0,0.02,0.1);
+  for(let r=0;r<(l>=2?3:2);r++) for(let i=0;i<4;i++) g.push(-0.56+i*0.14,0.02,-0.42+r*0.16,Math.PI/2).hut(0.11,0.07,0.115,i%2?US.tan:'#d9c9a2',0,0,0,0,US.tan2).pop();
+  for(let i=0;i<(l>=2?6:4);i++){ g.push(0.32+(i%2)*0.2,0.022,-0.42+(i>>1)*0.15,0,0,0,0.5); UNIT[i%2?'mech':'arm'](g,1); g.pop(); }
+  g.cyl(0.12,0.12,0.006,K.conc,-0.4,0.02,0.34,14,K.conc); g.push(-0.4,0.03,0.34,0.5,0,0,0.72); UNIT.heli(g,1); g.pop(); if(l>=2){ g.cyl(0.1,0.1,0.006,K.conc,-0.12,0.02,0.38,14,K.conc); g.push(-0.12,0.03,0.38,-0.4,0,0,0.66); UNIT.heli(g,1); g.pop(); }
+  barrack(g,0.44,0.4,0.28,0.13); usflag(g,0.24,0.26,0.44,1.35); g.dish(0.56,0.02,0.24,0.06); for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) g.tower(x*0.62,z*0.5,0.16,US.tan2); for(let i=0;i<3;i++) g.cyl(0.035,0.035,0.06,K.white,0.34+i*0.08,0.02,0.2-0.02,8,K.steel); };
+B.usrad=(g,l)=>{ g.pad(1.16,1.04,US.sand,0.12); twall(g,1.1,0.98,1); radome(g,-0.22,-0.14,0.23,0.1); radome(g,0.3,-0.28,0.11,0.07);
+  g.push(0.26,0,0.12); g.box(0.26,0.05,0.12,US.tan2,0,0.02,0); g.anim(1.5,0,0,0); g.push(0.02,0.07,0,0,0,0.35); g.box(0.03,0.2,0.28,US.gray2,0,0,0); g.box(0.008,0.17,0.25,'#dfe6ea',0.018,0.015,0); g.pop(); g.anim(0); g.pop();
+  barrack(g,-0.3,0.34,0.3,0.12); barrack(g,0.12,0.38,0.2,0.1); usflag(g,0.4,0.36,0.42,1.25); g.dish(-0.46,0.02,0.16,0.075); g.mat(2).box(0.016,0.016,0.016,'#ff4030',-0.22,0.52,-0.14); g.mat(0); };
+/* آتشبار پاتریوت: پرتابگر چهارخانه، رادار تخت، خاکریز */
+B.usad=(g,l)=>{ g.pad(0.92,0.84,US.sand,0.12); const L=(x,z,r)=>{ if(!g.lo) for(let i=0;i<8;i++){ if(i===0) continue; const a=i/8*6.2832-r; g.mat(6).tap(0.13,0.05,0.05,0.1,0.02,'#e6d8b4',x+Math.cos(a)*0.17,0.015,z+Math.sin(a)*0.17,-a+Math.PI/2); } g.mat(0); g.push(x,0.02,z,r,0,0,1.15); g.box(0.24,0.03,0.09,US.tan2,-0.02,0.012,0); g.box(0.05,0.06,0.08,US.tan,-0.12,0.03,0); g.push(-0.02,0.07,0,0,0,0.66); for(let i=0;i<4;i++){ g.box(0.2,0.044,0.044,(i&1)^(i>>1)?US.tan:'#d8c79e',0.02,-0.02+(i>>1)*0.048,-0.025+(i%2)*0.05); g.box(0.006,0.03,0.03,K.dark,0.122,-0.013+(i>>1)*0.048,-0.025+(i%2)*0.05); } g.pop(); g.pop(); };
+  L(-0.24,-0.2,0.3); L(0.24,-0.2,-0.2); if(l>=2) L(-0.24,0.22,0.6);
+  g.push(0.24,0,0.2); g.box(0.2,0.04,0.1,US.tan2,0,0.02,0); g.push(0.03,0.06,0,0,0,0.4); g.box(0.03,0.17,0.17,US.tan,0,0,0); g.mat(5).cyl(0.001,0.001,0.001,K.dark,0,0,0,3); g.mat(0).box(0.008,0.13,0.13,'#e9e4d2',0.018,0.02,0); g.pop(); g.pop(); g.box(0.11,0.06,0.06,US.tan2,0,0.02,0.32); g.mat(2).box(0.014,0.014,0.014,'#ff4030',0,0.085,0.32); g.mat(0); };
 /* موشک ایستاده */
 function MSL(g,h,r,c){ g.cyl(r,r,h*0.72,c||K.white,0,0,0,8,false); g.cyl(r*1.02,r*1.02,h*0.05,K.dark,0,h*0.5,0,8,false); g.cyl(r,0.002,h*0.28,K.red,0,h*0.72,0,8); for(let i=0;i<4;i++){ g.push(0,0,0,i*Math.PI/2); g.fin([[r,0,0],[r*2.4,0,0],[r,h*0.16,0]],K.dark,0); g.fin([[r,h*0.16,0],[r*2.4,0,0],[r,0,0]],K.dark,0); g.pop(); } }
 /* ─────────── یگان‌ها: طول حدود ۰٫۳ ─────────── */
@@ -215,10 +253,10 @@ function ruin(g,seed){ const R=rnd(seed); const h=new Map(); const n=g.p.length/
   return g; }
 const cache={};
 const mk=(key,f)=>cache[key]||(cache[key]=f());
-const NAMES={civ:'کارخانهٔ اقتصادی',milf:'کارخانهٔ نظامی',ref:'پالایشگاه',uni:'مرکز پژوهش',bar:'پادگان زمینی',air:'پایگاه هوایی',nav:'پایگاه دریایی',msl:'پایگاه موشکی',ad:'پدافند هوایی'};
+const NAMES={civ:'کارخانهٔ اقتصادی',milf:'کارخانهٔ نظامی',ref:'پالایشگاه',uni:'مرکز پژوهش',bar:'پادگان زمینی',air:'پایگاه هوایی',nav:'پایگاه دریایی',msl:'پایگاه موشکی',ad:'پدافند هوایی',usair:'پایگاه هوایی آمریکا',usnav:'بندر ناوگان آمریکا',uscamp:'اردوگاه آمریکا',usrad:'ایستگاه رادار آمریکا',usad:'آتشبار پاتریوت'};
 const UNAMES={inf:'لشکر پیاده',mech:'لشکر مکانیزه',arm:'لشکر زرهی',sf:'تیپ هوابرد',garr:'لشکر مرزی',art:'توپخانه',msl:'یگان موشکی',ad:'پدافند سیار',sq:'جنگنده',bomb:'بمب‌افکن',dr:'پهپاد',heli:'بالگرد',nv:'ناوگروه',boat:'قایق تندرو',sub:'زیردریایی'};
 /* get(k,lv): سازگار با نسخهٔ ۱ (ok، ruin، em، anim، name) به‌علاوهٔ lo و h */
-function get(k,lv){ lv=Math.max(1,Math.min(3,lv||1)); return mk('b'+k+lv,()=>{ const a=new G(); B[k](a,lv); const b=new G(true); B[k](b,lv); const r=new G(); B[k](r,lv); ruin(r,k.charCodeAt(0)*97+k.length+lv); return {ok:geo(a),lo:geo(b),ruin:geo(r),em:a.em,anim:[],h:a.h,name:NAMES[k]}; }); }
+function get(k,lv){ lv=Math.max(1,Math.min(3,lv||1)); return mk('b'+k+lv,()=>{ const a=new G(); B[k](a,lv); const b=new G(true); B[k](b,lv); const r=new G(); B[k](r,lv); ruin(r,k.charCodeAt(0)*97+k.length+lv+(k[2]?k.charCodeAt(2):0)); return {ok:geo(a),lo:geo(b),ruin:geo(r),em:a.em,anim:[],h:a.h,name:NAMES[k]}; }); }
 const ALIAS={sf:'heli',div:'arm',fighter:'sq',ship:'nv',drone:'dr',tank:'arm',apc:'mech',truck:'trk'};
 function unit(k){ k=ALIAS[k]||k; if(!UNIT[k]) k='inf'; return mk('u'+k,()=>{ const a=new G(); UNIT[k](a,0); const b=new G(true); UNIT[k](b,0); return {ok:geo(a),lo:geo(b),h:a.h}; }); }
 function city(k){ return mk('c'+k,()=>{ const a=new G(k!=='masjid'); a.ao=0; CITY[k](a); return {ok:geo(a)}; }); }

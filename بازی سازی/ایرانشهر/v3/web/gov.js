@@ -36,7 +36,7 @@ const guardSlot=(f,name)=>function(slot){ const s=S(); if(slot==='intm'&&!s.mois
 E.appoint=guardSlot(E.appoint); E.dismiss=guardSlot(E.dismiss);
 
 /* ───── ۲. قدرت سیاسی ───── */
-// کار سیاسی: هزینهٔ کمتر ولی باقی. کار اقتصادی، نظامی و اطلاعاتی: بدون قدرت سیاسی (با پول و زمان).
+// کار سیاسی: هزینهٔ کمتر ولی باقی. اقدام نظامی: ۱. کار اقتصادی و اطلاعاتی: بدون قدرت سیاسی (با پول و زمان).
 const setPP=(T,k,v)=>{ if(T&&T[k]) T[k].pp=v; };
 setPP(D.OIL_ACTS,'flood',0); setPP(D.OIL_ACTS,'hormuz',40);
 if(D.OIL_ACTS&&D.OIL_ACTS.opec&&D.OIL_ACTS.opec.pp>15) D.OIL_ACTS.opec.pp=15;
@@ -44,19 +44,21 @@ const MCD={up:15, cut:60, bond:60, fx:45};
 for(const k in (D.MON_ACTS||{})){ D.MON_ACTS[k].pp=k==='up'?10:0; if(!D.MON_ACTS[k].days) D.MON_ACTS[k].cd=MCD[k]||30; } // به‌جای قدرت سیاسی، فاصلهٔ زمانی
 const OPSV={reveal:0, steal:0, sabot:0, cyber:0, unrest:20, cb:20, coup:50};
 for(const k in OPSV) setPP(D.OPS,k,OPSV[k]);
-const NEW={ setLaw:()=>25, appoint:()=>20, dismiss:()=>10, fdi:()=>10, setCmd:()=>0, maneuver:()=>0, drill:()=>0, pjStart:()=>0,
-  netStart:()=>0, hire:()=>0, raidBase:()=>0, strikeBase:()=>0, strikeFleet:()=>0, printMoney:()=>0, fabCB:()=>30, closeHormuz:()=>50,
-  pxAct:(t,k)=>k==='pol'?15:0, diplo:(t,a)=>({improve:20, trade:20, ally:45})[a] };
+const NEW={ setLaw:()=>25, appoint:()=>20, dismiss:()=>10, fdi:()=>10, setCmd:()=>1, maneuver:()=>1, drill:()=>1, fireMissiles:()=>1, pjStart:()=>0,
+  netStart:()=>0, hire:()=>0, raidBase:()=>1, strikeBase:()=>1, strikeFleet:()=>1, printMoney:()=>0, fabCB:()=>30, closeHormuz:()=>1,
+  pxAct:(t,k)=>k==='pol'?15:k==='mil'?1:0, diplo:(t,a)=>({improve:20, trade:20, ally:45})[a] };
 const CAN=['pjCan','drillCan','hzCan'];
 const BIG=1e6;
 function rewire(){ for(const n in NEW){ const f=E[n]; if(typeof f!=='function'||f.__pp) continue;
   const g=function(...a){ const s=S(); if(!s) return f.apply(this,a); const c=NEW[n](...a); if(c==null) return f.apply(this,a);
     if(s.pp<c) return 'قدرت سیاسی کافی نیست ('+fa(c)+')'; const p0=s.pp; s.pp+=BIG; let r;
-    try{ r=f.apply(this,a); } finally { const spent=p0+BIG-s.pp; s.pp=(typeof r==='string')?p0:(spent>0?p0-c:s.pp-BIG); } return r; };
+    try{ r=f.apply(this,a); } finally { const spent=p0+BIG-s.pp; s.pp=(typeof r==='string')?p0:(spent>0||n==='fireMissiles'?p0-c:s.pp-BIG); } return r; };
   g.__pp=1; E[n]=g; }
   CAN.forEach(n=>{ const f=E[n]; if(typeof f!=='function'||f.__pp) return; const g=function(...a){ const s=S(); if(!s) return f.apply(this,a);
-    const c=n==='hzCan'?50:0; if(s.pp<c) return 'قدرت سیاسی کافی نیست ('+fa(c)+')'; s.pp+=BIG; try{ return f.apply(this,a); } finally { s.pp-=BIG; } }; g.__pp=1; E[n]=g; }); }
+    const c=n==='pjCan'?0:1; if(s.pp<c) return 'قدرت سیاسی کافی نیست ('+fa(c)+')'; s.pp+=BIG; try{ return f.apply(this,a); } finally { s.pp-=BIG; } }; g.__pp=1; E[n]=g; }); }
 rewire();
+// دستور حملهٔ هوایی یا محاصره: یک بار برای هر دستور، نه برای هر اسکادران
+E.milPP=()=>{ const s=S(); if(s.pp<1) return 'قدرت سیاسی کافی نیست (۱)'; s.pp-=1; return null; };
 { const ma=E.monAct; if(ma) E.monAct=function(k){ const s=S(), A=D.MON_ACTS[k]; s.monC=s.monC||{}; if(A&&A.cd&&(s.monC[k]||0)>s.day) return 'این سیاست '+fa(s.monC[k]-s.day)+' روز دیگر دوباره ممکن است'; const r=ma.apply(this,arguments); if(r==null&&A&&A.cd) s.monC[k]=s.day+A.cd; return r; }; }
 { const pm=E.printMoney; if(pm) E.printMoney=function(){ const s=S(); if((s.prC||0)>s.day) return 'چاپ پول دوباره '+fa(s.prC-s.day)+' روز دیگر'; const r=pm.apply(this,arguments); if(r==null) s.prC=s.day+30; return r; }; }
 // درآمد: پایه + حامیان + رضایت؛ انباشت تا ۳۲۰ بی‌نشت
@@ -92,7 +94,7 @@ const LAWI={consc:'helmet', subs:'coins', tax:'cash', budget:'vault', media:'meg
 function ppCard(){ const s=S(), P=E.ppParts(), mo=v=>fa(Math.round(v*30)); const opp=s.opp?s.opp.filter(o=>o.st==='gov').length:0;
   return '<div class="card ppsrc"><div class="row"><b>قدرت سیاسی</b><b>'+fa(Math.round(s.pp))+'</b></div><div class="row"><span>درآمد ماهانه</span><b>حدود '+mo(P.day)+'</b></div>'+
    '<div class="row"><span>از حامیان نظام ('+fa(s.sup)+'٪)</span><span>'+mo(P.sup)+'</span></div><div class="row"><span>از رضایت مردم بالای ۴۰٪</span><span>'+mo(P.sat)+'</span></div>'+
-   '<p class="mut">قدرت سیاسی فقط خرج کارهای سیاسی می‌شود: قانون، انتصاب، دیپلماسی، برنامه‌های سیاسی، اپوزیسیون، دین و فرهنگ و عملیات سیاسی. اقتصاد (به‌جز بودجهٔ خدمات)، ارتش و اطلاعات با پول و زمان کار می‌کنند. بالای ۳۲۰ کم‌کم هدر می‌رود.'+(opp?'':'')+'</p></div>'; }
+   '<p class="mut">قدرت سیاسی بیشتر خرج کارهای سیاسی می‌شود: قانون، انتصاب، دیپلماسی، برنامه‌های سیاسی، اپوزیسیون، دین و فرهنگ و عملیات سیاسی. هر اقدام نظامی ۱ می‌برد. اقتصاد (به‌جز بودجهٔ خدمات) و اطلاعات با پول و زمان کار می‌کنند. بالای ۳۲۰ کم‌کم هدر می‌رود.'+(opp?'':'')+'</p></div>'; }
 function moisCard(){ const s=S(); if(s.moisF) return ''; const e=E.moisCan(); return '<div class="card"><div class="agh">'+IC('mois','spy')+'<div><b>وزارت اطلاعات هنوز ساخته نشده</b><p class="mut">در تاریخ، مرداد ۱۳۶۲ ساخته شد. با ساختنش وزیر اطلاعات به کابینه می‌آید.</p></div></div><button class="b" data-act="moisf"'+(e?' disabled':'')+'>ساختن وزارت اطلاعات (۳۰ قدرت سیاسی)'+(e&&e!=='ساخته شده'?' · '+e:'')+'</button></div>'; }
 U.acts.moisf=()=>E.moisFound();
 const lawFix=h=>h.replace(/تغییر قانون ۴۰ قدرت سیاسی/g,'تغییر قانون '+fa(25)+' قدرت سیاسی').replace(/<div class="card"><b>([^<]*)<\/b><div class="seg"><button class="[^"]*" data-act="law:([a-z]+):/g,(m,n,l)=>m.replace('<b>'+n+'</b>','<b class="lawh">'+(LAWI[l]?IC(LAWI[l]):'')+n+'</b>'));
@@ -141,15 +143,15 @@ U.sheets.res=function(){ const r=resPrev.apply(this,arguments); try{ const f=fra
 // نظامی: آیکون بخش‌ها
 const MILI={force:'helmet',tpl:'mbt',prod:'factory',mkt:'deal',cmd:'medalstar'};
 const milPrev=U.sheets.mil;
-U.sheets.mil=function(){ const r=milPrev.apply(this,arguments); try{ return [r[0], r[1].replace(/<div class="seg">((?:<button class="[^"]*" data-act="milseg:[a-z]+">[^<]*<\/button>)+)<\/div>/,(m,b)=>'<div class="seg seg2">'+b.replace(/data-act="milseg:([a-z]+)">/g,(x,k)=>x+(MILI[k]?IC(MILI[k]):''))+'</div>').replace(/عوض کردن فرمانده ۲۰ قدرت سیاسی می‌خواهد/,'عوض کردن فرمانده قدرت سیاسی نمی‌خواهد')]; }catch(e){ return r; } };
+U.sheets.mil=function(){ const r=milPrev.apply(this,arguments); try{ return [r[0], r[1].replace(/<div class="seg">((?:<button class="[^"]*" data-act="milseg:[a-z]+">[^<]*<\/button>)+)<\/div>/,(m,b)=>'<div class="seg seg2">'+b.replace(/data-act="milseg:([a-z]+)">/g,(x,k)=>x+(MILI[k]?IC(MILI[k]):''))+'</div>').replace(/عوض کردن فرمانده ۲۰ قدرت سیاسی می‌خواهد/,'عوض کردن فرمانده ۱ قدرت سیاسی می‌خواهد')]; }catch(e){ return r; } };
 const dipPrev=U.sheets.dip, DGI={all:'globe',nb:'flag',ally:'alliance',hostile:'swords'};
 U.sheets.dip=function(){ const r=dipPrev.apply(this,arguments); try{ return [r[0], r[1].replace(/data-act="dgr:([a-z]+)">/g,(x,k)=>x+(DGI[k]?IC(DGI[k]):''))]; }catch(e){ return r; } };
 
 // برچسب‌های هزینه در همهٔ صفحه‌ها
-const LBL=[[/تغییر قانون ۴۰ قدرت سیاسی/g,'تغییر قانون ۲۵ قدرت سیاسی'],[/انتصاب ۳۰ و برکناری ۱۵ قدرت سیاسی/g,'انتصاب ۲۰ و برکناری ۱۰ قدرت سیاسی'],[/مانور بزرگ نظامی \(۲۰ قدرت\)/g,'مانور بزرگ نظامی'],
- [/ · (?:۱۵|۲۵|۳۰) قدرت\)/g,')'],[/بستن تنگهٔ هرمز \(۸۰ قدرت\)/g,'بستن تنگهٔ هرمز (۵۰ قدرت)'],[/بهبود رابطه \(۲۵ قدرت سیاسی\)/g,'بهبود رابطه (۲۰ قدرت سیاسی)'],
+const LBL=[[/تغییر قانون ۴۰ قدرت سیاسی/g,'تغییر قانون ۲۵ قدرت سیاسی'],[/انتصاب ۳۰ و برکناری ۱۵ قدرت سیاسی/g,'انتصاب ۲۰ و برکناری ۱۰ قدرت سیاسی'],[/مانور بزرگ نظامی \(۲۰ قدرت\)/g,'مانور بزرگ نظامی (۱ قدرت)'],
+ [/ · (?:۱۵|۲۵|۳۰) قدرت\)/g,' · ۱ قدرت)'],[/بستن تنگهٔ هرمز \(۸۰ قدرت\)/g,'بستن تنگهٔ هرمز (۱ قدرت)'],[/بهبود رابطه \(۲۵ قدرت سیاسی\)/g,'بهبود رابطه (۲۰ قدرت سیاسی)'],
  [/ساختن بهانهٔ جنگ \(۵۰ قدرت\)/g,'ساختن بهانهٔ جنگ (۳۰ قدرت)'],[/جذب سرمایه‌گذار خارجی \(کارخانه رایگان، قدرت سیاسی\)/g,'جذب سرمایه‌گذار خارجی (کارخانه رایگان، ۱۰ قدرت سیاسی)'],
- [/\(۲۵ قدرت سیاسی\)$/,''],[/عملیات نظامی: به دشمنِ در جنگ یا پایگاه آمریکا ضربه می‌زند \(۱۵ قدرت\)/,'عملیات نظامی: به دشمنِ در جنگ یا پایگاه آمریکا ضربه می‌زند (بدون قدرت سیاسی)'],[/ \(۰ قدرت\)/g,''],[/، ۰ قدرت، /g,'، ']];
+ [/\(۲۵ قدرت سیاسی\)$/,''],[/عملیات نظامی: به دشمنِ در جنگ یا پایگاه آمریکا ضربه می‌زند \(۱۵ قدرت\)/,'عملیات نظامی: به دشمنِ در جنگ یا پایگاه آمریکا ضربه می‌زند (۱ قدرت)'],[/ \(۰ قدرت\)/g,''],[/، ۰ قدرت، /g,'، ']];
 function fixText(root){ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ let t=n.nodeValue, t2=t; if(!/قدرت/.test(t)) continue; for(const [re,v] of LBL) t2=t2.replace(re,v); if(t2!==t) n.nodeValue=t2; } }
 U.fixPPText=fixText;
 const sb=document.querySelector('#sheet .body'); if(sb&&window.MutationObserver) new MutationObserver(()=>fixText(sb)).observe(sb,{childList:true,subtree:true});

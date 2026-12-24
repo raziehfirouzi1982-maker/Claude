@@ -33,6 +33,11 @@ const BASES=[['اینجرلیک','TUR',35.43,37.0,1334,9999],['ناوگان پن
  ['التنف','SYR',38.62,33.5,1395,9999],['موفق السلطی','JOR',36.78,32.36,1392,9999],['ماناس','KGZ',74.48,43.06,1380.7,1393.3],['خان‌آباد','UZB',65.92,38.83,1380.7,1384.6]]
  .map((b,id)=>({id,n:b[0],t:b[1],lon:b[2],lat:b[3],r:near(b[1],b[2],b[3]),a:b[4],z:b[5]}));
 E.BASES=BASES;
+/* نوع پایگاه: فرودگاه، بندر، اردوگاه زمینی یا رادار؛ ad یعنی آتشبار پاتریوت هم دارد (از سال داده‌شده) */
+const BK={'اینجرلیک':['usair',1370],'ناوگان پنجم':['usnav',1382],'کمپ دوحه':['uscamp',1370],'کمپ عریفجان':['uscamp',1382],'العدید':['usair',1382],'الظفره':['usair',1382],'شاهزاده سلطان':['usair',1370],'ثمریت':['usair'],'کمپ لمونیه':['usair'],'بگرام':['usair',1382],'قندهار':['usair'],
+ 'عین‌الاسد':['usair',1399],'بلد':['usair',1383],'حریر':['usair',1399],'التنف':['uscamp'],'موفق السلطی':['usair',1392],'ماناس':['usair'],'خان‌آباد':['usair'],'علی السالم':['usair',1370],'کمپ بوئرینگ':['uscamp'],'ظهران و الخبر':['usair',1370],'مصیره':['usair'],'شیندند':['usair'],'رادار کورجیک':['usrad',1391]};
+const BN={usair:'پایگاه هوایی',usnav:'بندر ناوگان',uscamp:'اردوگاه زمینی',usrad:'ایستگاه رادار'};
+E.baseKind=b=>{ const q=BK[b.n]||['usair']; return {k:q[0],ad:!!q[1]&&jy()>=q[1],n:BN[q[0]]}; };
 E.usBases=function(){ st(); const y=jy(); return BASES.filter(b=>b.r>=0 && y>=b.a && y<b.z && S.R[b.r].c!==S.me && !(S.baseDead&&S.baseDead[b.id])).map(b=>Object.assign({lv:Math.min(3,1+Math.floor((y-b.a)/6)), off:!!(S.baseOff&&S.baseOff[b.id]>S.day)},b)); };
 
 /* ───── ۳. اشغال عراق و افغانستان ───── */
@@ -170,11 +175,18 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
     if(hz){ const p=L[2]; if(p){ const [x,y]=U.toS(p[0],p[1]); c.fillStyle='rgba(200,40,40,.92)'; c.beginPath(); c.arc(x,y,11,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=2.4; c.beginPath(); c.moveTo(x-5,y-5); c.lineTo(x+5,y+5); c.moveTo(x+5,y-5); c.lineTo(x-5,y+5); c.stroke();
       c.font='700 11px Vazirmatn, Tahoma'; c.textAlign='center'; c.fillStyle='#ffd2cc'; c.fillText('هرمز بسته است',x,y+24); U.extraTaps.push({x,y,msg:'تنگهٔ هرمز بسته است و مسیرهای تجارت دریایی از خلیج فارس مختل شده‌اند.'}); } }
     c.restore(); }
-  if(mode===3 && E.usBases){ E.usBases().forEach(b=>{ const p=E.proj? E.proj(b.lon,b.lat) : [REG[b.r].lx,REG[b.r].ly]; const [x,y]=U.toS(p[0],p[1]); const R=(5+b.lv*1.6)*Math.min(1.5,Math.max(.75,z/2));
+  if(mode!==2 && E.usBases){ E.usBases().forEach(b=>{ const K=E.baseKind(b); let p=E.proj? E.proj(b.lon,b.lat) : [REG[b.r].lx,REG[b.r].ly]; const m=U.usSite&&U.usSite(b.id); if(m) p=m; else if(mode!==3) return; const [x,y]=U.toS(p[0],p[1]);
+    if(m){ if(x<-60||y<-60||x>innerWidth+60||y>innerHeight+60) return; /* مدل سه‌بعدی هست: فقط نام زیر آن */ if(z>10||mode===3){ const ty=y+Math.max(13,m[2]*z*.62); c.save(); c.font='700 11.5px Vazirmatn, Tahoma'; c.textAlign='center'; c.textBaseline='middle'; const w=c.measureText(b.n).width+14; c.fillStyle=b.off?'rgba(90,40,30,.9)':'rgba(22,51,92,.9)'; c.beginPath(); c.rect(x-w/2,ty-9,w,18); c.fill(); c.strokeStyle='#e9eef7'; c.lineWidth=1; c.stroke(); c.fillStyle='#fff'; c.fillText(b.n,x,ty); c.restore(); }
+      U.extraTaps.push({x,y,r:Math.max(16,m[2]*z*.45),msg:'',fn:()=>U.openBase&&U.openBase(b.id)}); return; } const R=(5+b.lv*1.6)*Math.min(1.5,Math.max(.75,z/2));
     if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30) return;
     c.save(); if(b.off) c.globalAlpha=0.55; c.fillStyle=b.off?'#4a4f57':'#16335c'; c.strokeStyle=b.off?'#ff8a6a':'#e9eef7'; c.lineWidth=1.6; c.beginPath(); c.arc(x,y,R,0,7); c.fill(); c.stroke();
-    c.fillStyle='#fff'; c.beginPath(); for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?R*0.38:R*0.8; c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } c.closePath(); c.fill(); c.restore();
-    U.extraTaps.push({x,y,msg:'پایگاه آمریکایی «'+b.n+'» در '+E.name(b.t)+' · سطح '+fa(b.lv), fn:()=>U.openBase&&U.openBase(b.id)}); }); }
+    /* نشان دور: هواپیما، لنگر، چادر یا رادار */
+    c.translate(x,y); c.scale(R/9,R/9); c.fillStyle=c.strokeStyle='#fff'; c.lineWidth=1.6; c.lineCap=c.lineJoin='round'; c.beginPath();
+    if(K.k==='usair'){ [[0,-6.4],[1.1,-2.2],[6,1],[6,2.4],[1.1,1.2],[.9,4],[2.6,5.4],[2.6,6.2],[0,5.6],[-2.6,6.2],[-2.6,5.4],[-.9,4],[-1.1,1.2],[-6,2.4],[-6,1],[-1.1,-2.2]].forEach(q=>c.lineTo(q[0],q[1])); c.closePath(); c.fill(); }
+    else if(K.k==='usnav'){ c.arc(0,-4.4,1.5,0,7); c.moveTo(0,-2.9); c.lineTo(0,5.4); c.moveTo(-2.8,-1); c.lineTo(2.8,-1); c.moveTo(-5,1.6); c.quadraticCurveTo(-4,5.4,0,5.4); c.quadraticCurveTo(4,5.4,5,1.6); c.stroke(); }
+    else if(K.k==='usrad'){ c.arc(-1,1,4.4,.2,2.4); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-.6,-.4); c.lineTo(3,-4); c.moveTo(1.6,-5.4); c.quadraticCurveTo(4.8,-5.6,4.6,-2); c.stroke(); }
+    else { c.moveTo(0,-4.6); c.lineTo(5.6,4.2); c.lineTo(1.6,4.2); c.lineTo(0,.6); c.lineTo(-1.6,4.2); c.lineTo(-5.6,4.2); c.closePath(); c.fill(); } c.restore();
+    U.extraTaps.push({x,y,msg:K.n+' آمریکا «'+b.n+'» در '+E.name(b.t)+' · سطح '+fa(b.lv), fn:()=>U.openBase&&U.openBase(b.id)}); }); }
 });
 // دکمه‌ها
 U.acts.manv=()=>E.maneuver();
