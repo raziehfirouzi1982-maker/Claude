@@ -685,7 +685,7 @@ function aiTick(){
 E.mslTargets = function(){ const rng=E.mslRange(); if(!rng) return []; const bases=[]; S.R.forEach((x,i)=>{ if(x.c===S.me && x.mb.includes('msl')) bases.push(i); });
   const out=[]; S.R.forEach((x,i)=>{ if(E.enemy(x.c) && bases.some(b=>E.dist(b,i)<=rng)) out.push(i); }); return out; };
 E.inMslRange = i=>{ const rng=E.mslRange(); if(!rng) return false; return S.R.some((x,b)=>x.c===S.me && x.mb.includes('msl') && E.dist(b,i)<=rng); };
-function enemyAD(tag){ const c=S.C[tag]; if(!c) return 0.1; const base={ISR:S.era==='e57'?0.15:S.era==='e84'?0.45:0.78,USA:0.6,RUS:0.5,SUN:0.45,SAU:0.45,ARE:0.4}[tag]; return base!=null?base:0.1+c.pow/260; }
+function enemyAD(tag){ const c=S.C[tag]; if(!c) return 0.1; const base={ISR:S.era==='e57'?0.15:S.era==='e84'?0.45:0.78,USA:0.6,RUS:0.5,SUN:0.45,SAU:0.45,ARE:0.4}[tag]; return (base!=null?base:0.1+c.pow/260)*(1-Math.min(.35,c.adw||0)); }
 E.enemyAD = enemyAD;
 E.mslCap = ()=>S.R.reduce((a,x)=>a+(x.c===S.me?x.mb.filter(b=>b==='msl').length*8:0),0);
 E.mslLeft = ()=>Math.max(0, E.mslCap()-(S.mslD&&S.mslD.d===S.day?S.mslD.n:0)); // پرتاب باقی‌ماندهٔ امروز
@@ -737,7 +737,8 @@ function airTick(){
     if(!c._tg || S.day%30===0){ const near=[], far=[]; S.R.forEach((x,i)=>{ if(x.c===S.me && x.o===S.me){ const d = minDistTo(i, tag); if(d<600) near.push(i); if(d<2000) far.push(i); } }); c._tg=[near,far]; }
     const [near,far]=c._tg; const aw=c.airWar>0;
     if(c.air>0 && near.length && rnd()<(aw?0.6:0.07)*Math.min(1,c.air/8)){ const i=near[Math.floor(rnd()*near.length)]; raid(i, tag, 'air'); }
-    if(c.msls>0 && far.length && rnd()<(aw?0.8:0.04)){ const n=Math.min(c.msls, Math.round(2+rnd()*(aw?25:6))); c.msls-=n; const i=far[Math.floor(rnd()*far.length)]; raid(i, tag, 'msl', n); }
+    const dn=far.length&&E.foeDrones?E.foeDrones(tag,c,aw):0; if(dn) raid(far[Math.floor(rnd()*far.length)], tag, 'dr', dn);
+    if(!dn && c.msls>0 && far.length && rnd()<(aw?0.8:0.04)){ const n=Math.min(c.msls, Math.round(2+rnd()*(aw?25:6))); c.msls-=n; const i=far[Math.floor(rnd()*far.length)]; raid(i, tag, 'msl', n); }
   }
 }
 function minDistTo(i, tag){ let best=1e9; S.R.forEach((x,j)=>{ if(x.c===tag){ const d=E.dist(i,j); if(d<best) best=d; } }); return best; }
@@ -746,14 +747,15 @@ function adCover(i){ let lv=0; S.R.forEach((x,j)=>{ if(x.c===S.me){ const n=BW(x
   return clamp(0.08 + lv*0.2*(1+mod('ad')) + fighters*0.08, 0, 0.88); }
 E.adCover = adCover;
 function raid(i, tag, kind, n){
-  const x=S.R[i]; const p=adCover(i); let hit=0; const N=kind==='air'?3:n;
+  const x=S.R[i], dr=kind==='dr'; const p=clamp(adCover(i)+(dr?.12:0),0,.92); let hit=0; const N=kind==='air'?3:n;
   for(let k=0;k<N;k++) if(rnd()>p) hit++;
+  const real=hit; if(dr) hit=Math.round(hit*.4);
   if(kind==='air' && hit<N){ S.C[tag].air = Math.max(0, S.C[tag].air-0.05*(N-hit)); }
   if(hit){ x.dmg=Math.min(1,x.dmg+hit*0.02); x.sat-=hit*0.4; S.satAdj -= hit*0.02;
     if(E.hitRegion) E.hitRegion(i, hit); }
-  log((kind==='air'?'حملهٔ هوایی ':'حملهٔ موشکی ')+E.name(tag)+' به '+REG[i].n+': '+E.fa(N-hit)+' رهگیری، '+E.fa(hit)+' اصابت','mil',i);
-  E.onRaid && E.onRaid(i, hit, N-hit);
-  E.onFx&&E.onFx(kind==='air'?'air':'msl',{to:i, side:tag, hit, n:N});
+  log((kind==='air'?'حملهٔ هوایی ':dr?'حملهٔ پهپادی ':'حملهٔ موشکی ')+E.name(tag)+' به '+REG[i].n+': '+E.fa(N-real)+' رهگیری، '+E.fa(real)+' اصابت','mil',i);
+  E.onRaid && E.onRaid(i, hit, N-real);
+  E.onFx&&E.onFx(kind==='air'?'air':'msl',{to:i, side:tag, hit:real, n:N, dr});
 }
 function navalTick(){
   S.U.forEach(u=>{ if(u.o!==S.me||u.k!=='nv'||!u.mis) return;

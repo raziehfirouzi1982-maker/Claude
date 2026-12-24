@@ -126,7 +126,7 @@ E.pxAct=function(t,k){ st(); const c=S.C[t]; if(!c||!(c.prox>0)) return 'گرو�
   if(k==='mil'){ S.pp-=15; c.pxT=S.day+30; c.prox=clamp(c.prox-6,0,100);
     const foes=Object.keys(S.C).filter(x=>S.C[x].st==='war'); let msg;
     if(foes.length){ const f=foes[0]; S.C[f].pow=Math.max(1,S.C[f].pow-2.5); S.U.filter(u=>u.o===f).forEach(u=>u.org=Math.max(10,u.org-8)); msg='گروه همسو در '+E.name(t)+' به منافع '+E.name(f)+' حمله کرد و توان آن کم شد'; }
-    else { const us=(S.occ&&Object.keys(S.occ).some(x=>S.occ[x]))||E.usBases().some(b=>b.t===t); if(us){ S.usT=clamp((S.usT||0)+6,0,100); msg='گروه همسو در '+E.name(t)+' پایگاه آمریکا را هدف گرفت؛ تنش با آمریکا بالا رفت'; }
+    else { const us=false&&(S.occ&&Object.keys(S.occ).some(x=>S.occ[x]))||E.usBases().some(b=>b.t===t); if(us){ S.usT=clamp((S.usT||0)+6,0,100); msg='گروه همسو در '+E.name(t)+' پایگاه آمریکا را هدف گرفت؛ تنش با آمریکا بالا رفت'; }
       else { c.pow=Math.max(1,c.pow-1); _.relAdd(t,-8); msg='گروه همسو در '+E.name(t)+' عملیات نظامی کرد؛ دولت آن ضعیف‌تر و از ایران ناراضی‌تر شد'; } }
     log(msg,'mil'); return null; }
   return 'نامعتبر'; };

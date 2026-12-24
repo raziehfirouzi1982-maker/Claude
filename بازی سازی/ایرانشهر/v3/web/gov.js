@@ -45,7 +45,7 @@ for(const k in (D.MON_ACTS||{})){ D.MON_ACTS[k].pp=k==='up'?10:0; if(!D.MON_ACTS
 const OPSV={reveal:0, steal:0, sabot:0, cyber:0, unrest:20, cb:20, coup:50};
 for(const k in OPSV) setPP(D.OPS,k,OPSV[k]);
 const NEW={ setLaw:()=>25, appoint:()=>20, dismiss:()=>10, fdi:()=>10, setCmd:()=>1, maneuver:()=>1, drill:()=>1, fireMissiles:()=>1, pjStart:()=>0,
-  netStart:()=>0, hire:()=>0, raidBase:()=>1, strikeBase:()=>1, strikeFleet:()=>1, printMoney:()=>0, fabCB:()=>30, closeHormuz:()=>1,
+  netStart:()=>0, hire:()=>0, raidBase:()=>1, strikeBase:()=>1, strikeFleet:()=>1, printMoney:()=>0, fabCB:()=>30, closeHormuz:()=>E.hzCost('full'),
   pxAct:(t,k)=>k==='pol'?15:k==='mil'?1:0, diplo:(t,a)=>({improve:20, trade:20, ally:45})[a] };
 const CAN=['pjCan','drillCan','hzCan'];
 const BIG=1e6;
@@ -55,7 +55,7 @@ function rewire(){ for(const n in NEW){ const f=E[n]; if(typeof f!=='function'||
     try{ r=f.apply(this,a); } finally { const spent=p0+BIG-s.pp; s.pp=(typeof r==='string')?p0:(spent>0||n==='fireMissiles'?p0-c:s.pp-BIG); } return r; };
   g.__pp=1; E[n]=g; }
   CAN.forEach(n=>{ const f=E[n]; if(typeof f!=='function'||f.__pp) return; const g=function(...a){ const s=S(); if(!s) return f.apply(this,a);
-    const c=n==='pjCan'?0:1; if(s.pp<c) return 'قدرت سیاسی کافی نیست ('+fa(c)+')'; s.pp+=BIG; try{ return f.apply(this,a); } finally { s.pp-=BIG; } }; g.__pp=1; E[n]=g; }); }
+    const c=n==='pjCan'?0:n==='hzCan'?E.hzCost('full'):1; if(s.pp<c) return 'قدرت سیاسی کافی نیست ('+fa(c)+')'; s.pp+=BIG; try{ return f.apply(this,a); } finally { s.pp-=BIG; } }; g.__pp=1; E[n]=g; }); }
 rewire();
 // دستور حملهٔ هوایی یا محاصره: یک بار برای هر دستور، نه برای هر اسکادران
 E.milPP=()=>{ const s=S(); if(s.pp<1) return 'قدرت سیاسی کافی نیست (۱)'; s.pp-=1; return null; };
@@ -149,9 +149,9 @@ U.sheets.dip=function(){ const r=dipPrev.apply(this,arguments); try{ return [r[0
 
 // برچسب‌های هزینه در همهٔ صفحه‌ها
 const LBL=[[/تغییر قانون ۴۰ قدرت سیاسی/g,'تغییر قانون ۲۵ قدرت سیاسی'],[/انتصاب ۳۰ و برکناری ۱۵ قدرت سیاسی/g,'انتصاب ۲۰ و برکناری ۱۰ قدرت سیاسی'],[/مانور بزرگ نظامی \(۲۰ قدرت\)/g,'مانور بزرگ نظامی (۱ قدرت)'],
- [/ · (?:۱۵|۲۵|۳۰) قدرت\)/g,' · ۱ قدرت)'],[/بستن تنگهٔ هرمز \(۸۰ قدرت\)/g,'بستن تنگهٔ هرمز (۱ قدرت)'],[/بهبود رابطه \(۲۵ قدرت سیاسی\)/g,'بهبود رابطه (۲۰ قدرت سیاسی)'],
+ [/ · (?:۱۵|۲۵|۳۰) قدرت\)/g,' · ۱ قدرت)'],[/بهبود رابطه \(۲۵ قدرت سیاسی\)/g,'بهبود رابطه (۲۰ قدرت سیاسی)'],
  [/ساختن بهانهٔ جنگ \(۵۰ قدرت\)/g,'ساختن بهانهٔ جنگ (۳۰ قدرت)'],[/جذب سرمایه‌گذار خارجی \(کارخانه رایگان، قدرت سیاسی\)/g,'جذب سرمایه‌گذار خارجی (کارخانه رایگان، ۱۰ قدرت سیاسی)'],
- [/\(۲۵ قدرت سیاسی\)$/,''],[/عملیات نظامی: به دشمنِ در جنگ یا پایگاه آمریکا ضربه می‌زند \(۱۵ قدرت\)/,'عملیات نظامی: به دشمنِ در جنگ یا پایگاه آمریکا ضربه می‌زند (۱ قدرت)'],[/ \(۰ قدرت\)/g,''],[/، ۰ قدرت، /g,'، ']];
+ [/\(۲۵ قدرت سیاسی\)$/,''],[/عملیات نظامی: به دشمنِ در جنگ ضربه می‌زند \(۱۵ قدرت\)/,'عملیات نظامی: به دشمنِ در جنگ ضربه می‌زند (۱ قدرت)'],[/ \(۰ قدرت\)/g,''],[/، ۰ قدرت، /g,'، ']];
 function fixText(root){ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ let t=n.nodeValue, t2=t; if(!/قدرت/.test(t)) continue; for(const [re,v] of LBL) t2=t2.replace(re,v); if(t2!==t) n.nodeValue=t2; } }
 U.fixPPText=fixText;
 const sb=document.querySelector('#sheet .body'); if(sb&&window.MutationObserver) new MutationObserver(()=>fixText(sb)).observe(sb,{childList:true,subtree:true});

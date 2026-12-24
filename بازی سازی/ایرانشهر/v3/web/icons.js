@@ -1,7 +1,7 @@
 /* ایرانشهر — آیکون‌های تصویری (ساخت کاربر) و تصویر ورود */
 (function(){
 const D=window.GD, U=window.UI;
-const P=n=>(n.includes('/')?'':'ic/')+n+'.webp', IMG=n=>'<img class="ic" src="'+P(n)+'" alt="">';
+const P=n=>(n.startsWith('ic3/')?'':'ic/')+n+'.webp', IMG=n=>'<img class="ic" src="'+P(n)+'" alt="">';
 D.IC=P;
 // ادوات
 const EQI={art:'artillery',tank:'mbt',apc:'wapc',truck:'truck',heli:'attackheli',fighter:'fighter',ship:'warship',sub:'sub',drone:'shahed'};
@@ -26,9 +26,9 @@ const KW=[[/ماهواره|فضا|مدار|فضانورد/,'satellite'],[/ماه
 D.techIcon=t=>{ for(const [re,n] of KW) if(re.test(t.n)) return P(n); return P(TRI[t.t]||'bulb'); };
 // نقشه: نشانهٔ یگان‌ها
 const UNI={div:'mbt',sq:'fighter',nv:'warship','div:inf':'helmet','div:mech':'wapc','div:arm':'mbt','div:sf':'heli','div:garr':'jeep'}, cache={}; U.UNI=UNI;
-const im=n=>{ if(!cache[n]){ const i=new Image(); i.src=P(n); i.onload=()=>{ U.redraw&&U.redraw(); }; cache[n]=i; } return cache[n]; };
-Object.values(UNI).forEach(im);
-U.drawIcon=function(ctx,k,x,y,col,mine){ const i=im(UNI[k]||'mbt'); if(i.complete&&i.naturalWidth){ ctx.drawImage(i,x-12,y-12,24,24); } else { ctx.fillStyle='#fff'; ctx.fillText(k==='div'?'⚔':k==='sq'?'✈':'⚓',x,y); } };
+const im=n=>{ if(!cache[n]){ const i=new Image(); i.src=P(n); i.onload=()=>{ U.redraw&&U.redraw(); }; i.onerror=()=>{ i.bad=(i.bad||0)+1; if(i.bad<4) setTimeout(()=>{ i.src=P(n)+'?'+i.bad; },900*i.bad); }; cache[n]=i; } return cache[n]; };
+U.unitImg=k=>im(UNI[k]||'mbt'); U.unitSrc=k=>P(UNI[k]||'mbt'); U.preIcons=()=>Object.values(UNI).forEach(im); if(!window.GD.IC2) U.preIcons();
+U.drawIcon=function(ctx,k,x,y,col,mine){ const i=im(UNI[k]||'mbt'); if(i.complete&&i.naturalWidth){ ctx.drawImage(i,x-12,y-12,24,24); } else { ctx.fillStyle='#fff'; ctx.fillText(k==='sq'?'✈':k==='nv'?'⚓':'⚔',x,y); } };
 // منوها
 const tabI={gov:'parliament',eco:'coins',mil:'medalstar',dip:'globe',res:'atom',int:'spy',log:'dossier'};
 document.querySelectorAll('#tabs button').forEach(b=>{ const n=tabI[b.dataset.tab]; if(n) b.querySelector('i').innerHTML=IMG(n); });

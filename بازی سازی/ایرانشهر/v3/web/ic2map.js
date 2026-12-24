@@ -39,8 +39,9 @@ const TRI2={sci:'atom',med:'medical',nuc:'radiation',ict:'chip',eng:'powerplant'
 // نوار بالا
 U.TBIC={crown:'../ic2/tb_11',vault:'../ic2/tb_01',chartup:'../ic2/tb_02',chartdown:'../ic2/tb_02',megaphone:'../ic2/tb_03',flag:'../ic2/tb_04',inflation:'../ic2/tb_05',cash:'../ic2/tb_06',barrel:'../ic2/tb_07',helmet:'../ic2/tb_08',ammo:'../ic2/tb_09',missile:'../ic2/tb_10',bulb:'../ic2/tb_12'};
 // یگان‌ها روی نقشه و ادوات
-if(U.UNI) Object.assign(U.UNI,{div:'../ic2/u_02',sq:'../ic2/u_09',nv:'../ic2/u_16','div:inf':'../ic2/u_01','div:mech':'../ic2/u_03','div:arm':'../ic2/u_02','div:sf':'../ic2/u_14','div:garr':'../ic2/u_19'});
-const EQI={art:'u_04',tank:'u_02',apc:'u_03',truck:'u_20',heli:'u_07',fighter:'u_09',ship:'u_16',sub:'u_17',drone:'u_11'};
+if(U.UNI) Object.assign(U.UNI,{div:'../ic2/u_02',sq:'../ic2/u_09',nv:'../ic2/u_16','div:inf':'../ic2/u_01','div:mech':'../ic2/u_03','div:arm':'../ic2/u_02','div:sf':'../ic2/u_14','div:garr':'jeep',ad:'sam',dr:'shahed'});
+const EQI={art:'u_04',tank:'u_02',apc:'u_03',truck:'u_20',heli:'u_07',fighter:'u_09',ship:'u_16',sub:'u_17',};
 for(const k in (D.EQ||{})) if(EQI[k]) D.EQ[k].ic='<img class="ic" src="'+P(EQI[k])+'" alt="">';
-U.redraw&&U.redraw();
+if((D.EQ||{}).drone) D.EQ.drone.ic='<img class="ic" src="ic/shahed.webp" alt="">';
+U.preIcons&&U.preIcons(); U.redraw&&U.redraw();
 })();

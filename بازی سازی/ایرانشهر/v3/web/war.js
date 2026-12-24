@@ -23,7 +23,7 @@ function track(u,mv){ const o=[]; let a=u.r; u.path.forEach((b,k)=>{ const g=U.r
 function wTo(c){ const cam=U.cam, [VW,VH,DPR]=U.vw(); c.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(VW/2-cam.x*cam.z),DPR*(VH/2-cam.y*cam.z)); }
 function sTo(c){ const DPR=U.vw()[2]; c.setTransform(DPR,0,0,DPR,0,0); }
 function tok(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
-U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode(); U.mvTokens=[]; if(mode===2) return;
+U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode(); U.mvTokens=[]; if(mode===2||(mode===3&&U.airV)) return;
   const t=performance.now(), sel=U.sel(), RP=U.RP(), cam=U.cam;
   // ۱) هدف‌های انتخاب روی خود زمین رنگ می‌شوند (drawLand در ui.js)
   // ۲) مسیرها با خط‌چین متحرک و نشان مقصد
@@ -40,17 +40,14 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
   // ۳) لشکرهای در حال حرکت
   const grp={}; s.U.forEach(u=>{ if(!moving(u)) return; const key=u.r+'>'+u.path[0]; (grp[key]=grp[key]||{key:'mv|'+key,r:u.r,o:'IRN',k:'div',u:[]}).u.push(u); });
   Object.values(grp).forEach(g=>{ const [wx,wy,ang]=posOf(g.u[0]); const [sx,sy0]=U.toS(wx,wy); const nr=U.m3&&U.m3.ready?U.ss(6,7.4,U.cam.z):0, sy=sy0+14+8*nr; if(sx<-40||sx>innerWidth+40||sy<-40||sy>innerHeight+40) return;
-    const w=50,h=26,x0=sx-w/2,y0=sy-h/2, on=sel&&sel.key===g.key, bob=Math.sin(t/140)*1.2;
+    const h=35,st=U.plateW('div',h)-1,nk=Math.min(4,new Set(g.u.map(u=>u.tpl||'inf')).size),w=st*nk+1,x0=sx-w/2,y0=sy-h/2, on=sel&&sel.key===g.key, bob=Math.sin(t/140)*1.2;
     // گرد و خاک پشت لشکر در حال حرکت
     if(nr<1){ const dx=Math.cos(ang), dy=Math.sin(ang); for(let k=0;k<5;k++){ const ph=((t/520)+k/5)%1; const d=24+ph*26, px=sx-dx*d+Math.sin(k*2.3+t/400)*3, py=sy-dy*d+4-ph*4;
       c.globalAlpha=0.32*(1-ph)*(1-nr); c.fillStyle='#c8b48a'; c.beginPath(); c.arc(px,py,3+ph*6,0,7); c.fill(); } c.globalAlpha=1; }
-    c.save(); c.translate(0,bob); c.fillStyle='rgba(12,16,22,.92)'; tok(c,x0,y0,w,h,6); c.fill(); c.lineWidth=on?2.6:1.6; c.strokeStyle=on?'#fff':(U.IRC||'#d6a72c'); c.stroke();
-    // نشان جهت
-    c.save(); c.translate(sx+w/2+5,sy); c.rotate(ang); c.fillStyle='#ffe08a'; c.beginPath(); c.moveTo(6,0); c.lineTo(-3,-5); c.lineTo(-3,5); c.closePath(); c.fill(); c.restore();
-    const str=g.u.reduce((a,u)=>a+u.str,0)/g.u.length, org=g.u.reduce((a,u)=>a+u.org,0)/g.u.length;
-    c.fillStyle=U.IRC||'#d6a72c'; c.fillRect(x0+2,y0+h-4,(w-4)*str/100,2); c.fillStyle='#7fd0ff'; c.fillRect(x0+2,y0+h-2,(w-4)*org/100,1.5);
-    c.font='600 11px Vazirmatn, Tahoma'; c.textAlign='center'; c.textBaseline='middle';
-    if(U.drawIcon){ U.drawIcon(c,'div:'+((g.u[0]&&g.u[0].tpl)||'inf'),sx-10,sy-1,U.IRC||'#d6a72c',true); c.fillStyle='#fff'; c.fillText(fa(g.u.length),sx+11,sy-1); } else { c.fillStyle='#fff'; c.fillText('⚔ '+fa(g.u.length),sx,sy-1); }
+    const T={}; g.u.forEach(u=>{ const q=u.tpl||'inf'; T[q]=(T[q]||0)+1; }); const K=Object.keys(T).sort((p,q)=>T[q]-T[p]).slice(0,4);
+    c.save(); c.translate(0,bob); K.forEach((q,j)=>U.plate(c,'div','div:'+q,sx+(K.length-1)*st/2-j*st,y0+h/2,h,{col:U.IRC||'#d6a72c',on,n:T[q]>1?fa(T[q]):null}));
+    c.save(); c.translate(sx+(Math.cos(ang)<0?-1:1)*(w/2+7),sy); c.rotate(ang); c.fillStyle='#ffe08a'; c.strokeStyle='#14202c'; c.lineWidth=1.5; c.beginPath(); c.moveTo(7,0); c.lineTo(-4,-6); c.lineTo(-4,6); c.closePath(); c.stroke(); c.fill(); c.restore();
+    const str=g.u.reduce((a,u)=>a+u.str,0)/g.u.length, org=g.u.reduce((a,u)=>a+u.org,0)/g.u.length; c.fillStyle='rgba(8,12,18,.85)'; c.fillRect(sx-14,y0+h,28,6); c.fillStyle=U.IRC||'#d6a72c'; c.fillRect(sx-13,y0+h+1,26*str/100,2); c.fillStyle='#7fd0ff'; c.fillRect(sx-13,y0+h+3.4,26*org/100,1.6);
     c.restore(); U.mvTokens.push({x0,y0,w,h,s:g}); });
   // ۴) کارت نبرد
   s.R.forEach((x,i)=>{ if(!(x._bat>0)) return; const att=s.U.filter(u=>u.k==='div'&&u.atk===i); if(!att.length&&x.c!=='IRN'&&!E.enemy(x.c)) return;
