@@ -9,6 +9,7 @@
 | [`tools/synth.py`](tools/synth.py) | سازندهٔ صداهای کدی؛ با تغییر پارامتر، نسخهٔ تازه می‌دهد |
 | [`tools/sacred.py`](tools/sacred.py) | سازهای ایرانی (سنتور، نی، دف، زهی، کر) و افکت‌های نور، کاغذ و سنگ |
 | [`tools/drums_launch.py`](tools/drums_launch.py) | دف، تنبک، تایکو، برام، خودرو، جک و شلیک |
+| [`tools/dark_reels_144.py`](tools/dark_reels_144.py) | موسیقی تاریک ۱۴۴ ضربی سبک ریلز و صداهای نئون، جت و عبور نور |
 | [`tools/daf_beat.py`](tools/daf_beat.py) | موسیقی ضربدار ۱۲۰ با همان سازها |
 | [`tools/synth_mastic.py`](tools/synth_mastic.py) | سازندهٔ صداهای آب، قیر، بتن، فلز و موسیقی صنعتی |
 
