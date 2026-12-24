@@ -29,7 +29,7 @@ def line(ws,fn,sz,cols,yb,maxw,gl):
     sp=sz*.26; ss=[typo.sprite(w,fn,sz) for w in ws]; tot=sum(s[3] for s in ss)+sp*(len(ws)-1); f=min(1,maxw/tot); x=W/2+tot*f/2; print(ws,round(tot),round(f,2))
     for w,s,c,g in zip(ws,ss,cols,gl): x-=s[3]*f; typo.draw(L,w,fn,sz,c,x-s[3]*(1-f)/2,yb,1.,f,0,0,g); x-=sp*f
 WH=typo.WHITE; X='Vazirmatn-Black'; B='Vazirmatn-ExtraBold'
-line(['هر','پولی','که'],B,122,[WH]*3,528,960,[.1]*3); line(['به','فقیر','میدی،'],B,122,[WH]*3,672,960,[.1]*3)
+line(['هر','پولی','که'],B,122,[WH]*3,528,960,[.1]*3); line(['به','فقیر','می‌دی،'],B,122,[WH]*3,672,960,[.1]*3)
 line(['انفاق','نیست!'],X,206,[WH,typo.CR],1432,985,[.12,.85])
 yb=np.linspace(0,1,H)[:,None,None]; img=img*(1-.45*smooth(clamp((yb-.70)/.28))).astype(np.float32)
 sh=cv2.GaussianBlur(L.a,(0,0),34); img=img*(1-.86*clamp(sh*1.7))[...,None]
