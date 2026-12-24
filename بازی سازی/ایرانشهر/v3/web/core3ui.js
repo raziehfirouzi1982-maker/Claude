@@ -107,7 +107,7 @@ const css=document.createElement('style'); css.textContent=`
  #tabs button{flex-direction:row;justify-content:center;gap:5px;height:44px;padding:0;font-size:12.5px}#tabs button i img.ic{width:22px;height:22px}#tabs button.bd::after{left:6px}
  #sheet{left:auto;right:calc(66px + env(safe-area-inset-right));width:min(440px,58vw);top:calc(42px + env(safe-area-inset-top));bottom:calc(46px + env(safe-area-inset-bottom));max-height:none;border-radius:14px;border:1px solid #d6a72c;z-index:7}#sheet .hd{padding:6px 12px 4px}#sheet .x{height:36px;width:40px}
  #legend{bottom:calc(50px + env(safe-area-inset-bottom));right:auto;max-width:56vw;font-size:11.5px;padding:3px 8px}#toasts,#cmdstrip,#tour{top:calc(76px + env(safe-area-inset-top))}.selbar{bottom:calc(50px + env(safe-area-inset-bottom))}
- #start .in{max-width:760px;padding:14px 4px}#start.splash .in{padding-top:12vh}#start .eras{display:grid;grid-template-columns:1fr 1fr;gap:8px}#start .eras>.hsel,#start .eras>.cont{grid-column:1/-1}.era{margin:0}
+ #start .in{max-width:760px;padding:14px 4px}#start.splash .in{padding-top:12vh}#start .eras{display:grid;grid-template-columns:1fr 1fr;gap:8px}#start .eras>.cont{grid-column:1/-1}#start .eras>.gsel{grid-column:1;margin:0}#start .eras>.hsel{grid-column:2;margin:0}.era{margin:0}
 }
 @supports(height:100dvh){@media (max-height:520px) and (min-width:560px){#modes button{height:calc((100dvh - 74px - 50px - 24px)/5)}}}
 `; document.head.appendChild(css);

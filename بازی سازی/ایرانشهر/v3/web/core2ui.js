@@ -106,24 +106,28 @@ try{ history.replaceState({ir:0},''); history.pushState({ir:1},''); window.addEv
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') U.back(); });
 
 /* ───── آموزش کوتاه ───── */
-const TK='iranshahr-tour'; let tour=null;
-const card=mk('tour','','<div class="tx"></div><div class="tb"><span class="dots"></span><button class="b xs ghost" data-t="skip">رد کردن آموزش</button><button class="b xs" data-t="next"></button></div>');
+const TK='iranshahr-guide'; let tour=null, held=null; /* کلید تازه: کسی که راهنمای نسخه‌های پیش را دیده، این یکی را هم می‌بیند */
+const card=mk('tour','','<div class="tx"></div><div class="tb"><span class="dots"></span><button class="b xs ghost" data-t="skip">رد کردن راهنما</button><button class="b xs" data-t="next"></button></div>');
+const bg=mk('tourbg','','');
 const STEPS=[
+ {k:'hi', q:null, t:'به ایرانشهر خوش آمدی', x:'از امروز کشور دست توست. راهنما یک دقیقه طول می‌کشد: اولین نبرد، ساختن، پژوهش و برگه‌ها. هر جا خواستی ردش کن.', on:()=>U.closeSheet(), done:'شروع راهنما'},
+ {k:'fight', q:null, t:'اولین نبرد', x:'', on:()=>fightOn()},
  {k:'goals', q:'#goal', t:'این هدف توست', x:'هر دوره چند هدف کوتاه و یک هدف بزرگ دارد. رویش بزن و ببین.', done:'دیدم'},
  {k:'build', q:null, t:'یک استان را بساز', x:'روی هر استان ایران بزن و کارخانهٔ اقتصادی بساز. درآمد فردا از همین‌جا می‌آید.', on:()=>{ U.closeSheet(); U.setMode(1); if(E.focusIran) E.focusIran(); }},
  {k:'res', q:'#tabs [data-tab="res"]', t:'یک پژوهش آغاز کن', x:'برگهٔ پژوهش را باز کن و یکی را انتخاب کن. عدد روی زبانه یعنی جای خالی داری.', on:()=>U.closeSheet()},
- {k:'fight', q:null, t:'اولین نبرد', x:'', on:()=>fightOn()},
+ {k:'t1', q:'#tabs [data-tab="gov"],#tabs [data-tab="eco"]', t:'دولت و اقتصاد', x:'وزیرها، قانون‌ها و برنامه‌های سیاسی در برگهٔ دولت‌اند؛ نفت، بودجه و کارخانه‌ها در برگهٔ اقتصاد.', on:()=>U.closeSheet()},
+ {k:'t2', q:'#tabs [data-tab="mil"],#tabs [data-tab="dip"],#tabs [data-tab="int"]', t:'این سه برگه هم باز شد', x:'نظامی برای ساختن لشکر، دیپلماسی برای تجارت و دوستی، اطلاعات برای کارهای پنهان. حالا همه‌چیز در دست توست.', on:()=>{ U.closeSheet(); U.tabsOpen&&U.tabsOpen(); }},
  {k:'next', q:'#next', t:'حالا زمان را جلو ببر', x:'این دکمه روزها را تا اتفاق بعدی جلو می‌برد. هر وقت خواستی با ❚❚ بایست.', on:()=>U.closeSheet()}];
 let hi=null;
 /* نبرد آموزشی: دو حلقه روی نقشه جای لمس را نشان می‌دهد */
 const pinA=mk('tpinA','tpin','<i></i><span></span>'), pinB=mk('tpinB','tpin bad','<i></i><span></span>'); let fT=null, fGo=false, fit=null;
-const fightCan=()=>{ const s=S(); return !!E.tutStart&&!!s&&(!!s.tut||(s.day<=60&&!E.wars4().length)); };
+const fightCan=()=>{ const s=S(); return !!E.tutStart&&!!s&&(!!s.tut||(!E.wars4().length&&s.C.REB.st!=='war')); };
 const fTx=(t,x,n)=>{ card.querySelector('.tx').innerHTML='<b>'+t+'</b><p>'+x+'</p>'; const b=card.querySelector('[data-t=next]'); b.hidden=!n; if(n) b.textContent=n; };
-function fightOn(){ U.closeSheet(); U.clearSel(); fGo=false; const t=E.tutStart(); if(!t){ STEPS[tour.i].x='این بار دشمنی نزدیک نیست.'; return; } const R=E.REG, A=R[t.from], B=R[t.r]; U.mapChanged(); U.setMode(3); const [vw,vh]=U.vw();
+function fightOn(){ U.closeSheet(); U.clearSel(); fGo=false; const t=E.tutStart(); if(!t) return false; const R=E.REG, A=R[t.from], B=R[t.r]; U.mapChanged(); U.setMode(3); const [vw,vh]=U.vw();
   /* قاب خالی کنار کارت آموزش؛ چون دوربین کج است، چند بار سنجیده و جابه‌جا می‌شود */
   const wide=vw>vh, fr=wide?[290,vh<480?120:170,vw-110,vh-85]:[60,370,vw-90,vh-130], cx=(fr[0]+fr[2])/2, cy=(fr[1]+fr[3])/2; U.cam.z=16; U.cam.x=(A.lx+B.lx)/2; U.cam.y=(A.ly+B.ly)/2;
   fit={A,B,cx,cy,w:fr[2]-fr[0],h:fr[3]-fr[1],n:16}; document.body.classList.add('tfight'); U.setDirty();
-  STEPS[tour.i].x='گروهی مسلح <u>'+B.n+'</u> را گرفته. اول نشان سربازهایت در <u>'+A.n+'</u> را لمس کن، بعد خود '+B.n+' را.'; clearInterval(fT); fT=setInterval(fightTick,90); }
+  STEPS[tour.i].x='گروهی مسلح <u>'+B.n+'</u> را گرفته. اول نشان سربازهایت در <u>'+A.n+'</u> را لمس کن، بعد خود '+B.n+' را.'; clearInterval(fT); fT=setInterval(fightTick,90); return true; }
 function fitStep(){ const f=fit, a=U.toS(f.A.lx,f.A.ly), b=U.toS(f.B.lx,f.B.ly), q=Math.min(f.w/Math.max(1,Math.abs(a[0]-b[0])),f.h/Math.max(1,Math.abs(a[1]-b[1]))), ex=(a[0]+b[0])/2-f.cx, ey=(a[1]+b[1])/2-f.cy; if(--f.n<0||(q>=.98&&Math.hypot(ex,ey)<5)){ fit=null; return; }
   U.cam.x+=ex/U.cam.z*.75; U.cam.y+=ey/U.cam.z*.75; if(q<1) U.cam.z=Math.max(6.2,U.cam.z*Math.max(.7,q*.98)); U.setDirty(); }
 function fightTick(){ const s=S(), t=s&&s.tut; if(!tour||!t){ fightOff(); return; } if(fit) fitStep(); const q=U.sel(), on=q&&q.units, R=E.REG, ev=!$('#ev').hidden; const put=(p,i,dy,tx,show)=>{ p.hidden=!show||ev||!!U.sheetKey(); if(p.hidden) return; const a=U.toS(R[i].lx,R[i].ly); p.style.transform='translate('+a[0].toFixed(1)+'px,'+(a[1]+dy).toFixed(1)+'px)'; p.lastChild.textContent=tx; };
@@ -131,19 +135,27 @@ function fightTick(){ const s=S(), t=s&&s.tut; if(!tour||!t){ fightOff(); return
 function fightOff(){ fit=null; document.body.classList.remove('tfight'); clearInterval(fT); fT=null; pinA.hidden=pinB.hidden=true; card.querySelector('[data-t=next]').hidden=false; }
 const or0=E.order; E.order=function(u,i){ const e=or0.apply(E,arguments); const s=S(); if(!e&&tour&&!fGo&&s&&s.tut&&s.tut.r===i&&STEPS[tour.i].k==='fight'){ fGo=true; setTimeout(()=>{ if(!tour||!fGo) return; const n=S().tut?E.REG[S().tut.r].n:''; fTx('نیروها درگیر شدند','زمان را راه انداختم. قدرت و روحیهٔ لشکر نتیجهٔ نبرد '+n+' را می‌سازد.',null); const b=$('#speed [data-s="2"]'); b?b.click():U.pause(false); },60); } return e; };
 E.onTut=k=>{ if(!tour||STEPS[tour.i].k!=='fight') return; fightOff(); fGo=false; U.pause(true); U.mapChanged(); U.topbar(); fTx(k==='win'?'پیروزی!':'آرامش برگشت',k==='win'?'استان آزاد شد: ۱۵ قدرت سیاسی و دو واحد رضایت گرفتی. لشکرها به پادگانشان برمی‌گردند. در جنگ واقعی هم همین دو لمس کافی است؛ منطقهٔ قرمز یعنی حمله.':'نیروی محلی گروه مسلح را بیرون کرد.','ادامه'); };
-function tourShow(){ if(hi){ hi.classList.remove('hi'); hi=null; } if(STEPS[tour.i].k==='fight'&&!fightCan()) tour.i++; const s=STEPS[tour.i]; s.on&&s.on(); if(s.q){ hi=$(s.q); hi&&hi.classList.add('hi'); }
-  card.querySelector('.tx').innerHTML='<b>'+s.t+'</b><p>'+s.x+'</p>'; card.querySelector('.dots').innerHTML=STEPS.map((q,i)=>'<i class="'+(i<tour.i?'d':i===tour.i?'c':'')+'"></i>').join(''); card.querySelector('[data-t=next]').textContent=tour.i===STEPS.length-1?'تمام':s.k==='fight'&&S().tut?'خودت حمله کن':'بعدی'; card.hidden=true; void card.offsetWidth; card.hidden=false; }
-function tourStart(){ if(!S()||S().over) return; U.pause(true); tour={i:0}; tourShow(); }
-function tourEnd(say){ if(!tour) return; fightOff(); if(S()&&S().tut&&E.tutEnd){ E.tutEnd(false); U.mapChanged(); } const fin=tour.i>=STEPS.length-1; tour=null; card.hidden=true; if(hi){ hi.classList.remove('hi'); hi=null; }
-  if(!ls.get(TK)){ ls.set(TK,'1'); if(fin&&S()&&!S().over){ S().pp+=30; U.toast('آموزش تمام شد: ۳۰ قدرت سیاسی هدیه'); U.topbar(); } else if(say) U.toast('آموزش از منوی ☰ دوباره باز می‌شود'); } }
+const hiOff=()=>{ if(hi) hi.forEach(e=>e.classList.remove('hi')); hi=null; };
+function tourShow(){ hiOff(); if(STEPS[tour.i].k==='fight'&&!fightCan()) tour.i++; let s=STEPS[tour.i]; if(s.on&&s.on()===false){ s=STEPS[++tour.i]; s.on&&s.on(); } if(s.q){ hi=[...document.querySelectorAll(s.q)]; hi.forEach(e=>e.classList.add('hi')); } const wel=s.k==='hi'; card.classList.toggle('wel',wel); bg.hidden=!wel;
+  card.querySelector('.tx').innerHTML='<b>'+s.t+'</b><p>'+s.x+'</p>'; card.querySelector('.dots').innerHTML=STEPS.map((q,i)=>'<i class="'+(i<tour.i?'d':i===tour.i?'c':'')+'"></i>').join(''); card.querySelector('[data-t=next]').textContent=tour.i===STEPS.length-1?'تمام':s.k==='hi'?s.done:s.k==='fight'&&S().tut?'خودت حمله کن':'بعدی'; card.hidden=true; void card.offsetWidth; card.hidden=false; }
+function tourStart(i){ if(!S()||S().over) return; if(!held&&E.pendingEvent){ held=E.pendingEvent; E.pendingEvent=null; } $('#ev').hidden=true; U.pause(true); tour={i:i||0}; tourShow(); } /* تصمیم روز اول تا پایان راهنما صبر می‌کند */
+const sv0=E.save; E.save=function(){ const s=sv0.apply(E,arguments); if(held&&!s.pend) s.pend=held; return s; };
+const xe0=E.extEvents; E.extEvents=function(){ return tour?true:xe0?xe0.apply(E,arguments):false; };
+const drop=()=>{ held=null; }; E.hooks.newGame.push(drop); E.hooks.load.push(drop);
+function tourEnd(say){ if(!tour) return; fightOff(); if(S()&&S().tut&&E.tutEnd){ E.tutEnd(false); U.mapChanged(); } const fin=tour.i>=STEPS.length-1; tour=null; card.hidden=bg.hidden=true; hiOff(); const s=S();
+  if(fin||say) ls.set(TK,'1'); if(s&&s.gd&&(fin||say)){ delete s.gd; if(fin&&!s.over){ s.pp+=30; U.toast('راهنما تمام شد: ۳۰ قدرت سیاسی هدیه'); U.topbar(); } } if(say) U.toast('راهنما از منوی ☰ دوباره باز می‌شود'); if(U.tabsOpen) U.tabsOpen(!fin);
+  if(held&&s&&!s.over&&(fin||say)){ const h=held; held=null; if(!E.pendingEvent) E.pendingEvent=h; U.showEvent(); } }
 function tourDid(k){ if(!tour||STEPS[tour.i].k!==k) return; if(k==='goals') return; if(tour.i>=STEPS.length-1){ tourEnd(); return; } tour.i++; setTimeout(()=>{ if(tour) tourShow(); },k==='next'?0:900); }
-card.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b||!tour) return; if(b.dataset.t==='skip'){ tour.i=Math.min(tour.i,STEPS.length-2); tourEnd(1); U.pause(false); return; } if(STEPS[tour.i].k==='fight'&&S().tut){ if(!fGo){ const t=S().tut; U.clearSel(); S().U.forEach(u=>{ if(u.o==='IRN'&&u.k==='div'&&u.r===t.from&&!u.path.length) E.order(u,t.r); }); } return; } if(tour.i>=STEPS.length-1){ tourEnd(); U.pause(false); return; } tour.i++; tourShow(); });
-U.acts.tour=()=>{ U.closeSheet(); tourStart(); return true; };
+card.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b||!tour) return; if(b.dataset.t==='skip'){ tour.i=Math.min(tour.i,STEPS.length-2); tourEnd(1); if($('#ev').hidden) U.pause(false); return; } if(STEPS[tour.i].k==='fight'&&S().tut){ if(!fGo){ const t=S().tut; U.clearSel(); S().U.forEach(u=>{ if(u.o==='IRN'&&u.k==='div'&&u.r===t.from&&!u.path.length) E.order(u,t.r); }); } return; } if(tour.i>=STEPS.length-1){ tourEnd(); if($('#ev').hidden) U.pause(false); return; } tour.i++; tourShow(); });
+U.acts.tour=()=>{ U.closeSheet(); tourStart(1); return true; };
 const b0=E.build; E.build=function(){ const e=b0.apply(E,arguments); if(!e) tourDid('build'); return e; };
 if(E.startRes){ const r0=E.startRes; E.startRes=function(){ const e=r0.apply(E,arguments); if(!e) tourDid('res'); return e; }; }
 const sk0=U.skip; U.skip=function(){ if(tour&&STEPS[tour.i].k==='next') tourDid('next'); sk0(); };
-let wantTour=false;
-U.afterEvent=()=>{ if(wantTour){ wantTour=false; tourStart(); } };
-U.onBoot=function(saved){ hideOver(); tourEnd(); U.goalPill(); const s=S(); if(s.over){ showOver(); return; } wantTour=!saved&&!ls.get(TK); if(wantTour&&$('#ev').hidden) U.afterEvent(); if(!saved) U.saveGame(true); };
+/* راهنما پیش از هر چیز دیگر می‌آید؛ اگر بازی وسط راهنما بسته شده باشد، با بار کردن دوباره می‌آید */
+const gOn=()=>!ls.get(TK); E.hooks.newGame.push(s=>{ if(gOn()) s.gd=1; else delete s.gd; });
+U.onBoot=function(saved){ hideOver(); if(tour){ fightOff(); tour=null; hiOff(); } card.hidden=bg.hidden=true; U.goalPill(); const s=S(); if(s.over){ showOver(); return; } if(s.gd) tourStart(0); if(!saved) U.saveGame(true); };
+/* کلید راهنما در صفحهٔ آغاز */
+const gb=document.createElement('button'); gb.className='gsel'; const gdraw=()=>{ gb.classList.toggle('on',gOn()); gb.innerHTML='<i></i><span><b>راهنمای آغاز بازی</b><small>'+(gOn()?'روشن: بازی تازه با راهنما و یک نبرد کوچک آغاز می‌شود':'خاموش: برای دیدن راهنما روشنش کن')+'</small></span>'; };
+gb.onclick=()=>{ gOn()?ls.set(TK,'1'):ls.del(TK); gdraw(); }; const se0=U.startExtra; U.startExtra=function(){ se0.apply(U,arguments); gdraw(); const p=$('#start .eras .era.pic'); if(p) p.before(gb); };
 if(!$('#start').hidden) U.startExtra();
 })();

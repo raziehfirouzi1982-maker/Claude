@@ -16,7 +16,7 @@ E.tutEnd=function(win){ st(); const t=S.tut; if(!t) return false; const x=S.R[t.
   S.U.forEach(u=>{ if(u.o===S.me&&u.atk===t.r){ u.atk=-1; u.path=[]; } });
   S.U.forEach(u=>{ if(u.tb==null) return; const h=u.tb; delete u.tb; if(u.r===h||u.path.length) return; if(win) or0(u,h); else { u.r=h; u.atk=-1; } }); /* هر لشکر به پادگان خودش برمی‌گردد تا مرز خالی نماند */
   if(!S.R.some(z=>z.c==='REB')) S.C.REB.st=t.st;
-  if(win){ S.pp+=15; S.satAdj+=2; _.log('پاسگاه‌های '+REG[t.r].n+' آزاد شد؛ نخستین پیروزی تو','mil',t.r); } E.recalc(); E.onMapChange&&E.onMapChange(); return true; };
+  if(win){ if(!S.tw){ S.tw=1; S.pp+=15; S.satAdj+=2; } _.log('پاسگاه‌های '+REG[t.r].n+' آزاد شد؛ نخستین پیروزی تو','mil',t.r); } E.recalc(); E.onMapChange&&E.onMapChange(); return true; };
 E.hooks.day.push(()=>{ st(); const t=S.tut; if(!t) return; if(S.R[t.r].c===S.me){ E.tutEnd(true); E.onTut&&E.onTut('win'); } else if(S.R[t.r]._bat>0) S.R[t.r]._gorg-=17; else if(S.day-t.d>30){ E.tutEnd(false); E.onTut&&E.onTut('end'); } });
 E.hooks.load.push(()=>{ if(E.S().tut) E.tutEnd(false); });
 
