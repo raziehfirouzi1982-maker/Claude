@@ -436,7 +436,7 @@ function seaD(a,b){ const A=SEA.lab[a],B=SEA.lab[b]; let dx=Math.abs(A[0]-B[0]);
 E.seaLeg = (a,b)=>Math.max(1, Math.round(seaD(a,b)*8/(520*(1+E.mod('navRange')*0.5))));
 // تنگه‌ها و کانال‌ها: اگر کشورِ صاحبش با ما در جنگ باشد بسته است
 E.strait = (a,b)=>(SEA.str||[]).find(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a));
-E.straitShut = (a,b)=>{ const x=E.strait(a,b); if(!x) return false; const o=x[3]; return !!(S.C[o]&&E.enemy(o)); };
+E.straitShut = (a,b)=>{ const x=E.strait(a,b); if(!x) return false; const L=x[3]==='YEM'?['YEM','YMD','YAR']:[x[3]]; return L.some(o=>!!(S.C[o]&&!S.C[o].dead&&E.enemy(o))); };
 E.seaPath = function(a,b){ if(a===b) return []; const N=SEA.n.length, d=new Array(N).fill(1e9), pv=new Array(N).fill(-1), done=[]; d[a]=0;
   for(;;){ let k=-1; for(let i=0;i<N;i++) if(!done[i]&&d[i]<1e9&&(k<0||d[i]<d[k])) k=i; if(k<0||k===b) break; done[k]=1;
     for(const j of SEA.adj[k]){ if(E.straitShut(k,j)) continue; const nd=d[k]+seaD(k,j); if(nd<d[j]){ d[j]=nd; pv[j]=k; } } }

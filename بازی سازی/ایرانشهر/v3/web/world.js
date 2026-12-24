@@ -98,8 +98,6 @@ E.seaCnt=z=>{ const V=vis(); return !V.zd || V.zd[z]<=1 || V.lv>=3; };
 
 /* ───── ۶. تنگهٔ هرمز و مسیر تجارت ───── */
 E.hormuzClosed=()=>{ st(); return !!((S.oilAct&&S.oilAct.k==='hormuz'&&(S.oilAct.until||0)>S.day) || (S.hzUntil||0)>S.day); };
-D.TRADE=[{n:'خلیج فارس به اروپا از سوئز',z:[0,1,2,3,4,5,6,7,8,11,12,13,36]},{n:'خلیج فارس به شرق آسیا',z:[0,1,2,3,4,5,19,17,21,22,23,25]},{n:'دریای عرب به آفریقا',z:[5,16,50,40]}];
-D.HZ=new Set([0,1,2]);
 
 /* ───── ۷. توسعهٔ اقتصادی کشورهای دوست ───── */
 const EDN=['بدون همکاری','تجارت پایه','سرمایه‌گذاری مشترک','کریدور تجاری','شراکت صنعتی','بازار مشترک'];
@@ -167,19 +165,15 @@ E.hooks.month.push(()=>{ st(); edevMonth(); worldDiplo(); });
 // پایگاه‌ها و مسیرهای تجارت روی نقشه
 U.extraTaps=[];
 U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode(); U.extraTaps=[]; const z=U.cam.z;
-  if(mode===1 && D.TRADE && D.SEA){ const L=D.SEA.lab, hz=E.hormuzClosed(); c.save(); c.lineCap='round'; c.lineJoin='round';
-    D.TRADE.forEach(rt=>{ for(let k=1;k<rt.z.length;k++){ const a=L[rt.z[k-1]], b=L[rt.z[k]]; if(!a||!b||Math.abs(a[0]-b[0])>1800) continue; const [x1,y1]=U.toS(a[0],a[1]), [x2,y2]=U.toS(b[0],b[1]);
-      const cut=hz && (D.HZ.has(rt.z[k-1])||D.HZ.has(rt.z[k])); c.setLineDash(cut?[3,5]:[7,6]); c.lineWidth=cut?2:2.2; c.strokeStyle=cut?'rgba(230,70,60,.85)':'rgba(240,200,90,.55)';
-      c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo((x1+x2)/2+(y2-y1)*0.12,(y1+y2)/2-(x2-x1)*0.12,x2,y2); c.stroke(); } });
-    c.setLineDash([]);
+  if((mode===1||mode===3) && D.SEA){ const L=D.SEA.lab, hz=E.hormuzClosed(); c.save();
     if(hz){ const p=L[2]; if(p){ const [x,y]=U.toS(p[0],p[1]); c.fillStyle='rgba(200,40,40,.92)'; c.beginPath(); c.arc(x,y,11,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=2.4; c.beginPath(); c.moveTo(x-5,y-5); c.lineTo(x+5,y+5); c.moveTo(x+5,y-5); c.lineTo(x-5,y+5); c.stroke();
       c.font='700 11px Vazirmatn, Tahoma'; c.textAlign='center'; c.fillStyle='#ffd2cc'; c.fillText('هرمز بسته است',x,y+24); U.extraTaps.push({x,y,msg:'تنگهٔ هرمز بسته است و مسیرهای تجارت دریایی از خلیج فارس مختل شده‌اند.'}); } }
     c.restore(); }
-  if(mode!==2 && E.usBases){ E.usBases().forEach(b=>{ const K=E.baseKind(b); let p=E.proj? E.proj(b.lon,b.lat) : [REG[b.r].lx,REG[b.r].ly]; const m=U.usSite&&U.usSite(b.id); if(m) p=m; else if(mode!==3) return; const [x,y]=U.toS(p[0],p[1]);
-    if(m){ if(x<-60||y<-60||x>innerWidth+60||y>innerHeight+60) return; /* مدل سه‌بعدی هست: فقط نام زیر آن */ if(z>10||mode===3){ const ty=y+Math.max(13,m[2]*z*.62); c.save(); c.font='700 11.5px Vazirmatn, Tahoma'; c.textAlign='center'; c.textBaseline='middle'; const w=c.measureText(b.n).width+14; c.fillStyle=b.off?'rgba(90,40,30,.9)':'rgba(22,51,92,.9)'; c.beginPath(); c.rect(x-w/2,ty-9,w,18); c.fill(); c.strokeStyle='#e9eef7'; c.lineWidth=1; c.stroke(); c.fillStyle='#fff'; c.fillText(b.n,x,ty); c.restore(); }
-      U.extraTaps.push({x,y,r:Math.max(16,m[2]*z*.45),msg:'',fn:()=>U.openBase&&U.openBase(b.id)}); return; } const R=(5+b.lv*1.6)*Math.min(1.5,Math.max(.75,z/2));
+  if(mode!==2 && E.usBases){ E.usBases().forEach(b=>{ const K=E.baseKind(b); const m=U.usSite&&U.usSite(b.id), near=m?U.ss(8,9.2,z)*m[3]:0; if(!m&&mode!==3) return; const p=m||(U.usAnchor?U.usAnchor(b):[REG[b.r].lx,REG[b.r].ly]), [x,y]=U.toS(p[0],p[1]);
+    if(m){ if(x<-60||y<-60||x>innerWidth+60||y>innerHeight+60) return; /* مدل سه‌بعدی: نام زیر آن؛ نشان دور هم‌زمان محو می‌شود */ const la=U.ss(8.8,10.2,z)*m[3]; if(m[3]<1&&U.moreFrames) U.moreFrames(); if(la>.02){ const ty=y+Math.max(13,m[2]*z*.62); c.save(); c.globalAlpha=la; c.font='700 11.5px Vazirmatn, Tahoma'; c.textAlign='center'; c.textBaseline='middle'; const w=c.measureText(b.n).width+14; c.fillStyle=b.off?'rgba(90,40,30,.9)':'rgba(22,51,92,.9)'; c.beginPath(); c.rect(x-w/2,ty-9,w,18); c.fill(); c.strokeStyle='#e9eef7'; c.lineWidth=1; c.stroke(); c.fillStyle='#fff'; c.fillText(b.n,x,ty); c.restore(); }
+      U.extraTaps.push({x,y,r:Math.max(16,m[2]*z*.45),msg:'',fn:()=>U.openBase&&U.openBase(b.id)}); if(near>=1||mode!==3) return; } const R=(5+b.lv*1.6)*Math.min(1.5,Math.max(.75,z/2));
     if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30) return;
-    c.save(); if(b.off) c.globalAlpha=0.55; c.fillStyle=b.off?'#4a4f57':'#16335c'; c.strokeStyle=b.off?'#ff8a6a':'#e9eef7'; c.lineWidth=1.6; c.beginPath(); c.arc(x,y,R,0,7); c.fill(); c.stroke();
+    c.save(); c.globalAlpha=(b.off?0.55:1)*(1-near); c.fillStyle=b.off?'#4a4f57':'#16335c'; c.strokeStyle=b.off?'#ff8a6a':'#e9eef7'; c.lineWidth=1.6; c.beginPath(); c.arc(x,y,R,0,7); c.fill(); c.stroke();
     /* نشان دور: هواپیما، لنگر، چادر یا رادار */
     c.translate(x,y); c.scale(R/9,R/9); c.fillStyle=c.strokeStyle='#fff'; c.lineWidth=1.6; c.lineCap=c.lineJoin='round'; c.beginPath();
     if(K.k==='usair'){ [[0,-6.4],[1.1,-2.2],[6,1],[6,2.4],[1.1,1.2],[.9,4],[2.6,5.4],[2.6,6.2],[0,5.6],[-2.6,6.2],[-2.6,5.4],[-.9,4],[-1.1,1.2],[-6,2.4],[-6,1],[-1.1,-2.2]].forEach(q=>c.lineTo(q[0],q[1])); c.closePath(); c.fill(); }

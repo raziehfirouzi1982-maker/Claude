@@ -268,6 +268,7 @@ E.recalc = function(){
   S.stat.sat = sp? ss/sp : 0;
   S.stat.supM = irPop*S.sup/100;
 };
+E.blockade=()=>S?blockadeLevel():0;
 function blockadeLevel(){ let b=0;
   for(const t in S.C){ const c=S.C[t]; if(c.st==='war' && c.navy>0){ b += c.navy*0.04; } }
   let esc=0; S.U.forEach(u=>{ if(u.o===S.me && u.k==='nv' && u.mis && u.mis.t==='escort') esc+=u.str/100*(1+mod('naval')); });

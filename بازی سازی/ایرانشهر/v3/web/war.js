@@ -25,12 +25,7 @@ function sTo(c){ const DPR=U.vw()[2]; c.setTransform(DPR,0,0,DPR,0,0); }
 function tok(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode(); U.mvTokens=[]; if(mode===2) return;
   const t=performance.now(), sel=U.sel(), RP=U.RP(), cam=U.cam;
-  // ۱) هدف‌های انتخاب: همسایه‌های دشمن قرمز، همسایه‌های قابل عبور سبز
-  if(sel && sel.k==='div' && sel.r!=null){ wTo(c); const pulse=0.5+0.5*Math.sin(t/260);
-    REG[sel.r].nb.forEach(j=>{ const cc=s.R[j].c; const en=E.enemy(cc), ok=E.passable(cc)||cc==='IRN';
-      if(!en&&!ok) return; c.globalAlpha=en?0.22+0.18*pulse:0.12; c.fillStyle=en?'#ff3b3b':'#5fd38a'; c.fill(RP[j]); c.globalAlpha=1;
-      c.lineWidth=(en?2.4:1.4)/cam.z; c.strokeStyle=en?'#ff6b5a':'#7fe0a0'; c.stroke(RP[j]); });
-    c.lineWidth=(2.5+1.5*pulse)/cam.z; c.strokeStyle='#fff'; c.stroke(RP[sel.r]); sTo(c); }
+  // ۱) هدف‌های انتخاب روی خود زمین رنگ می‌شوند (drawLand در ui.js)
   // ۲) مسیرها با خط‌چین متحرک و نشان مقصد
   sTo(c); c.lineCap='round'; c.lineJoin='round'; const drawn=new Set();
   s.U.forEach(u=>{ if(u.o!=='IRN'||u.k!=='div'||!u.path||!u.path.length) return;
@@ -44,11 +39,11 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
       const w=c.measureText(txt).width+10; c.fillStyle='rgba(12,16,22,.85)'; tok(c,L[0]-w/2,L[1]-24,w,16,6); c.fill(); c.fillStyle='#ffe08a'; c.fillText(txt,L[0],L[1]-16); } });
   // ۳) لشکرهای در حال حرکت
   const grp={}; s.U.forEach(u=>{ if(!moving(u)) return; const key=u.r+'>'+u.path[0]; (grp[key]=grp[key]||{key:'mv|'+key,r:u.r,o:'IRN',k:'div',u:[]}).u.push(u); });
-  Object.values(grp).forEach(g=>{ const [wx,wy,ang]=posOf(g.u[0]); const [sx,sy0]=U.toS(wx,wy); const sy=sy0+(U.m3&&U.m3.ready&&U.cam.z>=6?22:14); if(sx<-40||sx>innerWidth+40||sy<-40||sy>innerHeight+40) return;
+  Object.values(grp).forEach(g=>{ const [wx,wy,ang]=posOf(g.u[0]); const [sx,sy0]=U.toS(wx,wy); const nr=U.m3&&U.m3.ready?U.ss(6,7.4,U.cam.z):0, sy=sy0+14+8*nr; if(sx<-40||sx>innerWidth+40||sy<-40||sy>innerHeight+40) return;
     const w=50,h=26,x0=sx-w/2,y0=sy-h/2, on=sel&&sel.key===g.key, bob=Math.sin(t/140)*1.2;
     // گرد و خاک پشت لشکر در حال حرکت
-    if(!(U.m3&&U.m3.ready&&U.cam.z>=6)){ const dx=Math.cos(ang), dy=Math.sin(ang); for(let k=0;k<5;k++){ const ph=((t/520)+k/5)%1; const d=24+ph*26, px=sx-dx*d+Math.sin(k*2.3+t/400)*3, py=sy-dy*d+4-ph*4;
-      c.globalAlpha=0.32*(1-ph); c.fillStyle='#c8b48a'; c.beginPath(); c.arc(px,py,3+ph*6,0,7); c.fill(); } c.globalAlpha=1; }
+    if(nr<1){ const dx=Math.cos(ang), dy=Math.sin(ang); for(let k=0;k<5;k++){ const ph=((t/520)+k/5)%1; const d=24+ph*26, px=sx-dx*d+Math.sin(k*2.3+t/400)*3, py=sy-dy*d+4-ph*4;
+      c.globalAlpha=0.32*(1-ph)*(1-nr); c.fillStyle='#c8b48a'; c.beginPath(); c.arc(px,py,3+ph*6,0,7); c.fill(); } c.globalAlpha=1; }
     c.save(); c.translate(0,bob); c.fillStyle='rgba(12,16,22,.92)'; tok(c,x0,y0,w,h,6); c.fill(); c.lineWidth=on?2.6:1.6; c.strokeStyle=on?'#fff':(U.IRC||'#d6a72c'); c.stroke();
     // نشان جهت
     c.save(); c.translate(sx+w/2+5,sy); c.rotate(ang); c.fillStyle='#ffe08a'; c.beginPath(); c.moveTo(6,0); c.lineTo(-3,-5); c.lineTo(-3,5); c.closePath(); c.fill(); c.restore();

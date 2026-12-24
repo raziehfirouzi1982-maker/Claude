@@ -76,13 +76,11 @@ const og=E.onGoal; E.onGoal=(id,ok)=>{ og&&og(id,ok); snd(ok===0?'bad':'good',20
 const orr=E.onRaid; E.onRaid=function(){ orr&&orr.apply(this,arguments); if(!U.skipping()) snd('boom',25); }; let wn=null; setInterval(()=>{ const s=S(); if(!s){ wn=null; return; } const n=Object.values(s.C).filter(c=>c.st==='war').length; if(wn!=null&&n>wn&&$('#start').hidden) snd('war',[60,40,60]); wn=n; },700);
 
 /* ───── تنظیمات: صدا و نقشه ───── */
-const flat=()=>ls.get('iranshahr-flat')==='1';
-function setFlat(v){ ls.set('iranshahr-flat',v?'1':'0'); if(S()) U.saveGame(true); try{ sessionStorage.setItem('iranshahr-re','1'); }catch(e){} location.reload(); }
-wrap('menu',r=>[r[0],r[1]+'<div class="card"><b>دفتر و تنظیمات</b><div class="btns col">'+btn('book','دفتر تصمیم‌ها','')+btn('sndt','صدا و لرزش: '+(on?'روشن':'خاموش'),'ghost')+btn('flat','نقشه: '+(flat()?'ساده و سبک':'سه‌بعدی'),'ghost')+'</div><p class="mut">اگر بازی روی گوشی کند است، نقشهٔ ساده را انتخاب کن. سختی این بازی: '+HN[S().hard==null?1:S().hard]+'.</p></div>']);
+wrap('menu',r=>[r[0],r[1]+'<div class="card"><b>دفتر و تنظیمات</b><div class="btns col">'+btn('book','دفتر تصمیم‌ها','')+btn('sndt','صدا و لرزش: '+(on?'روشن':'خاموش'),'ghost')+btn('mapq','نقشهٔ سه‌بعدی: '+(U.mapLight&&U.mapLight()?'سبک':'کامل'),'ghost')+'</div><p class="mut">اگر بازی روی گوشی کند است، نقشهٔ سه‌بعدی سبک را انتخاب کن. سختی این بازی: '+HN[S().hard==null?1:S().hard]+'.</p></div>']);
 U.acts.sndt=()=>{ on=!on; ls.set(SK,on?'1':'0'); if(on) snd('good'); U.renderSheet(); return true; };
-U.acts.flat=()=>{ const v=!flat(); U.ask({t:v?'نقشهٔ ساده؟':'نقشهٔ سه‌بعدی؟',x:'بازی ذخیره می‌شود و صفحه یک بار از نو باز می‌شود. بعد «ادامهٔ بازی» را بزن.',b:[['عوض کن','',()=>setFlat(v)],['برگرد','ghost']]}); return true; };
-// اگر نقشهٔ سه‌بعدی روی گوشی کند باشد، یک بار پیشنهاد نقشهٔ ساده
-let fr=0, ft=0, asked=ls.get('iranshahr-fps')==='1', lt=0; function fps(t){ const s=S(); if(asked||flat()||!document.body.classList.contains('m3on')) return; if(s&&$('#start').hidden&&!document.hidden&&!U.skipping()){ if(lt&&t-lt<400){ fr++; ft+=t-lt; } lt=t; if(ft>25000){ asked=true; ls.set('iranshahr-fps','1'); if(fr/(ft/1000)<20&&$('#ev').hidden) U.ask({t:'نقشه روی این گوشی کند است',x:'نقشهٔ ساده همان بازی است، فقط روان‌تر و با باتری کمتر. از منو هر وقت خواستی برمی‌گردد.',b:[['نقشهٔ ساده','',()=>setFlat(true)],['همین خوب است','ghost']]}); return; } } else lt=0; requestAnimationFrame(fps); } requestAnimationFrame(fps);
+U.acts.mapq=()=>{ if(U.mapLight) U.mapLight(!U.mapLight()); U.renderSheet(); return true; };
+// اگر نقشهٔ سه‌بعدی روی گوشی کند باشد، یک بار پیشنهاد نقشهٔ سبک
+let fr=0, ft=0, asked=ls.get('iranshahr-fps')==='1', lt=0; function fps(t){ const s=S(); if(asked||!U.mapLight||U.mapLight()||!document.body.classList.contains('m3on')) return; if(s&&$('#start').hidden&&!document.hidden&&!U.skipping()){ if(lt&&t-lt<400){ fr++; ft+=t-lt; } lt=t; if(ft>25000){ asked=true; ls.set('iranshahr-fps','1'); if(fr/(ft/1000)<20&&$('#ev').hidden) U.ask({t:'نقشه روی این گوشی کند است',x:'نقشهٔ سبک همان نقشهٔ سه‌بعدی است، با سایه و جزئیات کمتر؛ روان‌تر و با باتری کمتر. از منو هر وقت خواستی برمی‌گردد.',b:[['نقشهٔ سبک','',()=>U.mapLight(true)],['همین خوب است','ghost']]}); return; } } else lt=0; requestAnimationFrame(fps); } requestAnimationFrame(fps);
 
 /* ───── چیدمان ───── */
 const hr=document.createElement('span'); hr.className='hr'; $('#sheet .x').before(hr);

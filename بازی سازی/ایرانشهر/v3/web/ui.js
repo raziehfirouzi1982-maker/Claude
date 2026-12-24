@@ -18,18 +18,12 @@ const RP = M.r.map(r=>{ const p=new Path2D();
       if(first){ p.moveTo(xs[0],ys[0]); first=false; } smoothTo(p,xs,ys); }
     p.closePath(); }
   return p; });
-let ALLB = new Path2D(); ARCP.forEach(p=>ALLB.addPath(p));
 // مرز استان‌ها؛ میان بخش‌های یک استانِ ادغام‌شده خطی کشیده نمی‌شود
 const landB=()=>{ if(!UI.ALLL){ UI.ALLL=new Path2D(); ARCP.forEach((p,a)=>{ const u=M.au[a]; if(!u||u.length!==2||(REG[u[0]].grp&&REG[u[0]].grp===REG[u[1]].grp)) return; UI.ALLL.addPath(p); }); } return UI.ALLL; };
-UI.rebuildProvBorders=function(){ UI.ALLL=null; ALLB=new Path2D(); ARCP.forEach((p,a)=>{ const u=M.au[a]; if(u&&u.length===2&&REG[u[0]].grp&&REG[u[0]].grp===REG[u[1]].grp) return; ALLB.addPath(p); }); try{ dirty=true; }catch(e){} };
-// تصویر زمین زیر نقشه
-const TER={w:new Image(), m:new Image()}; TER.w.src='mapimg/terrain-world.webp'; TER.m.src='mapimg/terrain-mideast.webp';
-TER.w.onload=TER.m.onload=()=>{ try{ dirty=true; }catch(e){} };
-const TERM=[2266.67,723.89,2888.89,1073.89];
-const terOK=i=>i.complete&&i.naturalWidth>0;
+UI.rebuildProvBorders=function(){ UI.ALLL=null; try{ dirty=true; }catch(e){} };
 function grpSat(g){ let a=0,n=0; for(let i=0;i<NR;i++){ if(REG[i].grp===g){ a+=S.R[i].sat*S.R[i].pop; n+=S.R[i].pop; } } return n?a/n:0; }
-let CTRYB = null; // مرز کشورها (بر اساس کنترل)
-function buildCountryBorders(){ CTRYB=new Path2D(); UI.CTRYL=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; if(u.length===2 && S.R[u[0]].c!==S.R[u[1]].c) UI.CTRYL.addPath(ARCP[a]); if(u.length===1 || S.R[u[0]].c!==S.R[u[1]].c) CTRYB.addPath(ARCP[a]); }); }
+// مرز کشورها (بر اساس کنترل)
+function buildCountryBorders(){ UI.CTRYL=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; if(u.length===2 && S.R[u[0]].c!==S.R[u[1]].c) UI.CTRYL.addPath(ARCP[a]); }); }
 
 /* ───── رنگ‌ها ───── */
 const IRC='#d6a72c';
@@ -59,7 +53,18 @@ let toW=toW0, toS=toS0; UI.setProj=(s,w)=>{ toS=s||toS0; toW=w||toW0; dirty=true
 function focusIran(){ let bb=[1e9,1e9,-1e9,-1e9]; REG.forEach(r=>{ if(r.o0==='IRN'){ bb[0]=Math.min(bb[0],r.bb[0]); bb[1]=Math.min(bb[1],r.bb[1]); bb[2]=Math.max(bb[2],r.bb[2]); bb[3]=Math.max(bb[3],r.bb[3]); } });
   const side=VW<820?78:0; cam.z=Math.min((VW-side)*0.92/(bb[2]-bb[0]), (VH-260)/(bb[3]-bb[1])); cam.x=(bb[0]+bb[2])/2 + side/2/cam.z; cam.y=(bb[1]+bb[3])/2 + (VH>VW? 8:0); clampCam(); dirty=true; }
 E.focusIran=focusIran;
-function centerOn(i){ cam.x=REG[i].lx; cam.y=REG[i].ly; cam.z=Math.max(cam.z,6); clampCam(); dirty=true; }
+/* پرواز نرم دوربین (چرخ ماوس، لمس خوشه)؛ لمس تازه آن را قطع می‌کند */
+const ss=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+let fly=null, zoomTo=null, lastFr=0;
+const M3=()=>UI.m3&&UI.m3.ready?window.MAP3D:null;
+/* نقطهٔ زیر انگشت هنگام کشیدن و زوم سر جایش می‌ماند، حتی با دوربین کج */
+const grab=(sx,sy)=>{ const p=toW(sx,sy), m=M3(); return [p[0],p[1],m?m.gy(p[0],p[1]):0]; };
+function hold(g,sx,sy){ clampCam(); const m=M3(); if(!m){ cam.x=g[0]-(sx-VW/2)/cam.z; cam.y=g[1]-(sy-VH/2)/cam.z; clampCam(); dirty=true; return; }
+  for(let i=0;i<4;i++){ m.setView(cam.x,cam.y,cam.z); const p=m.under(sx,sy,g[2]); if(!p) break; const ex=g[0]-p[0], ey=g[1]-p[1]; cam.x+=ex; cam.y+=ey; clampCam(); if(Math.abs(ex)+Math.abs(ey)<.3/cam.z) break; } m.setView(cam.x,cam.y,cam.z); dirty=true; }
+function glide(t){ const dt=Math.min(.05,(t-lastFr)/1000||.016); lastFr=t; if(zoomTo){ const q=zoomTo, k=1-Math.exp(-dt*13); cam.z*=Math.pow(q.z/cam.z,k); if(Math.abs(Math.log(q.z/cam.z))<.004){ cam.z=q.z; zoomTo=null; } hold(q.g,q.sx,q.sy); }
+  if(fly){ const f=fly; f.t=Math.min(1,f.t+dt/f.d); const e=ss(0,1,f.t); cam.z=f.a[2]*Math.pow(f.b[2]/f.a[2],e); const w=f.a[2]===f.b[2]?e:(1/f.a[2]-1/cam.z)/(1/f.a[2]-1/f.b[2]); cam.x=f.a[0]+(f.b[0]-f.a[0])*w; cam.y=f.a[1]+(f.b[1]-f.a[1])*w; clampCam(); dirty=true; if(f.t>=1) fly=null; } }
+function flyTo(x,y,z,d){ zoomTo=null; fly={a:[cam.x,cam.y,cam.z],b:[x,y,z],t:0,d:d||.45}; }
+function centerOn(i){ fly=zoomTo=null; cam.x=REG[i].lx; cam.y=REG[i].ly; cam.z=Math.max(cam.z,6); clampCam(); dirty=true; }
 
 /* ───── رنگ هر منطقه در هر حالت ───── */
 function fillOf(i){ const x=S.R[i], c=x.c;
@@ -78,82 +83,72 @@ function alphaOf(i){ if(mode===2){ const x=S.R[i]; return (x.o==='IRN'||x.c==='I
 let ctryLab=null;
 function buildCountryLabels(){ const by={}; REG.forEach((r,i)=>{ const c=S.R[i].c; const b=by[c]||(by[c]={a:0,best:-1,lr:-1}); b.a+=r.km; if(r.lr>b.lr){ b.lr=r.lr; b.best=i; } });
   ctryLab=Object.entries(by).map(([t,b])=>({t, i:b.best, a:b.a})).sort((p,q)=>q.a-p.a); }
-function drawSeaLabels(){ const SE=D.SEA; if(!SE) return; if(!(mode===3||mode===4||cam.z>2.2)) return;
-  ctx.textAlign='center'; ctx.textBaseline='middle'; const sz=Math.max(9,Math.min(14,6+cam.z*1.6)); ctx.font='500 '+sz+'px Vazirmatn, Tahoma, sans-serif';
-  SE.lab.forEach((p,z)=>{ const big=SE.n[z].startsWith('اقیانوس')||SE.n[z].startsWith('اطلس'); if(cam.z<1.3&&!big&&cam.z<0.9) return; const [sx,sy]=toS(p[0],p[1]); if(sx<-80||sx>VW+80||sy<-20||sy>VH+20) return;
-    ctx.fillStyle='rgba(150,200,240,.7)'; ctx.fillText(SE.n[z],sx,sy-14); }); }
+/* هر نوشته با محو نرم می‌آید و می‌رود، تا در زوم چیزی ناگهان نپرد */
+const TL=new Map(); let frN=0, lastDr=0, dtDr=.016, moreFr=false;
+function lab(key,txt,wx,wy,oy,size,col,weight,al,stroke){ let L=TL.get(key); if(!L) TL.set(key,L={a:0}); L.on=frN; L.txt=txt; L.x=wx; L.y=wy; L.oy=oy; L.size=size; L.col=col; L.w=weight; L.al=al==null?1:al; L.st=stroke!==false; }
+function flushLabels(){ ctx.textAlign='center'; ctx.textBaseline='middle'; const k=1-Math.exp(-dtDr*11);
+  for(const [key,L] of TL){ const t=L.on===frN?L.al:0; L.a+=(t-L.a)*k; if(Math.abs(t-L.a)<.02) L.a=t; else moreFr=true; if(L.a<=.02){ if(t===0) TL.delete(key); continue; } const [sx,sy]=toS(L.x,L.y); if(sx<-160||sx>VW+160||sy<-40||sy>VH+40) continue;
+    ctx.globalAlpha=L.a; ctx.font=L.w+' '+L.size+'px Vazirmatn, Tahoma, sans-serif'; if(L.st){ ctx.lineWidth=3; ctx.strokeStyle='rgba(10,14,20,.85)'; ctx.strokeText(L.txt,sx,sy+L.oy); } ctx.fillStyle=L.col; ctx.fillText(L.txt,sx,sy+L.oy); } ctx.globalAlpha=1; }
+function drawSeaLabels(){ const SE=D.SEA; if(!SE) return; const f=mode===3||mode===4?1:ss(1.7,2.6,cam.z); const sz=Math.max(9,Math.min(14,6+cam.z*1.6));
+  SE.lab.forEach((p,z)=>{ const big=SE.n[z].startsWith('اقیانوس')||SE.n[z].startsWith('اطلس'); const a=f*(big?1:ss(.8,1.3,cam.z)); if(a>.02) lab('s'+z,SE.n[z],p[0],p[1],-14,sz,'rgba(165,212,245,.85)',500,a,false); });
+  /* نام بندرهای ایران */ const NT=D.SEANET, a=ss(11,16,cam.z); if(NT&&a>.02) NT.p.forEach(q=>{ if(q[5]&&S.R[q[0]].c==='IRN') lab('p'+q[5],'بندر '+q[5],q[3]/10,q[4]/10,14,11,'#bfe3ff',600,a); }); }
 function drawLabels(){
   const boxes=[]; const hit=(x,y,w,h)=>{ for(const b of boxes) if(x<b[2]&&x+w>b[0]&&y<b[3]&&y+h>b[1]) return true; boxes.push([x,y,x+w,y+h]); return false; };
   ctx.textAlign='center'; ctx.textBaseline='middle';
   const z=cam.z;
-  const put=(txt,sx,sy,size,col,weight,force)=>{ ctx.font=(weight||500)+' '+size+'px Vazirmatn, Tahoma, sans-serif'; const w=ctx.measureText(txt).width+6, h=size+4;
-    if(sx<-w||sx>VW+w||sy<-h||sy>VH+h) return false; if(hit(sx-w/2,sy-h/2,w,h) && !force) return false;
-    ctx.lineWidth=3; ctx.strokeStyle='rgba(10,14,20,.85)'; ctx.strokeText(txt,sx,sy); ctx.fillStyle=col; ctx.fillText(txt,sx,sy); return true; };
+  const put=(key,txt,wx,wy,oy,size,col,weight,force)=>{ const [sx,sy0]=toS(wx,wy), sy=sy0+oy; ctx.font=(weight||500)+' '+size+'px Vazirmatn, Tahoma, sans-serif'; const w=ctx.measureText(txt).width+6, h=size+4;
+    if(sx<-w||sx>VW+w||sy<-h||sy>VH+h) return false; if(hit(sx-w/2,sy-h/2,w,h) && !force) return false; lab(key,txt,wx,wy,oy,size,col,weight||500); return true; };
+  const was=k=>{ const L=TL.get(k); return L&&L.a>.3?1:0; };
   // استان‌های ایران و مناطق دیگر در بزرگ‌نمایی
   const showReg = z>1.3;
-  const regs=[]; if(showReg){ for(let i=0;i<NR;i++){ const r=REG[i]; const mine=S.R[i].c==='IRN'||S.R[i].o==='IRN'; if(r.lr*z<(mine?7:(z>2.2?14:1e9))) continue; const [sx,sy]=toS(r.lx,r.ly); if(sx<-60||sx>VW+60||sy<-30||sy>VH+30) continue; regs.push([i,sx,sy,r.lr*z]); } regs.sort((a,b)=>(S.R[b[0]].c==='IRN')-(S.R[a[0]].c==='IRN')||b[3]-a[3]); }
+  const regs=[]; if(showReg){ for(let i=0;i<NR;i++){ const r=REG[i]; const mine=S.R[i].c==='IRN'||S.R[i].o==='IRN'; const on=was('r'+i); if(r.lr*z<(mine?7:(z>2.2?14:1e9))*(on?.94:1)) continue; const [sx,sy]=toS(r.lx,r.ly); if(sx<-60||sx>VW+60||sy<-30||sy>VH+30) continue; regs.push([i,on,r.lr*z]); } regs.sort((a,b)=>(S.R[b[0]].c==='IRN')-(S.R[a[0]].c==='IRN')||b[1]-a[1]||b[2]-a[2]); }
   // نام کشورها
-  if(mode!==2 || z<2.2){ for(const L of ctryLab){ const r=REG[L.i]; const [sx,sy]=toS(r.lx,r.ly); const size=Math.max(10,Math.min(24, Math.sqrt(L.a)/320*z));
-      if(size*0.62*z<4 && L.t!=='IRN') continue; if(Math.sqrt(L.a)*z<250 && L.t!=='IRN') continue;
+  if(mode!==2 || z<2.2){ for(const L of ctryLab){ const r=REG[L.i]; const size=Math.max(10,Math.min(24, Math.sqrt(L.a)/320*z));
+      if(size*0.62*z<4 && L.t!=='IRN') continue; if(Math.sqrt(L.a)*z<250*(was('c'+L.t)?.94:1) && L.t!=='IRN') continue;
       if(showReg && S.R[L.i].c==='IRN') continue;
       let txt=E.name(L.t); if(mode===4 && L.t!=='IRN'){ const st=E.status(L.t); if(st!=='neutral') txt+=' · '+ST_NAME[st]; }
-      put(txt,sx,sy,size,L.t==='IRN'?'#ffe9a8':'#f1f3f6',700,L.t==='IRN'); } }
-  for(const [i,sx,sy,lr] of regs){ const x=S.R[i]; const own=x.c==='IRN'||x.o==='IRN'; const size=Math.max(9,Math.min(15,lr/5));
-    let t=REG[i].lab!=null? REG[i].lab : REG[i].n; if(!t) continue;
-    if(mode===2) t+=' '+fa(REG[i].grp? grpSat(REG[i].grp) : x.sat)+'٪';
-    if(!put(t,sx,sy-(mode===3&&own?7:0),size,own?'#fff4d6':'#d9dde3',own?600:400)) continue;
-    if(mode===3 && own && z>3.2){ const eb=x.eb.length, mb=x.mb.length; put('اقتصادی '+fa(eb)+'/'+fa(E.econSlots(i))+' · نظامی '+fa(mb)+'/'+fa(E.milSlots?E.milSlots(i):D.MIL_SLOTS)+' · راه '+fa(x.inf),sx,sy+8,Math.max(8,size-3),'#9fd3ff',400,true); }
+      put('c'+L.t,txt,r.lx,r.ly,0,size,L.t==='IRN'?'#ffe9a8':'#f1f3f6',700,L.t==='IRN'); } }
+  for(const [i,on,lr] of regs){ const x=S.R[i], r=REG[i]; const own=x.c==='IRN'||x.o==='IRN'; const size=Math.max(9,Math.min(15,lr/5));
+    let t=r.lab!=null? r.lab : r.n; if(!t) continue;
+    if(mode===2) t+=' '+fa(r.grp? grpSat(r.grp) : x.sat)+'٪';
+    if(!put('r'+i,t,r.lx,r.ly,-(mode===3&&own?7:0),size,own?'#fff4d6':'#d9dde3',own?600:400)) continue;
+    if(mode===3 && own && z>3.2){ const eb=x.eb.length, mb=x.mb.length; put('q'+i,'اقتصادی '+fa(eb)+'/'+fa(E.econSlots(i))+' · نظامی '+fa(mb)+'/'+fa(E.milSlots?E.milSlots(i):D.MIL_SLOTS)+' · راه '+fa(x.inf),r.lx,r.ly,8,Math.max(8,size-3),'#9fd3ff',400,true); }
   }
 }
 
 /* ───── یگان‌ها روی نقشه ───── */
 let tokens=[];
 function stacks(){ const m={}; S.U.forEach(u=>{ if(u.k!=='div' && mode!==3 && mode!==4) return; if(u.sz!=null) return; if(UI.isMoving && UI.isMoving(u)) return; const key=u.r+'|'+u.o+'|'+u.k; (m[key]=m[key]||{r:u.r,o:u.o,k:u.k,u:[]}).u.push(u); }); return Object.values(m); }
-/* در زوم دور، ژتون‌های نزدیک به هم یک خوشه می‌شوند تا از لبه بیرون نزنند و نام استان‌ها را نپوشانند */
-const CLZ=2.0;
-function drawClusters(st){ const items=[];
-  for(const s of st){ const ally=E.status(s.o)==='ally'; const mine=s.o==='IRN'; const en=E.enemy(s.o)||s.o==='REB'||s.o==='ISIS';
-    if(!(mine||ally||((en||s.o==='USA')&&(!E.seeAt||E.seeAt(s.r,s.o))))) continue;
-    const r=REG[s.r]; const [x,y]=toS(r.lx,r.ly+10); if(x<0||x>VW||y<0||y>VH) continue;
-    items.push({s,x,y,cat:mine?'m':ally?'a':en?'e':'o',known:mine||ally||!E.seeCnt||E.seeCnt(s.r,s.o)}); }
-  const used=new Array(items.length).fill(false), R=48;
-  for(let i=0;i<items.length;i++){ if(used[i]) continue; const g=[items[i]]; used[i]=true;
-    for(let j=i+1;j<items.length;j++){ if(used[j]||items[j].cat!==items[i].cat) continue; if(Math.hypot(items[j].x-items[i].x,items[j].y-items[i].y)<R){ used[j]=true; g.push(items[j]); } }
-    let cx=g.reduce((a,q)=>a+q.x,0)/g.length, cy=g.reduce((a,q)=>a+q.y,0)/g.length; const n=g.reduce((a,q)=>a+q.s.u.length,0);
-    const w=44,h=24; cx=Math.max(w/2+4,Math.min(VW-w/2-70,cx)); cy=Math.max(h/2+4,cy); const x0=cx-w/2,y0=cy-h/2;
-    const cat=g[0].cat, col=cat==='m'?IRC:cat==='a'?'#2f7fe0':cat==='e'?'#d23b3b':'#8a8f98';
-    const cnt={}; g.forEach(q=>q.s.u.forEach(u=>{ const k=q.s.k==='div'?'div:'+(u.tpl||'inf'):q.s.k; cnt[k]=(cnt[k]||0)+1; })); const k=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
-    ctx.fillStyle='rgba(12,16,22,.9)'; roundRect(x0,y0,w,h,7); ctx.fill(); ctx.lineWidth=1.4; ctx.strokeStyle=col; ctx.stroke();
-    if(UI.drawIcon) UI.drawIcon(ctx,k,x0+w-13,cy,col,cat==='m');
-    ctx.font='700 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
-    ctx.fillText(g.every(q=>q.known)?fa(n):'؟',x0+13,cy);
-    if(g.length===1 && cat==='m') tokens.push({x0,y0,w,h,s:g[0].s,key:g[0].s.r+'|'+g[0].s.o+'|'+g[0].s.k});
-    else tokens.push({x0,y0,w,h,cluster:{x:cx,y:cy},s:g[0].s}); } }
-function drawUnits(){ tokens=[]; if(mode===2) return;
-  const st=stacks(); const per={};
-  if(cam.z<CLZ) drawClusters(st); else for(const s of st){ const ally = E.status(s.o)==='ally'; const vis = s.o==='IRN' || ally || ((E.enemy(s.o) || s.o==='REB' || s.o==='ISIS' || s.o==='USA' || cam.z>2.5) && (!E.seeAt || E.seeAt(s.r,s.o))); if(!vis) continue; const known = !E.seeCnt || E.seeCnt(s.r,s.o);
-    const r=REG[s.r]; const n=(per[s.r]=(per[s.r]||0)+1)-1; let [sx,sy]=toS(r.lx,r.ly); sx += (n%3-1)*26; sy += 16+Math.floor(n/3)*22; { const q=UI.m3&&UI.m3.plate&&UI.m3.plate(s); if(q){ sx=q[0]; sy=q[1]; } }
-    if(sx<-20||sx>VW+20||sy<-20||sy>VH+20) continue;
-    const mine=s.o==='IRN'; const col = mine? IRC : E.enemy(s.o)||s.o==='REB'||s.o==='ISIS'? '#d23b3b' : E.status(s.o)==='ally'? '#2f7fe0':'#8a8f98';
-    const ico = s.k==='div'?'⚔':s.k==='sq'?'✈':'⚓';
-    let kinds=[s.k]; if(s.k==='div' && (mine||ally||!E.seeCnt||E.seeCnt(s.r,s.o))){ const cnt={}; s.u.forEach(u=>{ const k=u.tpl||'inf'; cnt[k]=(cnt[k]||0)+1; }); kinds=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).map(k=>'div:'+k); }
-    const w=28+kinds.length*22,h=26; const x0=sx-w/2,y0=sy-h/2;
-    ctx.fillStyle='rgba(12,16,22,.88)'; roundRect(x0,y0,w,h,5); ctx.fill();
-    ctx.lineWidth = sel && sel.key===(s.r+'|'+s.o+'|'+s.k)? 2.5 : 1.2; ctx.strokeStyle= sel && sel.key===(s.r+'|'+s.o+'|'+s.k)? '#fff' : col; ctx.stroke();
-    const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length, org=s.u.reduce((a,u)=>a+u.org,0)/s.u.length;
-    ctx.fillStyle=col; ctx.fillRect(x0+2,y0+h-4,(w-4)*str/100,2); ctx.fillStyle='#7fd0ff'; ctx.fillRect(x0+2,y0+h-2,(w-4)*org/100,1.5);
-    ctx.font='600 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; if(UI.drawIcon){ kinds.forEach((k,j)=>UI.drawIcon(ctx,k,x0+w-14-j*22,sy-1,col,mine)); ctx.fillStyle='#fff'; ctx.fillText(known?fa(s.u.length):'؟',x0+11,sy-1); } else ctx.fillText(ico+' '+fa(s.u.length),sx,sy-1);
-    tokens.push({x0,y0,w,h,s,key:s.r+'|'+s.o+'|'+s.k});
-  }
+/* در زوم دور، نشان‌های نزدیک به هم یک خوشه می‌شوند. هر گروه فقط یک نشان دارد: هنگام خوشه شدن نرم به آن می‌رسد و محو می‌شود، هنگام جدا شدن از همان‌جا بیرون می‌آید */
+const CLZ=2.0, TK=new Map(), CK=new Map();
+function chip(k,s,cx,cy,a,o){ const w=o.w,h=o.h,x0=cx-w/2,y0=cy-h/2; ctx.globalAlpha=a; ctx.fillStyle='rgba(12,16,22,.9)'; roundRect(x0,y0,w,h,o.r||6); ctx.fill(); ctx.lineWidth=o.on?2.5:1.3; ctx.strokeStyle=o.on?'#fff':o.col; ctx.stroke();
+  if(o.str!=null){ ctx.fillStyle=o.col; ctx.fillRect(x0+3,y0+h-4,(w-6)*o.str/100,2); ctx.fillStyle='#7fd0ff'; ctx.fillRect(x0+3,y0+h-2,(w-6)*o.org/100,1.4); }
+  ctx.font='700 11px Vazirmatn, Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle'; if(UI.drawIcon) o.kinds.forEach((q,j)=>{ const x=x0+w-14-j*22; if(x>x0+18) UI.drawIcon(ctx,q,x,cy-1,o.col,o.mine); }); ctx.fillStyle='#fff'; ctx.fillText(o.n,x0+11,cy-1); ctx.globalAlpha=1; return {x0,y0,w,h}; }
+const uKinds=(L,m)=>{ const c={}; L.forEach(s=>s.u.forEach(u=>{ const k=s.k==='div'?'div:'+(u.tpl||'inf'):s.k; c[k]=(c[k]||0)+1; })); return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,m); };
+function drawUnits(){ tokens=[]; const k=1-Math.exp(-dtDr*13), far=cam.z<CLZ, items=[], per={}; if(mode!==2) for(const s of stacks()){ const ally=E.status(s.o)==='ally', mine=s.o==='IRN', en=E.enemy(s.o)||s.o==='REB'||s.o==='ISIS';
+    if(!(mine||ally||((en||s.o==='USA'||cam.z>2.5)&&(!E.seeAt||E.seeAt(s.r,s.o))))) continue; const r=REG[s.r], [ax,ay]=toS(r.lx,r.ly); if(ax<-60||ax>VW+60||ay<-60||ay>VH+60) continue;
+    const it={s,key:s.r+'|'+s.o+'|'+s.k,ax,ay,mine,cat:mine?'m':ally?'a':en?'e':'o',known:mine||ally||!E.seeCnt||E.seeCnt(s.r,s.o),col:mine?IRC:en?'#d23b3b':ally?'#2f7fe0':'#8a8f98',al:1};
+    if(far){ it.x=ax; it.y=ay+10*cam.z; } else { const n=(per[s.r]=(per[s.r]||0)+1)-1; it.x=ax+(n%3-1)*26; it.y=ay+16+Math.floor(n/3)*22; const q=UI.m3&&UI.m3.plate&&UI.m3.plate(s); if(q){ it.x=q[0]; it.y=q[1]; } } items.push(it); }
+  const cl=[]; if(far){ const used=new Array(items.length).fill(false), R=48; for(let i=0;i<items.length;i++){ if(used[i]) continue; const g=[items[i]]; used[i]=true; for(let j=i+1;j<items.length;j++){ if(used[j]||items[j].cat!==items[i].cat) continue; if(Math.hypot(items[j].x-items[i].x,items[j].y-items[i].y)<R){ used[j]=true; g.push(items[j]); } }
+      let cx=g.reduce((a,q)=>a+q.x,0)/g.length, cy=g.reduce((a,q)=>a+q.y,0)/g.length; cx=Math.max(26,Math.min(VW-92,cx)); cy=Math.max(16,cy); g.forEach(q=>{ q.x=cx; q.y=cy; if(g.length>1) q.al=0; }); if(g.length>1) cl.push({g,cx,cy,key:g[0].key}); } }
+  /* پلاک‌ها روی هم نمی‌افتند */ if(!far) for(let n=0;n<2;n++) for(let i=1;i<items.length;i++) for(let j=0;j<i;j++){ const a=items[i], b=items[j]; if(Math.abs(a.x-b.x)<52&&Math.abs(a.y-b.y)<27) a.y=b.y+(a.y>=b.y-1?28:-28); }
+  const settle=(o,x,y,a)=>{ if(o.a==null){ o.a=0; o.dx=x; o.dy=y; } o.dx+=(x-o.dx)*k; o.dy+=(y-o.dy)*k; o.a+=(a-o.a)*k; if(Math.abs(x-o.dx)+Math.abs(y-o.dy)<.3){ o.dx=x; o.dy=y; } else moreFr=true; if(Math.abs(a-o.a)<.02) o.a=a; else moreFr=true; };
+  for(const it of items){ let o=TK.get(it.key); if(!o) TK.set(it.key,o={}); o.on=frN; settle(o,it.x-it.ax,it.y-it.ay,it.al); const kinds=it.known||it.s.k!=='div'?uKinds([it.s],far?1:3):['div'], w=28+kinds.length*22; o.w=o.w==null?w:o.w+(w-o.w)*k; if(Math.abs(w-o.w)>.4) moreFr=true; o.r=it.s.r;
+    const L=it.s.u; o.d={h:26,col:it.col,mine:it.mine,kinds,n:it.known?fa(L.length):'؟',on:!!(sel&&sel.key===it.key),str:L.reduce((a,u)=>a+u.str,0)/L.length,org:L.reduce((a,u)=>a+u.org,0)/L.length};
+    if(o.a>.03){ const b=chip(it.key,it.s,it.ax+o.dx,it.ay+o.dy,o.a,{...o.d,w:o.w}); if(it.al) tokens.push({...b,s:it.s,key:it.key}); } }
+  for(const [key,o] of TK) if(o.on!==frN){ o.a+=(0-o.a)*k; if(o.a<.04||!o.d){ TK.delete(key); continue; } moreFr=true; const [x,y]=toS(REG[o.r].lx,REG[o.r].ly); chip(key,null,x+o.dx,y+o.dy,o.a,{...o.d,w:o.w}); }
+  for(const c of cl){ let o=CK.get(c.key); const l=c.g[0]; if(!o) CK.set(c.key,o={}); o.on=frN; settle(o,c.cx-l.ax,c.cy-l.ay,1); o.r=l.s.r; const n=c.g.reduce((a,q)=>a+q.s.u.length,0); o.d={w:44+(n>99?8:0),h:24,r:7,col:l.col,mine:l.mine,kinds:uKinds(c.g.map(q=>q.s),1),n:c.g.every(q=>q.known)?fa(n):'؟'}; const b=chip(c.key,null,l.ax+o.dx,l.ay+o.dy,o.a,o.d); tokens.push({...b,cluster:{x:l.ax+o.dx,y:l.ay+o.dy},s:l.s}); }
+  for(const [key,o] of CK) if(o.on!==frN){ o.a+=(0-o.a)*k; if(o.a<.04){ CK.delete(key); continue; } moreFr=true; const [x,y]=toS(REG[o.r].lx,REG[o.r].ly); chip(key,null,x+o.dx,y+o.dy,o.a,o.d); }
+  if(mode===2) return;
   // ناوگروه‌ها روی دریا
-  if(D.SEA){ const SE=D.SEA, grp={}; const pos=u=>{ const a=SE.lab[u.sz]; if(!(u.sp&&u.sp.length)) return a; const b=SE.lab[u.sp[0]]; let bx=b[0]; if(Math.abs(bx-a[0])>2000) bx+= bx<a[0]?4000:-4000; const t=1-Math.max(0,u.sleg-0.5)/Math.max(1,u.slegT); const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; return [a[0]+(bx-a[0])*e, a[1]+(b[1]-a[1])*e]; };
+  if(D.SEA){ const SE=D.SEA, grp={}; const pos=u=>UI.seaPos(u.sz,u.sp&&u.sp.length?u.sp[0]:null,1-Math.max(0,u.sleg-UI.dayFrac())/Math.max(1,u.slegT));
     S.U.forEach(u=>{ if(u.k!=='nv'||u.sz==null||u.o!=='IRN') return; const mv=u.sp&&u.sp.length; const key=mv?'mv|'+S.U.indexOf(u):'sea|'+u.sz; (grp[key]=grp[key]||{key,o:'IRN',k:'nv',r:null,sz:u.sz,u:[],p:pos(u)}).u.push(u); });
-    const list=Object.values(grp); (E.enemyFleets?E.enemyFleets():[]).filter(f=>(!E.seaSee||E.seaSee(f.z)) && !(S.wf||[]).some(w=>w.t===f.t)).forEach(f=>list.push({key:'en|'+f.t,o:f.t,k:'nv',r:null,sz:f.z,u:[{str:Math.min(100,f.n*10),org:60}],n:Math.max(1,Math.round(f.n)),p:[SE.lab[f.z][0]+18,SE.lab[f.z][1]+10],enemy:1}));
+    const list=Object.values(grp); (E.enemyFleets?E.enemyFleets():[]).filter(f=>(!E.seaSee||E.seaSee(f.z)) && !(S.wf||[]).some(w=>w.t===f.t)).forEach(f=>list.push({key:'en|'+f.t,o:f.t,k:'nv',r:null,sz:f.z,u:[{str:Math.min(100,f.n*10),org:60}],n:Math.max(1,Math.round(f.n)),p:UI.seaOff(f.z,18,10),enemy:1}));
     // مسیر
     ctx.setLineDash([4,5]); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(140,210,255,.8)';
-    S.U.forEach(u=>{ if(u.k!=='nv'||u.o!=='IRN'||u.sz==null||!(u.sp&&u.sp.length)) return; ctx.beginPath(); let [x,y]=toS(...pos(u)); ctx.moveTo(x,y); u.sp.forEach(z=>{ const [a,b]=toS(SE.lab[z][0],SE.lab[z][1]); ctx.lineTo(a,b); }); if(u.dockAt!=null){ const [a,b]=toS(REG[u.dockAt].lx,REG[u.dockAt].ly); ctx.lineTo(a,b); } ctx.stroke(); });
+    S.U.forEach(u=>{ if(u.k!=='nv'||u.o!=='IRN'||u.sz==null||!(u.sp&&u.sp.length)) return; ctx.beginPath(); let [x,y]=toS(...pos(u)); ctx.moveTo(x,y); let z0=u.sz, e0=1-Math.max(0,u.sleg-UI.dayFrac())/Math.max(1,u.slegT); u.sp.forEach(z=>{ for(let q=0;q<=1;q+=.05) if(q>=e0){ const w=UI.seaPos(z0,z,q,1), [a,b]=toS(w[0],w[1]); ctx.lineTo(a,b); } z0=z; e0=0; }); if(u.dockAt!=null){ const [a,b]=toS(REG[u.dockAt].lx,REG[u.dockAt].ly); ctx.lineTo(a,b); } ctx.stroke(); });
     ctx.setLineDash([]);
-    list.forEach(s=>{ let [sx,sy]=toS(s.p[0],s.p[1]); sy+=6; { const q=UI.m3&&UI.m3.plate&&UI.m3.plate(s); if(q){ sx=q[0]; sy=q[1]; } } if(sx<-30||sx>VW+30||sy<-30||sy>VH+30) return;
+    list.forEach(s=>{ let [sx,sy]=toS(s.p[0],s.p[1]); sy+=6; { const q=UI.m3&&UI.m3.plate&&UI.m3.plate(s), f=ss(6,7.4,cam.z); if(q){ sx+=(q[0]-sx)*f; sy+=(q[1]-sy)*f; } } if(sx<-30||sx>VW+30||sy<-30||sy>VH+30) return;
       const col=s.enemy?'#d23b3b':IRC, w=50,h=26,x0=sx-w/2,y0=sy-h/2; const on=sel&&sel.key===s.key;
       ctx.fillStyle='rgba(8,22,38,.92)'; roundRect(x0,y0,w,h,11); ctx.fill(); ctx.lineWidth=on?2.5:1.4; ctx.strokeStyle=on?'#fff':col; ctx.stroke();
       const str=s.u.reduce((a,u)=>a+u.str,0)/s.u.length; ctx.fillStyle=col; ctx.fillRect(x0+5,y0+h-4,(w-10)*str/100,2);
@@ -171,60 +166,50 @@ function drawUnits(){ tokens=[]; if(mode===2) return;
 function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 
 /* ───── لایهٔ دریاها ───── */
-let SEAC=null, seaZ=null;
-function buildSea(){ const SE=D.SEA; if(!SE) return; const w=SE.w,h=SE.h; seaZ=new Int16Array(w*h).fill(-1);
+let seaZ=null;
+function buildSea(){ const SE=D.SEA; if(!SE) return; const w=SE.w,h=SE.h; seaZ=new Int8Array(w*h).fill(-1);
   const al='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  SE.rle.forEach((row,y)=>{ let x=0; row.split(',').forEach(t=>{ const v=t[0]==='_'?-1:al.indexOf(t[0]), n=+t.slice(1); for(let k=0;k<n;k++) seaZ[y*w+x+k]=v; x+=n; }); });
-  SEAC=document.createElement('canvas'); SEAC.width=w; SEAC.height=h; const g=SEAC.getContext('2d'), im=g.createImageData(w,h), d=im.data;
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x, z=seaZ[i]; if(z<0) continue; const o=i*4;
-    const b=(x+1<w&&seaZ[i+1]>=0&&seaZ[i+1]!==z)||(y+1<h&&seaZ[i+w]>=0&&seaZ[i+w]!==z);
-    if(b){ d[o]=90; d[o+1]=150; d[o+2]=200; d[o+3]=150; } else { const v=(z*7)%3; d[o]=14+v*4; d[o+1]=34+v*5; d[o+2]=54+v*6; d[o+3]=255; } }
-  g.putImageData(im,0,0); }
-let SEAVP=null;
-function drawSeaVec(){ const V=D.SEAV;
-  if(!SEAVP){ const mk=a=>{ const p=new Path2D(); p.moveTo(a[0],a[1]); for(let i=2;i<a.length;i+=2) p.lineTo(a[i],a[i+1]); return p; };
-    SEAVP={f:V.f.map(ps=>{ const p=new Path2D(); ps.forEach(a=>{ const q=mk(a); q.closePath(); p.addPath(q); }); return p; }), l:new Path2D()};
-    V.l.forEach(a=>SEAVP.l.addPath(mk(a))); }
-  const W=D.SEA.w*D.SEA.sc, H=D.SEA.h*D.SEA.sc, g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0f2840'); g.addColorStop(1,'#0a1c2e');
-  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  if(terOK(TER.w)){ ctx.imageSmoothingEnabled=true; ctx.drawImage(TER.w,0,0,W,H); if(cam.z>2.2 && terOK(TER.m)) ctx.drawImage(TER.m,TERM[0],TERM[1],TERM[2]-TERM[0],TERM[3]-TERM[1]); }
-  const hs=UI.seaHi; if(hs&&hs.size) SEAVP.f.forEach((p,z)=>{ if(hs.has(z)){ ctx.fillStyle='rgba(80,170,240,.28)'; ctx.fill(p); } });
-  ctx.save(); ctx.lineWidth=1.3/cam.z; ctx.setLineDash([5/cam.z,4/cam.z]); ctx.strokeStyle='rgba(120,185,235,.55)'; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke(SEAVP.l); ctx.restore(); }
+  SE.rle.forEach((row,y)=>{ if(!row&&y){ seaZ.copyWithin(y*w,(y-1)*w,y*w); return; } let x=0; row.split(',').forEach(t=>{ const v=t[0]==='_'?-1:al.indexOf(t[0]), n=+t.slice(1); seaZ.fill(v,y*w+x,y*w+x+n); x+=n; }); }); }
+/* راه آبی میان دو دریا: از روی شبکه، بدون عبور از خشکی */
+const LEG={}; function seaLeg(a,b){ const k=a+'_'+b; if(LEG[k]) return LEG[k]; const N=D.SEANET, L=D.SEA.lab, q=N&&(N.leg[k]||N.leg[b+'_'+a]); let p; if(q){ p=[]; let x=0,y=0; for(let i=0;i<q.length;i+=2){ x+=q[i]; y+=q[i+1]; p.push([x/10,y/10]); } if(!N.leg[k]) p.reverse(); const A=L[a]; const d=Math.round((A[0]-p[0][0])/4000)*4000; if(d) p.forEach(z=>z[0]+=d); } else { let bx=L[b][0]; if(Math.abs(bx-L[a][0])>2000) bx+=bx<L[a][0]?4000:-4000; p=[[L[a][0],L[a][1]],[bx,L[b][1]]]; }
+  const c=[0]; for(let i=1;i<p.length;i++) c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])); return LEG[k]={p,c,L:c[c.length-1]||1}; }
+UI.seaPos=function(a,b,t,lin){ const L=D.SEA.lab; if(b==null) return [L[a][0],L[a][1],0]; t=Math.max(0,Math.min(1,t)); const e=lin?t:t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2, g=seaLeg(a,b), s=e*g.L; let i=0; while(i<g.c.length-2&&g.c[i+1]<s) i++; const p=g.p[i], q=g.p[i+1], u=(s-g.c[i])/((g.c[i+1]-g.c[i])||1); return [p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,Math.atan2(q[1]-p[1],q[0]-p[0])]; };
+/* جای ناوگان کنار مرکز دریا، فقط اگر آنجا هم همان دریاست */
+UI.seaOff=(z,dx,dy)=>{ const L=D.SEA.lab[z]; for(const m of [1,.5,.25]) if(seaAt(L[0]+dx*m,L[1]+dy*m)===z) return [L[0]+dx*m,L[1]+dy*m]; return [L[0],L[1]]; };
 function seaAt(wx,wy){ const SE=D.SEA; if(!seaZ&&SE) buildSea(); if(!seaZ) return -1; const x=Math.floor(wx/SE.sc), y=Math.floor(wy/SE.sc); if(x<0||y<0||x>=SE.w||y>=SE.h) return -1; return seaZ[y*SE.w+x]; }
 UI.seaAt=seaAt;
 
 /* ───── رسم ───── */
 // لایهٔ زمین (رنگ مناطق، مرزها، انتخاب) در مختصات نقشه؛ px اندازهٔ یک پیکسل صفحه در واحد نقشه
-function drawLand(ctx,rect,px,on3d){ const [wx0,wy0,wx1,wy1]=rect; const zz=1/px;
-  if(!on3d && D.SEA){ if(!SEAC) buildSea(); if(D.SEAV) drawSeaVec(); else if(SEAC){ ctx.imageSmoothingEnabled=true; ctx.drawImage(SEAC,0,0,D.SEA.w*D.SEA.sc,D.SEA.h*D.SEA.sc); } }
-  const tgts = target? target.set : null;
+function drawLand(ctx,rect,px){ const [wx0,wy0,wx1,wy1]=rect; const zz=1/px;
+  const tgts = target? target.set : null; const za=1-.4*ss(5,13,zz)-.25*ss(22,46,zz), base=mode===1?0.22:mode===4?0.5:mode===3?0.38:0.62; const sn=sel&&sel.k==='div'&&sel.r!=null?new Set(REG[sel.r].nb):null;
   for(let i=0;i<NR;i++){ const b=REG[i].bb; if(b[2]<wx0||b[0]>wx1||b[3]<wy0||b[1]>wy1) continue;
-    ctx.globalAlpha=alphaOf(i)*(on3d? (mode===1?0.22:mode===4?0.5:mode===3?0.38:0.62)*(zz<8?1:zz<30?0.6:0.35) : terOK(TER.w)? (mode===1?0.55:mode===4?0.62:mode===3?0.72:0.85) : 1); ctx.fillStyle=fillOf(i); ctx.fill(RP[i]);
+    ctx.globalAlpha=alphaOf(i)*base*za; ctx.fillStyle=fillOf(i); ctx.fill(RP[i]);
     const x=S.R[i]; if(x.c!==x.o && (mode===1||mode===4||mode===3)){ ctx.globalAlpha=0.55; ctx.fillStyle=hatch(ctx, mode===4? ST_COL[E.status(x.o)] : tagColor(x.o)); ctx.fill(RP[i]); }
+    if(sn&&sn.has(i)){ const en=E.enemy(x.c); if(en||E.passable(x.c)||x.c==='IRN'){ ctx.globalAlpha=en?.36:.16; ctx.fillStyle=en?'#ff3b3b':'#5fd38a'; ctx.fill(RP[i]); ctx.globalAlpha=1; ctx.lineWidth=(en?2.4:1.4)/zz; ctx.strokeStyle=en?'#ff6b5a':'#7fe0a0'; ctx.stroke(RP[i]); } }
     if(tgts && tgts.has(i)){ ctx.globalAlpha=0.45; ctx.fillStyle='#ff3b3b'; ctx.fill(RP[i]); }
   }
   ctx.globalAlpha=1;
-  if(zz>1.6){ ctx.lineWidth=0.6/zz*Math.min(2,zz/1.6); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke(on3d?landB():ALLB); }
-  ctx.lineWidth=1.3/zz; ctx.strokeStyle='rgba(8,10,14,.9)'; ctx.stroke(on3d&&UI.CTRYL?UI.CTRYL:CTRYB);
+  if(zz>1.2){ ctx.globalAlpha=ss(1.2,2.2,zz); ctx.lineWidth=0.6/zz*Math.min(2,zz/1.6); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke(landB()); ctx.globalAlpha=1; }
+  ctx.lineWidth=1.3/zz; ctx.strokeStyle='rgba(8,10,14,.9)'; ctx.stroke(UI.CTRYL);
   // مرز ایران
-  if(S._irB){ const ib=on3d&&UI.IRL?UI.IRL:S._irB; if(on3d){ ctx.lineWidth=5/zz; ctx.strokeStyle='rgba(70,32,0,.6)'; ctx.stroke(ib); } ctx.lineWidth=(on3d?2.6:2.2)/zz; ctx.strokeStyle='#ffd766'; ctx.stroke(ib); }
+  if(UI.IRL){ const ib=UI.IRL; ctx.lineWidth=5/zz; ctx.strokeStyle='rgba(70,32,0,.6)'; ctx.stroke(ib); ctx.lineWidth=2.6/zz; ctx.strokeStyle='#ffd766'; ctx.stroke(ib); }
   if(sel && sel.r!=null){ ctx.lineWidth=2.5/zz; ctx.strokeStyle='#fff'; ctx.stroke(RP[sel.r]); }
   if(flash!=null){ ctx.lineWidth=3/zz; ctx.strokeStyle='#ff5'; ctx.stroke(RP[flash]); }
 }
+UI.ss=ss; UI.tokens=()=>tokens; UI.moreFrames=()=>{ dirty=true; };
 function draw(){
   if(!S) return; dirty=false;
-  if(UI.m3){ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); UI.m3.frame(); }
-  else { ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#0d1a26'; ctx.fillRect(0,0,VW,VH);
-    ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(VW/2-cam.x*cam.z),DPR*(VH/2-cam.y*cam.z));
-    const [wx0,wy0]=toW(0,0),[wx1,wy1]=toW(VW,VH); drawLand(ctx,[wx0,wy0,wx1,wy1],1/cam.z,false); }
+  { const t=performance.now(); dtDr=Math.max(.004,Math.min(.12,(t-lastDr)/1000)); lastDr=t; frN++; moreFr=false; }
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); if(!M3()) return; UI.m3.frame();
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  drawLabels(); drawSeaLabels(); drawUnits();
+  drawLabels(); drawSeaLabels(); flushLabels(); drawUnits(); if(moreFr) dirty=true;
   if(UI.anim()){ if(!cache.c) cache.c=document.createElement('canvas'); if(cache.c.width!==cv.width||cache.c.height!==cv.height){ cache.c.width=cv.width; cache.c.height=cv.height; } const g=cache.c.getContext('2d'); g.clearRect(0,0,cv.width,cv.height); g.drawImage(cv,0,0); cache.ok=true; }
   UI.drawHooks.forEach(f=>f(ctx));
 }
 const cache={c:null, ok:false}; let wasAnim=false;
 function drawFx(){ if(!cache.ok){ draw(); return; } ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(cache.c,0,0); ctx.setTransform(DPR,0,0,DPR,0,0); UI.drawHooks.forEach(f=>f(ctx)); }
-function buildIranBorder(){ const p=new Path2D(); UI.IRL=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; const A=S.R[u[0]].c==='IRN', B=u.length>1&&S.R[u[1]].c==='IRN'; if(A!==B){ p.addPath(ARCP[a]); if(u.length>1) UI.IRL.addPath(ARCP[a]); } }); S._irB=p; }
+function buildIranBorder(){ UI.IRL=new Path2D(); M.au.forEach((u,a)=>{ if(!u.length) return; const A=S.R[u[0]].c==='IRN', B=u.length>1&&S.R[u[1]].c==='IRN'; if(A!==B&&u.length>1) UI.IRL.addPath(ARCP[a]); }); }
 function mapChanged(){ buildCountryBorders(); buildCountryLabels(); buildIranBorder(); dirty=true; }
 E.onMapChange=mapChanged;
 let lastOwn='';
@@ -232,22 +217,21 @@ function ownSig(){ let s=''; for(let i=0;i<NR;i+=1) s+=S.R[i].c.charCodeAt(0)+S.
 
 /* ───── ورودی لمسی ───── */
 const ptr=new Map(); let drag=null, pinch=null, downT=0, downP=null;
-cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
-  if(ptr.size===1){ drag={x:e.offsetX,y:e.offsetY,cx:cam.x,cy:cam.y,moved:0}; downT=performance.now(); downP=[e.offsetX,e.offsetY]; }
-  if(ptr.size===2){ const [a,b]=[...ptr.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:cam.z, m:toW((a[0]+b[0])/2,(a[1]+b[1])/2)}; drag=null; } });
+cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); fly=zoomTo=null; ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
+  if(ptr.size===1){ drag={x:e.offsetX,y:e.offsetY,g:grab(e.offsetX,e.offsetY),moved:0}; downT=performance.now(); downP=[e.offsetX,e.offsetY]; }
+  if(ptr.size===2){ const [a,b]=[...ptr.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:cam.z, g:grab((a[0]+b[0])/2,(a[1]+b[1])/2)}; drag=null; } });
 cv.addEventListener('pointermove',e=>{ if(!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
-  if(pinch && ptr.size===2){ const [a,b]=[...ptr.values()]; const d=Math.hypot(a[0]-b[0],a[1]-b[1]); cam.z=pinch.z*d/pinch.d; clampCam();
-    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2; cam.x=pinch.m[0]-(mx-VW/2)/cam.z; cam.y=pinch.m[1]-(my-VH/2)/cam.z; clampCam(); dirty=true; return; }
-  if(drag){ const dx=e.offsetX-drag.x, dy=e.offsetY-drag.y; drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy)); if(drag.moved>6){ cam.x=drag.cx-dx/cam.z; cam.y=drag.cy-dy/cam.z; clampCam(); dirty=true; } } });
-const endP=e=>{ const wasTap = drag && drag.moved<8 && performance.now()-downT<500 && ptr.size===1; ptr.delete(e.pointerId); if(ptr.size<2) pinch=null; if(wasTap) tap(downP[0],downP[1]); if(!ptr.size) drag=null; };
+  if(pinch && ptr.size===2){ const [a,b]=[...ptr.values()]; const d=Math.hypot(a[0]-b[0],a[1]-b[1]); cam.z=pinch.z*d/pinch.d; hold(pinch.g,(a[0]+b[0])/2,(a[1]+b[1])/2); return; }
+  if(drag){ const dx=e.offsetX-drag.x, dy=e.offsetY-drag.y; drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy)); if(drag.moved>6) hold(drag.g,e.offsetX,e.offsetY); } });
+const endP=e=>{ const wasTap = drag && drag.moved<8 && performance.now()-downT<500 && ptr.size===1; ptr.delete(e.pointerId); if(pinch&&ptr.size===1){ const [q]=[...ptr.values()]; drag={x:q[0],y:q[1],g:grab(q[0],q[1]),moved:9}; } if(ptr.size<2) pinch=null; if(wasTap) tap(downP[0],downP[1]); if(!ptr.size) drag=null; };
 cv.addEventListener('pointerup',endP); cv.addEventListener('pointercancel',e=>{ ptr.delete(e.pointerId); drag=null; pinch=null; });
-cv.addEventListener('wheel',e=>{ e.preventDefault(); const m=toW(e.offsetX,e.offsetY); cam.z*=Math.exp(-e.deltaY*0.0015); clampCam(); cam.x=m[0]-(e.offsetX-VW/2)/cam.z; cam.y=m[1]-(e.offsetY-VH/2)/cam.z; clampCam(); dirty=true; },{passive:false});
+cv.addEventListener('wheel',e=>{ e.preventDefault(); fly=null; const same=zoomTo&&Math.hypot(zoomTo.sx-e.offsetX,zoomTo.sy-e.offsetY)<4; const z=Math.max(minZ(),Math.min(UI.maxZ||40,(zoomTo?zoomTo.z:cam.z)*Math.exp(-e.deltaY*0.0015))); zoomTo={z,sx:e.offsetX,sy:e.offsetY,g:same?zoomTo.g:grab(e.offsetX,e.offsetY)}; },{passive:false});
 function regionAt(sx,sy){ const [wx,wy]=toW(sx,sy); for(let i=0;i<NR;i++){ const b=REG[i].bb; if(wx<b[0]||wx>b[2]||wy<b[1]||wy>b[3]) continue; if(ctx.isPointInPath(RP[i],wx,wy)) return i; } return -1; }
 function tap(sx,sy){
   for(const t of (UI.extraTaps||[])){ if(Math.hypot(sx-t.x,sy-t.y)<(t.r||16)){ if(t.fn) t.fn(); else toast(t.msg); return; } }
   // ابتدا ژتون یگان
   for(const t of (UI.mvTokens||[])){ if(sx>=t.x0-6&&sx<=t.x0+t.w+6&&sy>=t.y0-6&&sy<=t.y0+t.h+6){ selectStack(t.s); return; } }
-  for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.cluster){ const [wx,wy]=toW(t.cluster.x,t.cluster.y); cam.x=wx; cam.y=wy; cam.z=Math.max(CLZ+0.4,cam.z*1.9); clampCam(); dirty=true; return; } if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
+  for(const t of tokens){ if(sx>=t.x0-4&&sx<=t.x0+t.w+4&&sy>=t.y0-4&&sy<=t.y0+t.h+4){ if(t.cluster){ const [wx,wy]=toW(t.cluster.x,t.cluster.y); flyTo(wx,wy,Math.max(CLZ+0.4,cam.z*1.9)); return; } if(t.s.o==='IRN'){ selectStack(t.s); return; } } }
   ctx.setTransform(1,0,0,1,0,0);
   const i=regionAt(sx,sy);
   if(i<0){ const [wx,wy]=toW(sx,sy), z=seaAt(wx,wy); if(z<0||target) return;
@@ -580,7 +564,7 @@ function skipRun(){ const t0=performance.now(); let n=0;
   topbar(); dirty=true; }
 $('#speed').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.id==='next'){ UI.skip(); return; } skipEnd(); const s=+b.dataset.s; if(s===0){ pause(!paused); } else { speed=s; try{ localStorage.setItem(SPK,s); }catch(_){} pause(false); } topbar(); });
 function loop(){ if(S && !paused && $('#ev').hidden){ const now=performance.now(); if(skip){ loop.t=now; skipRun(); } else if(now-(loop.t||0)>=SPD[speed]){ loop.t=now; step(); } } if(S){ const db=document.getElementById('dayp'); if(db) db.style.transform='scaleX('+(paused?0:Math.min(1,(performance.now()-(loop.t||0))/SPD[speed]))+')'; }
-  const an=UI.anim(); if(dirty) draw(); else if(an) drawFx(); else if(wasAnim){ cache.ok=false; draw(); } wasAnim=an; requestAnimationFrame(loop); }
+  const an=UI.anim(); if(fly||zoomTo) glide(performance.now()); else lastFr=performance.now(); if(dirty) draw(); else if(an) drawFx(); else if(wasAnim){ cache.ok=false; draw(); } wasAnim=an; requestAnimationFrame(loop); }
 function step(fast){ const ok=E.tick(); if(!ok){ showEvent(); return; }
   const sig=ownSig(); if(sig!==lastOwn){ lastOwn=sig; mapChanged(); }
   if(!fast){ if(mode!==1||S.day%7===0) dirty=true; topbar(); }
@@ -618,7 +602,7 @@ resize();
 /* بارگذاری مجدد داغ و آزمون */
 if(/[?&]debug=1/.test(location.search)) window.__game={E, boot, setMode, act, focusIran, centerOn, tap, regionAt, selectStack, openRegion, openSheet:(k)=>openSheet(k,UI.sheets['tab_'+k]||{gov:shGov,eco:shEco,mil:shMil,dip:shDip,res:shRes,log:shLog}[k]), closeSheet,
   run(days){ for(let d=0;d<days;d++){ if(E.pendingEvent){ E.chooseEvent(0); } E.tick(); } mapChanged(); topbar(); dirty=true; }, draw:()=>{ dirty=true; draw(); }, get S(){ return S; }, cam, pause, showEvent };
-Object.assign(UI,{KEY, showEvent:()=>showEvent(), boot, showStart, saveGame, loadSaved, clearSel:()=>clearSel(), hasTarget:()=>!!target, eraName:k=>(ERA_INFO.find(e=>e[0]===k)||['',''])[1], vw:()=>[VW,VH,DPR], RP:()=>RP, sel:()=>sel, dayFrac:()=>paused?0:Math.min(1,(performance.now()-(loop.t||0))/SPD[speed]), isPaused2:()=>paused, showSelBar:()=>showSelBar(), openSheet, renderSheet, closeSheet, btn, bar, row, T, toast, ctx, cam, toS:(x,y)=>toS(x,y), toW:(x,y)=>toW(x,y), drawLand, layerSig:()=>[mode,sel&&sel.r,flash,target&&target.set&&target.set.size,hoverR].join('|'), getS:()=>S, setDirty:()=>{dirty=true}, mapChanged, topbar, getMode:()=>mode, setMode, centerOn, satColor, ST_COL, ST_NAME, roundRect, startTarget, endTarget, showEvent, pause, sheetKey:()=>sheetKey, act, openRegion, tagColor, IRC, REG, effText, base:{gov:shGov0, eco:shEco0, mil:shMil0, dip:shDip0, res:shRes0, country:shCountry0, region:shRegion0}, isPaused:()=>paused});
+Object.assign(UI,{KEY, flyTo, showEvent:()=>showEvent(), boot, showStart, saveGame, loadSaved, clearSel:()=>clearSel(), hasTarget:()=>!!target, eraName:k=>(ERA_INFO.find(e=>e[0]===k)||['',''])[1], vw:()=>[VW,VH,DPR], RP:()=>RP, sel:()=>sel, dayFrac:()=>paused?0:Math.min(1,(performance.now()-(loop.t||0))/SPD[speed]), isPaused2:()=>paused, showSelBar:()=>showSelBar(), openSheet, renderSheet, closeSheet, btn, bar, row, T, toast, ctx, cam, toS:(x,y)=>toS(x,y), toW:(x,y)=>toW(x,y), drawLand, layerSig:()=>[mode,sel&&sel.r,sel&&sel.k,flash,target&&target.set&&target.set.size,hoverR].join('|'), getS:()=>S, setDirty:()=>{dirty=true}, mapChanged, topbar, getMode:()=>mode, setMode, centerOn, satColor, ST_COL, ST_NAME, roundRect, startTarget, endTarget, showEvent, pause, sheetKey:()=>sheetKey, act, openRegion, tagColor, IRC, REG, effText, base:{gov:shGov0, eco:shEco0, mil:shMil0, dip:shDip0, res:shRes0, country:shCountry0, region:shRegion0}, isPaused:()=>paused});
 window.claude?.hot?.snapshot?.(()=>S? {S:E.save(), mode, cam:{...cam}} : null);
 function start(data){ if(data && data.S){ boot(data.S); Object.assign(cam,data.cam||{}); setMode(data.mode||1); clampCam(); } else showStart(); requestAnimationFrame(loop); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

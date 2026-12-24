@@ -266,14 +266,10 @@ const om=U.sheets.mil; if(om) U.sheets.mil=function(){ const r=om(); const s=S()
 
 // انیمیشن ناوگان‌ها در نقشهٔ نظامی
 const a0=U.anim; U.anim=()=>{ if(a0()) return true; const s=S(); return !!(s && U.getMode()===3 && s.wf && s.wf.length); };
-function fleetPos(f){ const L=SEA.lab, a=L[f.z]; if(f.to==null) return [a[0],a[1],0];
-  const b=L[f.to]; let bx=b[0]; if(Math.abs(bx-a[0])>2000) bx+= bx<a[0]?4000:-4000;
-  const t=Math.min(1,1-(Math.max(0,f.lg-(U.dayFrac?U.dayFrac():0)))/Math.max(1,f.lt)); const e=ez(Math.max(0,t));
-  return [a[0]+(bx-a[0])*e, a[1]+(b[1]-a[1])*e, Math.atan2(b[1]-a[1],bx-a[0])]; }
 U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode(), t=performance.now(), z=U.cam.z;
   // نشان «در حال ساخت» بالای استان
   if(mode===1||mode===3){ c.save(); c.textAlign='center'; c.textBaseline='middle';
-    s.R.forEach((x,i)=>{ if(!x.q||!x.q.length||x.c!==s.me) return; const r=REG[i]; const [sx,sy]=U.toS(r.lx,r.ly); if(sx<-20||sy<-20||sx>innerWidth+20||sy>innerHeight+20) return;
+    s.R.forEach((x,i)=>{ if(!x.q||!x.q.length||x.c!==s.me) return; const r=REG[i]; let [sx,sy]=U.toS(r.lx,r.ly); { const q=U.sitePos&&U.sitePos('q'+i+'_0'), f=q?U.ss(8.2,9.8,z):0; if(f){ const [a,b]=U.toS(q[0],q[1]); sx+=(a-sx)*f; sy+=(b-Math.max(4,q[2]*z*.35)-sy)*f; } } if(sx<-60||sy<-60||sx>innerWidth+60||sy>innerHeight+60) return;
       if(z<1.2 && !(r.o0==='IRN')) return; const q=x.q[0]; const B=D.B[q.k]; const t0=q.t0||Math.max(q.t,(q.k==='inf'?(D.INFRA&&D.INFRA.t):(B&&B.t))||q.t); const pr=1-q.t/Math.max(1,t0);
       const y=sy-24, rr=10; c.fillStyle='rgba(20,18,8,.92)'; c.beginPath(); c.arc(sx,y,rr,0,7); c.fill();
       c.strokeStyle='rgba(255,255,255,.18)'; c.lineWidth=2.4; c.beginPath(); c.arc(sx,y,rr,0,7); c.stroke();
@@ -283,15 +279,16 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
   // ناوگان کشورهای بزرگ
   if(mode!==3 || !s.wf || !SEA) return; c.save(); c.textAlign='center'; c.textBaseline='middle';
   E.worldFleets().forEach((f,k)=>{ if(E.seaSee && !E.seaSee(f.to!=null&&f.lg<f.lt/2?f.to:f.z) && s.C[f.t].st!=='ally') return;
-    let [wx,wy,ang]=fleetPos(f); if(U.seaAt && U.seaAt(wx,wy)<0){ const L=SEA.lab[f.to!=null&&f.lg<f.lt/2?f.to:f.z]; wx=L[0]; wy=L[1]; } const ox=((k%3)-1)*10, oy=10+((k>>1)%2)*8; const [sx0,sy0]=U.toS(U.seaAt&&U.seaAt(wx+ox,wy+oy)>=0?wx+ox:wx, U.seaAt&&U.seaAt(wx+ox,wy+oy)>=0?wy+oy:wy); if(sx0<-40||sy0<-40||sx0>innerWidth+40||sy0>innerHeight+40) return;
+    const [wx,wy,ang]=U.wfPos?U.wfPos(f,k):SEA.lab[f.z], pq=U.m3&&U.m3.plate&&U.m3.plate({key:'wf|'+f.t+'|'+f.n}), nr=pq?U.ss(6,7.4,z):0; let [sx0,sy0]=U.toS(wx,wy); if(nr){ sx0+=(pq[0]-sx0)*nr; sy0+=(pq[1]+4-sy0)*nr; } if(sx0<-40||sy0<-40||sx0>innerWidth+40||sy0>innerHeight+40) return;
     const bob=Math.sin(t/420+k)*1.6, sx=sx0, sy=sy0+bob; const ally=s.C[f.t].st==='ally', hos=E.enemy(f.t); const col=hos?'#e0433a':ally?'#2f7fe0':(U.tagColor?U.tagColor(f.t):'#8a8f98');
     if(hos){ c.globalAlpha=0.35+0.25*Math.sin(t/260); c.strokeStyle='#ff5a46'; c.lineWidth=2; c.beginPath(); c.arc(sx,sy,19,0,7); c.stroke(); c.globalAlpha=1; }
     // ردّ موج پشت کشتی
-    if(f.to!=null){ const dx=Math.cos(ang), dy=Math.sin(ang); for(let w=1;w<=4;w++){ const ph=((t/300)+w*0.25)%1; c.globalAlpha=0.45*(1-ph); c.strokeStyle='#cfe8ff'; c.lineWidth=1.2;
+    if(f.to!=null&&nr<1){ const dx=Math.cos(ang), dy=Math.sin(ang); for(let w=1;w<=4;w++){ const ph=((t/300)+w*0.25)%1; c.globalAlpha=0.45*(1-ph)*(1-nr); c.strokeStyle='#cfe8ff'; c.lineWidth=1.2;
       c.beginPath(); const bx=sx-dx*(10+ph*18), by=sy-dy*(10+ph*18); c.moveTo(bx-dy*(3+ph*6),by+dx*(3+ph*6)); c.lineTo(sx-dx*8,sy-dy*8); c.lineTo(bx+dy*(3+ph*6),by-dx*(3+ph*6)); c.stroke(); } c.globalAlpha=1; }
-    c.fillStyle='rgba(8,22,38,.9)'; c.beginPath(); c.arc(sx,sy,14,0,7); c.fill(); c.lineWidth=2; c.strokeStyle=col; c.stroke();
-    if(U.drawIcon){ c.save(); c.translate(sx,sy); c.scale(0.9,0.9); U.drawIcon(c,'nv',0,0,col,false); c.restore(); }
-    const known=!E.seaCnt||E.seaCnt(f.z)||ally; c.fillStyle=col; c.beginPath(); c.arc(sx+12,sy+10,7,0,7); c.fill(); c.font='700 9.5px Vazirmatn, Tahoma'; c.fillStyle='#fff'; c.fillText(known?fa(f.sz):'؟',sx+12,sy+10.5);
+    /* نزدیک که می‌شویم خود کشتی دیده می‌شود و نشان به پلاک کوچک زیر آن تبدیل می‌شود */
+    const hh=14-5*nr, ww=14+4*nr; c.fillStyle='rgba(8,22,38,.9)'; c.beginPath(); c.roundRect?c.roundRect(sx-ww,sy-hh,ww*2,hh*2,hh):c.arc(sx,sy,14,0,7); c.fill(); c.lineWidth=2-.6*nr; c.strokeStyle=col; c.stroke();
+    if(U.drawIcon){ c.save(); c.translate(sx-7*nr,sy); c.scale(0.9-.25*nr,0.9-.25*nr); U.drawIcon(c,'nv',0,0,col,false); c.restore(); }
+    const known=!E.seaCnt||E.seaCnt(f.z)||ally; c.fillStyle=col; c.beginPath(); c.arc(sx+12-2*nr,sy+10*(1-nr),7,0,7); c.fill(); c.font='700 9.5px Vazirmatn, Tahoma'; c.fillStyle='#fff'; c.fillText(known?fa(f.sz):'؟',sx+12-2*nr,sy+10*(1-nr)+.5);
     U.extraTaps.push({x:sx,y:sy,msg:f.n+' · '+E.name(f.t)+(known?' · '+fa(f.sz)+' ناوگروه':'')+' · '+SEA.n[f.z], fn: hos? ()=>U.openFleet(k) : null}); });
   c.restore(); });
 })();
