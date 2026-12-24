@@ -82,6 +82,7 @@ def plate(s,t,cam_t,fogc,fz,fs):
 FOG=(.011,.0135,.022)
 def scene_A(t):
     img,Z=plate('A',t,None,FOG,16,16); cam=SA.camera
+    if t<4 or 8.6<t<10.6: m=img.max(2,keepdims=True); img=img*np.where(m>.65,(.65+.45*(1-np.exp(-(np.maximum(m,.65)-.65)/.9)))/np.maximum(m,1e-6),1).astype(np.float32)   # tame one-frame mirror flashes on the coins
     # hero coin dies in red smoke on «نیست!»
     T=2.69; M=SA.coin_state(T,0); c=np.array(M[0]) if M else np.array([.85,-1.9,.1])
     if 2.6<t<4.6:
