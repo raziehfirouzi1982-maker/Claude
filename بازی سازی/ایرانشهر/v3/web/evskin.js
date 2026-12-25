@@ -6,7 +6,7 @@ const S=()=>U.getS(), $=q=>ev.querySelector(q); const P='panel/', I3=n=>'ic3/'+n
 const K={open:['t',I3('talk')],deal:['t',I3('treaty')],bread:['t',I3('subsidy')],
  build:['g',I3('project')],sci:['g',I3('micro')],market:['g',I3('register')],save:['g',I3('wallet')],east:['g',I3('cargo')],
  firm:['s',I3('police')],resist:['s',I3('fist')],arms:['s',I1('stargear')],reach:['s',I3('network')],quiet:['s',I3('hourglass')], ok:['t',I3('stamp')],go:['g',I1('dossier')]};
-const FX=[[/^budget:cut/,'save'],[/^budget:keep/,'market'],[/^budget:up/,'bread'],[/^budget:print/,'market'],[/^oppd:.*yes$|^dem:yes/,'open'],[/^oppd:.*talk$/,'deal'],[/^dem:half/,'save'],[/^oppd:.*no$/,'firm'],[/^dem:no|^edev:.*no$/,'quiet'],[/^edev:.*yes$/,'market'],
+const FX=[[/^budget:cut/,'save'],[/^budget:keep/,'market'],[/^budget:up/,'bread'],[/^budget:print/,'market'],[/^oppd:.*yes$|^dem:yes/,'open'],[/^oppd:.*talk$/,'deal'],[/^dem:half/,'save'],[/^oppd:.*no$/,'firm'],[/^dem:no|^edev:.*no$/,'quiet'],[/^edev:.*(yes|wait)$/,'market'],[/^edev:.*deal$/,'deal'],
  [/^xec:.*keep$|^echo:1/,'resist'],[/^xec:.*drop$|^echo:0/,'deal'],[/^xec:.*none$/,'quiet'],[/^rescue/,'build'],[/^x?peace|^offerPeace|^mou:yes|^deal/,'deal'],[/^first:0/,'arms'],[/^first:1/,'bread'],[/^first:2/,'build'],[/^levy/,'arms'],[/:talk$|:call:|:back$/,'deal'],[/:hit|:city|:fort|:stand|:ready/,'arms'],[/:none$|:sil:/,'quiet']];
 function kind(p,k){ const o=p.ev.o[k]; if(p.ev.rep||p.ev.o.length===1) return o.go?'go':'ok'; if(o.go) return 'go'; let d=null; try{ d=E.decOf&&E.decOf(p,k); }catch(_){} if(d&&K[d.tg]) return d.tg; if(o.tg&&K[o.tg]) return o.tg;
   if(o.fx2) for(const [r,t] of FX) if(r.test(o.fx2)) return t; const e=o.e||{};

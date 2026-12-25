@@ -102,19 +102,43 @@ E.hormuzClosed=()=>{ st(); return !!((S.oilAct&&S.oilAct.k==='hormuz'&&(S.oilAct
 /* ───── ۷. توسعهٔ اقتصادی کشورهای دوست ───── */
 const EDN=['بدون همکاری','تجارت پایه','سرمایه‌گذاری مشترک','کریدور تجاری','شراکت صنعتی','بازار مشترک'];
 E.edevName=lv=>EDN[clamp(lv|0,0,5)];
-E.edevCost=t=>{ st(); const lv=(S.C[t].edev||0); return Math.max(20, S.stat.inc*20*(lv+1)); };
-E.edevUp=function(t, req){ st(); const c=S.C[t]; if(!c) return 'نامعتبر'; const lv=c.edev||0; if(lv>=5) return 'به بالاترین سطح رسیده';
-  if(c.rel<(req?20:30)) return 'رابطه باید دست‌کم +۳۰ باشد'; if(c.st==='war') return 'در جنگ ممکن نیست';
-  const cost=E.edevCost(t)*(req?0.8:1); if(S.cash<cost) return 'خزانه کافی نیست'; S.cash-=cost; c.edev=lv+1; _.relAdd(t,6); c.inf=clamp((c.inf||0)+5,0,100);
-  log('توسعهٔ اقتصادی با '+E.name(t)+' به سطح '+fa(c.edev)+' («'+EDN[c.edev]+'») رسید','eco'); return null; };
-E.edevIncome=()=>{ st(); let s=0; for(const t in S.C){ const v=S.C[t].edev||0; if(v && S.C[t].st!=='war' && !(E.hormuzClosed()&&!S.C[t].land)) s+=v; } return s; };
-function edevMonth(){ const inc=S.stat.inc||0, n=E.edevIncome(); if(n){ S.cash+=inc*0.6*n; }
-  // درخواست کشورهای دوست
+/* نردبان تجارت: قرارداد = سطح ۱، بعد توسعه تا سطح ۵. درآمد هر کشور به بزرگی اقتصاد خودش بسته است، نه به درآمد ایران؛
+   پس با همهٔ کشورها می‌شود تجارت کرد و هزینهٔ هر سطح در حدود ۱۴ تا ۲۶ ماه برمی‌گردد. */
+const TRM=[0,1,1.5,2.1,2.8,3.6], PAYB=[0,420,540,660,780], STEP=[0,1,1.6,2.4,3.4];
+const eBase=()=>{ if(!S.eInc0&&S.stat&&S.stat.inc) S.eInc0=Math.max(20,S.stat.inc); return S.eInc0||20; };
+const trBase=c=>Math.min(12,(c.gdp||0)*0.00035)+(S.eInc0||0)*0.0006;
+E.trVal=function(t,lv){ st(); const c=S.C[t]; if(lv==null){ if(!c.trade||c.dead||c.st==='war') return 0; lv=Math.max(1,c.edev||0); } return trBase(c)*TRM[clamp(lv,0,5)]*(S.techs.e6?1.15:1)*(E.hormuzClosed()&&!c.land?0.4:1); };
+const sancF=()=>[1,0.8,0.6,0.5][S.sanc]||1;
+E.trMonth=(t,lv)=>E.trVal(t,lv)*sancF()*30;
+/* هزینه: کف کوچک هر دوره (حدود یک‌هفتم درآمد یک روز آغاز بازی) یا بازگشت سرمایه، هرکدام بیشتر بود؛ با سطح و با رشد اقتصاد کم‌کم بالا می‌رود */
+E.edevCost=t=>{ st(); const c=S.C[t], lv=clamp(c.edev||0,1,4), b=(eBase()+Math.max(eBase(),(S.stat&&S.stat.inc)||0))/2; return Math.max(0.15*b*STEP[lv], trBase(c)*(TRM[lv+1]-TRM[lv])*PAYB[lv]*(0.5+0.5*sancF())); };
+E.edevWhy=function(t,req){ st(); const c=S.C[t]; if(!c||c.dead) return 'نامعتبر'; if(c.st==='war') return 'در جنگ ممکن نیست'; if(!c.trade) return 'اول قرارداد تجاری ببند'; if((c.edev||0)>=5) return 'به بالاترین سطح رسیده'; if(c.rel<(req?20:30)) return 'رابطه باید دست‌کم +۳۰ باشد'; return null; };
+function edUp(t){ const c=S.C[t]; c.edev=Math.min(5,Math.max(1,c.edev||0)+1); c.edT=S.day+150; _.relAdd(t,6); c.inf=clamp((c.inf||0)+5,0,100); log('تجارت با '+E.name(t)+' به سطح '+fa(c.edev)+' («'+EDN[c.edev]+'») رسید','eco'); E.recalc(); }
+E.edevPend=t=>{ st(); return (S.edP||[]).find(p=>p.t===t)||null; };
+E.edevUp=function(t, req){ st(); const e=E.edevWhy(t,req); if(e) return e; if(E.edevPend(t)) return E.edevPay(t); const cost=E.edevCost(t)*(req?0.8:1); if(S.cash<cost) return 'خزانه کافی نیست'; S.cash-=cost; edUp(t); return null; };
+/* قرارداد تازه: سطح ۱؛ اگر قرارداد پیشین لغو شده باشد، یک سطح پایین‌تر از پیش ادامه می‌یابد */
+E.trSign=function(t){ st(); const c=S.C[t]; c.trade=1; c.edev=Math.max(1,(c.edS||0)-1); c.edS=0; log('قرارداد تجاری با '+E.name(t)+' بسته شد؛ تجارت در سطح '+fa(c.edev)+' است','int'); E.recalc(); };
+E.trBreak=function(t,why){ st(); const c=S.C[t]; if(!c||!c.trade) return; c.trade=0; c.edS=Math.max(1,c.edev||0); c.edev=0; S.edP=(S.edP||[]).filter(p=>p.t!==t); log('قرارداد تجاری با '+E.name(t)+' لغو شد'+(why?'؛ '+why:''),'int'); };
+/* درخواست پذیرفته‌شده: ده روز مهلت پرداخت */
+E.edevAccept=function(t){ st(); const e=E.edevWhy(t,1); if(e) return e; if(E.edevPend(t)) return 'همین حالا در انتظار پرداخت است'; (S.edP=S.edP||[]).push({t,cost:E.edevCost(t)*0.8,d:S.day+10,lv:Math.max(1,S.C[t].edev||0)+1}); log('توسعهٔ تجارت با '+E.name(t)+' پذیرفته شد؛ ۱۰ روز برای پرداخت فرصت هست','eco'); return null; };
+E.edevPay=function(t){ st(); const p=E.edevPend(t); if(!p) return 'درخواستی در انتظار نیست'; const e=E.edevWhy(t,1); if(e){ S.edP=S.edP.filter(q=>q!==p); return e; } if(S.cash<p.cost) return 'خزانه کافی نیست؛ '+fa(Math.max(0,p.d-S.day))+' روز فرصت داری'; S.cash-=p.cost; S.edP=S.edP.filter(q=>q!==p); edUp(t); return null; };
+function edevDay(){ for(const t in S.C){ const c=S.C[t]; if(c.trade&&(c.st==='war'||c.dead)) E.trBreak(t,c.dead?'':'جنگ آغاز شد'); }
+  if(!S.edP||!S.edP.length) return; for(const p of S.edP.slice()){ const c=S.C[p.t], n=E.name(p.t); if(E.edevWhy(p.t,1)){ S.edP=S.edP.filter(q=>q!==p); log('توسعهٔ تجارت با '+n+' کنار گذاشته شد','eco'); continue; }
+    if(S.day>=p.d){ if(S.cash>=p.cost){ E.edevPay(p.t); alert('توسعهٔ تجارت','مهلت تمام شد و سهم ایران خودکار پرداخت شد؛ تجارت با '+n+' به سطح '+fa(c.edev)+' رسید.'); } else { S.edP=S.edP.filter(q=>q!==p); _.relAdd(p.t,-5); c.edR=S.day+180; log('پول توسعهٔ تجارت با '+n+' تأمین نشد و توافق باطل شد','eco'); alert('مهلت تمام شد','پول توسعهٔ تجارت با '+n+' تأمین نشد. توافق باطل شد، رابطه ۵ واحد کم شد و تا شش ماه درخواست تازه نمی‌دهد. سطح تجارت همان است.'); } }
+    else if(p.d-S.day===3&&S.cash<p.cost) alert('توسعهٔ تجارت با '+n,'۳ روز تا پایان مهلت؛ '+E.money(p.cost)+' لازم است.'); } }
+E.hooks.day.push(()=>{ st(); eBase(); edevDay(); });
+E.hooks.newGame.push(s=>{ S=s; s.edP=[]; s.eInc0=0; });
+/* ذخیره‌های قدیمی: قرارداد بی‌سطح می‌شود سطح ۱؛ سطح بی‌قرارداد، اگر رابطه و تحریم اجازه دهد، قرارداد می‌گیرد */
+E.hooks.load.push(s=>{ S=s; s.edP=s.edP||[]; eBase(); for(const t in s.C){ const c=s.C[t]; if(c.trade&&!c.edev) c.edev=1; else if(c.edev&&!c.trade){ if(c.dead||c.st==='war'||c.rel<0||(s.sanc>=2&&c.bloc==='W')){ c.edS=c.edev; c.edev=0; } else c.trade=1; } } });
+function edevMonth(){
+  // درخواست کشورهای دوست: بی‌قرارداد، پیشنهاد قرارداد؛ باقرارداد، پیشنهاد توسعه
   if(E.pendingEvent || rnd()>0.3) return;
-  const cand=Object.keys(S.C).filter(t=>t!==S.me&&!S.C[t].dead&&S.C[t].st!=='war'&&S.C[t].rel>=40&&(S.C[t].edev||0)<5&&S.R.some(x=>x.c===t));
-  if(!cand.length) return; const t=cand[Math.floor(rnd()*cand.length)], c=S.C[t], lv=(c.edev||0)+1;
-  E.pendingEvent={ev:{t:E.name(t)+' درخواست توسعهٔ اقتصادی داد', cat:'eco', x:E.name(t)+' پیشنهاد می‌دهد همکاری اقتصادی به سطح '+fa(lv)+' («'+EDN[lv]+'») برسد. هزینه حدود '+E.money(E.edevCost(t)*0.8)+' است و بعد هر ماه درآمد تجاری و نفوذ ایران در آنجا بیشتر می‌شود.',
-    o:[{t:'قبول همکاری', e:{}, fx2:'edev:'+t+':yes'},{t:'فعلاً نه', e:{}, fx2:'edev:'+t+':no'}]}, hist:0}; }
+  const cand=Object.keys(S.C).filter(t=>{ const c=S.C[t]; return t!==S.me&&t!=='REB'&&t!=='ISIS'&&!c.dead&&c.st!=='war'&&c.rel>=40&&(c.edev||0)<5&&!(c.edR>S.day)&&!(c.trade&&c.edT>S.day)&&!E.edevPend(t)&&!(S.sanc>=2&&c.bloc==='W')&&S.R.some(x=>x.c===t); });
+  if(!cand.length) return; const t=cand[Math.floor(rnd()*cand.length)], c=S.C[t], n=E.name(t), id='edev:'+t+':';
+  if(!c.trade){ E.pendingEvent={ev:{t:n+' پیشنهاد قرارداد تجاری داد', cat:'eco', x:n+' می‌خواهد با ایران قرارداد تجاری ببندد. هزینه‌ای ندارد؛ تجارت از سطح ۱ آغاز می‌شود و ماهی حدود '+E.money(E.trMonth(t,1))+' درآمد می‌آورد.', o:[{t:'بستن قرارداد', e:{}, fx2:id+'deal'},{t:'فعلاً نه', e:{}, fx2:id+'no'}]}, hist:0}; return; }
+  const lv=Math.max(1,c.edev||0)+1, cost=E.edevCost(t)*0.8, ok=S.cash>=cost;
+  E.pendingEvent={ev:{t:n+' درخواست توسعهٔ تجارت داد', cat:'eco', x:n+' پیشنهاد می‌دهد تجارت به سطح '+fa(lv)+' («'+EDN[lv]+'») برسد. سهم ایران با ۲۰٪ تخفیف '+E.money(cost)+' است و درآمد ماهانه از '+E.money(E.trMonth(t))+' به '+E.money(E.trMonth(t,lv))+' می‌رسد. '+(ok?'':'خزانه حالا این پول را ندارد؛ ')+'اگر بپذیری تا ۱۰ روز فرصت پرداخت داری.',
+    o:(ok?[{t:'قبول و پرداخت همین حالا', e:{}, fx2:id+'yes'}]:[]).concat([{t:'قبول، پرداخت تا ۱۰ روز', e:{}, fx2:id+'wait'},{t:'فعلاً نه', e:{}, fx2:id+'no'}])}, hist:0}; }
 
 /* ───── ۸. گروه‌های همسو ───── */
 E.pxAct=function(t,k){ st(); const c=S.C[t]; if(!c||!(c.prox>0)) return 'گروهی در این کشور نیست'; if((c.pxT||0)>S.day) return 'این گروه '+fa(c.pxT-S.day)+' روز دیگر آماده است';
@@ -142,7 +166,7 @@ function worldDiplo(){ const tags=Object.keys(S.C).filter(t=>t!==S.me&&t!=='REB'
 
 /* ───── اتصال به موتور ───── */
 const oldFx=E.fxExt; E.fxExt=function(k,a,b,c2){ st();
-  if(k==='edev'){ if(b==='yes'){ const e=E.edevUp(a,true); if(e) log('همکاری با '+E.name(a)+' انجام نشد: '+e,'eco'); } else if(S.C[a]) _.relAdd(a,-3); return; }
+  if(k==='edev'){ if(!S.C[a]) return; if(b==='no'){ _.relAdd(a,-3); return; } if(b==='deal'){ if(!S.C[a].trade&&S.C[a].st!=='war') E.trSign(a); return; } let e=E.edevAccept(a); if(!e&&b==='yes') e=E.edevPay(a); if(e) log('توسعهٔ تجارت با '+E.name(a)+' انجام نشد: '+e,'eco'); return; }
   if(k==='mou' && a==='yes') S.hzUntil=0;
   return oldFx&&oldFx(k,a,b,c2); };
 E.hooks.newGame.push(s=>{ S=s; if(s.era==='free'){ s.hzUntil=s.day+150; } });
@@ -188,7 +212,7 @@ U.drawHooks.push(function(c){ const s=S(); if(!s) return; const mode=U.getMode()
 });
 // دکمه‌ها
 U.acts.manv=()=>E.maneuver();
-U.acts.edev=p=>{ const e=E.edevUp(p[1]); if(!e) U.toast('همکاری اقتصادی گسترش یافت'); return e; };
+U.acts.edev=p=>{ const e=E.edevUp(p[1]); if(!e) U.toast('تجارت با '+E.name(p[1])+' به سطح '+fa(E.S().C[p[1]].edev)+' رسید'); return e; }; U.acts.edpay=p=>{ const e=E.edevPay(p[1]); if(!e){ U.toast('پرداخت شد؛ تجارت با '+E.name(p[1])+' به سطح '+fa(E.S().C[p[1]].edev)+' رسید'); U.topbar(); } return e; };
 U.acts.pxa=p=>{ const e=E.pxAct(p[1],p[2]); if(!e) U.toast('اقدام انجام شد'); return e; };
 // برگهٔ نظامی: درجه‌ها و مانور
 const om=U.sheets.mil; if(om) U.sheets.mil=function(){ const r=om(); const s=S(); if(!s) return r;

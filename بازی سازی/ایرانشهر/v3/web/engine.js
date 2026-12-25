@@ -249,7 +249,7 @@ E.recalc = function(){
   const civ0 = S.civ0 || (S.civ0 = civN||1);
   const tax = ec.tax*1000/365 * (taxAll/(S.taxAll0||(S.taxAll0=taxAll||1))) * (1+0.32*Math.max(-0.9,(civN-civ0))/(Math.abs(civN-civ0)+40)) * (1+mod('tax'));
   // تجارت
-  let trade=0; for(const t in S.C){ const c=S.C[t]; if(c.trade) trade += Math.min(12, c.gdp*0.00035); }
+  let trade=0; for(const t in S.C){ const c=S.C[t]; if(c.trade) trade += E.trVal? E.trVal(t) : Math.min(12, c.gdp*0.00035); }
   trade *= [1,0.8,0.6,0.5][S.sanc];
   const inc = oilInc + tax + trade;
   const spend = S.baseSpend*(1+mod('spend')) + upkeep() + S.weary*0.0;
@@ -407,8 +407,7 @@ E.diplo = function(tag, act){
      if((e=need(25))) return e; c.imp=180; log('بهبود روابط با '+E.name(tag)+' آغاز شد (۶ ماه)','int'); return null;
    case 'trade': if(c.st==='war') return 'در جنگ ممکن نیست'; if(c.trade) return 'قرارداد هست';
      if(c.rel<10) return 'رابطه باید دست‌کم ‎+۱۰ باشد'; if(S.sanc>=2 && c.bloc==='W') return 'تحریم‌ها اجازه نمی‌دهد';
-     if(Object.values(S.C).filter(z=>z.trade).length>=6+(S.techs.e6?2:0)) return 'حداکثر ۶ قرارداد تجاری';
-     if((e=need(30))) return e; c.trade=1; log('قرارداد تجاری با '+E.name(tag),'int'); return null;
+     if((e=need(30))) return e; E.trSign(tag); return null;
    case 'ally': if(c.st==='war') return 'در جنگ ممکن نیست'; if(c.st==='ally') return 'متحد است';
      if(c.rel<60) return 'رابطه باید دست‌کم ‎+۶۰ باشد'; if(E.blocsOf(tag).includes('ناتو')&&S.era!=='e57') return 'عضو ناتو با تو پیمان نمی‌بندد';
      if((e=need(60))) return e; c.st='ally'; c.allyAt=S.day; log('پیمان اتحاد با '+E.name(tag)+' بسته شد','int'); return null;
@@ -788,7 +787,7 @@ function monthTick(){
     // پیمان‌ها پایدار نیستند
     if(c.st==='ally' && c.rel<35){ c.st = c.inf>=60?'aligned':'neutral'; log('پیمان اتحاد با '+E.name(t)+' به‌خاطر افت رابطه شکست','int'); E.onAlert&&E.onAlert('پیمان شکست', E.name(t)+' دیگر متحد ایران نیست.'); }
     if(c.st==='aligned' && c.inf<40 && c.rel<45){ c.st='neutral'; log('دولت '+E.name(t)+' دیگر همسو نیست','int'); E.onAlert&&E.onAlert('همسویی پایان یافت', 'دولت '+E.name(t)+' از ایران فاصله گرفت.'); }
-    if(c.trade && (c.rel<0 || (S.sanc>=2 && c.bloc==='W'))){ c.trade=0; log('قرارداد تجاری با '+E.name(t)+' لغو شد','int'); }
+    if(c.trade && (c.rel<0 || (S.sanc>=2 && c.bloc==='W')))E.trBreak(t, c.rel<0?'رابطه منفی شد':'تحریم‌ها');
     // بازسازی قدرت
     if(c.st!=='war') c.pow += (c.pow0-c.pow)*0.03; c.air += ((c.pow0/5)-c.air)*0.03;
   }

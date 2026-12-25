@@ -59,6 +59,17 @@ U.drawHooks.push(c=>{ const s=U.getS(); if(!s||U.getMode()!==3) return; const q=
 const mil0=U.sheets.mil; U.sheets.mil=function(){ const r=mil0.apply(this,arguments); try{ if(/<button[^>]*data-act="milseg:ops"[^>]*class="on"|class="on"[^>]*data-act="milseg:ops"/.test(r[1])){ let h=r[1].replace('هر حمله، مانور، رزمایش و انتصاب فرمانده ۱ قدرت سیاسی می‌برد.','هر حمله، مانور، رزمایش و انتصاب فرمانده ۱ قدرت سیاسی می‌برد؛ هزینهٔ تنگهٔ هرمز روی خودش نوشته شده است.'); const i=h.indexOf('<h3>تنگهٔ هرمز</h3>'); return [r[0], i>=0? h.slice(0,i)+drCard()+h.slice(i) : h+drCard()]; } }catch(e){} return r; };
 E.hooks.day.push(()=>{ if(U.airV) AC=null; });
 
+/* ───── ۳ب. نردبان تجارت ───── */
+const pendRow=p=>'<div class="actc">'+btn('edpay:'+p.t,'پرداخت '+E.money(p.cost)+' · '+E.name(p.t),S().cash>=p.cost?'primary':'',S().cash<p.cost)+'<div class="ad">'+(S().cash>=p.cost?'':'خزانه هنوز این پول را ندارد. ')+'تجارت به سطح '+fa(p.lv)+' می‌رسد · '+fa(Math.max(0,p.d-S().day))+' روز مانده. در پایان مهلت، اگر پول باشد خودکار پرداخت می‌شود؛ وگرنه توافق باطل و رابطه ۵ واحد کم می‌شود.</div></div>';
+U.trCard=t=>{ const s=S(), c=s.C[t], lv=c.trade?Math.max(1,c.edev||0):0, p=E.edevPend(t), mo=l=>E.money(E.trMonth(t,l)); const W=s.sanc>=2&&c.bloc==='W', no=c.rel<10||W||s.pp<20;
+  let h='<div class="trl"><b>تجارت: '+(lv?'سطح '+fa(lv)+' از ۵':'بدون قرارداد')+'</b><span>'+[1,2,3,4,5].map(i=>'<i class="'+(i<=lv?'on':'')+'"></i>').join('')+'</span></div>';
+  h+='<div class="actc">'+btn('dip:'+t+':trade',lv?'✓ قرارداد تجاری بسته شده':'بستن قرارداد تجاری (۲۰ قدرت)','sm'+(lv?'':' primary'),!!lv||no)+'<div class="ad">'+(lv?'«'+E.edevName(lv)+'» · درآمد ماهانه '+mo(lv)+'.':W?'تحریم‌ها اجازه نمی‌دهد.':c.rel<10?'رابطه باید دست‌کم +۱۰ باشد.':'تجارت از سطح ۱ آغاز می‌شود؛ ماهی حدود '+mo(1)+'. شمار قراردادها محدودیتی ندارد.')+'</div></div>';
+  if(p) return h+pendRow(p); if(!lv||lv>=5) return h; const cost=E.edevCost(t), wait=(c.edT||0)>s.day, e=E.edevWhy(t);
+  return h+'<div class="actc">'+btn('edev:'+t,'توسعه به سطح '+fa(lv+1)+' ('+E.money(cost)+')','sm',!!e||wait||s.cash<cost)+'<div class="ad">'+(e?e+'.':wait?'توسعهٔ قبلی '+fa(c.edT-s.day)+' روز دیگر تمام می‌شود.':s.cash<cost?'خزانه کافی نیست.':'درآمد ماهانه از '+mo(lv)+' به '+mo(lv+1)+' می‌رسد و نفوذ ایران بیشتر می‌شود.')+'</div></div>'; };
+const pendCard=()=>{ const L=S().edP||[]; return L.length?'<div class="card bq"><b>در انتظار پرداخت</b>'+L.map(pendRow).join('')+'</div>':''; };
+for(const k of ['dip','eco']){ const f=U.sheets[k]; U.sheets[k]=function(){ const r=f.apply(this,arguments); try{ return [r[0],pendCard()+r[1]]; }catch(e){ return r; } }; }
+{ const a0=E.advise; if(a0) E.advise=function(tab){ const o=a0.apply(this,arguments); if(tab==='dip'&&o.length<3){ const s=S(), t=Object.keys(s.C).filter(t=>!E.edevWhy(t)&&!((s.C[t].edT||0)>s.day)&&!E.edevPend(t)&&E.edevCost(t)<s.cash*.15).sort((a,b)=>s.C[b].gdp-s.C[a].gdp)[0]; if(t) o.push({t:'توسعهٔ تجارت با '+E.name(t),why:'هزینه '+E.money(E.edevCost(t)),act:'edev:'+t}); } return o; }; }
+
 /* ───── ۴. پوستهٔ دکمه‌ها، زبانه‌ها و کارت‌ها ───── */
 const K=window.SKIN; if(!K) return; const v=n=>'var(--sk-'+n+')';
 const css=document.createElement('style'); css.id='skin'; css.textContent=':root{'+Object.keys(K).map(k=>'--sk-'+k+':url('+K[k]+')').join(';')+'}'+`
@@ -88,6 +99,7 @@ const css=document.createElement('style'); css.id='skin'; css.textContent=':root
 #sheet{border-image:none;box-shadow:0 0 0 1px #0a121b,0 -10px 34px #000b}#sheet .hd{background:linear-gradient(#1b2f44,#0f1b2800);border-radius:15px 15px 0 0}#sheet .ttl{color:#ffe9b4;text-shadow:0 2px 3px #000}
 #sheet h3{display:flex;align-items:center;gap:8px;font-size:14px;margin:14px 2px 8px}#sheet h3::after{content:"";flex:1;height:2px;background:linear-gradient(270deg,#d6a72c99,#d6a72c00)}
 .off .b,.row .b{flex:0 0 auto}.off>div{flex:1}
+.row .pill{color:#fff;text-shadow:0 1px 2px #000b}.trl{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px}.trl span{display:flex;gap:4px}.trl i{width:22px;height:7px;border-radius:4px;background:#0a131d;border:1px solid #3b5470}.trl i.on{background:linear-gradient(#ffe08a,#c98f1e);border-color:#d6a72c}
 .lockn{background:#3a2410;border:1px solid #a8741a;border-radius:8px;padding:7px 10px;margin:6px 0;font-size:13px;line-height:1.7;color:#ffdf9a}
 /* دکمه‌های کنار نقشه */
 #modes button{background:none;border-radius:0;border:1px solid transparent;border-image:${v('sq')} 57 fill/14px stretch;color:#e6eef7;text-shadow:0 1px 2px #000;font-weight:600}
