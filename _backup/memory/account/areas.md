@@ -19,6 +19,7 @@
 - کارهای مدل‌سازی داخل چت با Blender (bpy از pip) انجام می‌شود؛ از وب‌اپ Claude کار می‌کند. از ۲۲ دسامبر می‌خواهد مدل‌ها را روی کامپیوتر خودش با Antigravity و Blender هم آزمایش کند.
 - آناتومی/اندام داخلی: Z-Anatomy (github.com/Z-Anatomy/Models-of-human-anatomy، CC BY-SA 4.0) با bpy؛ مدل‌های عمومی آزاد از Objaverse در Hugging Face (کپشن‌های Cap3D، مجوز CC). open3dmodel، Meshy و Sketchfab از محیط Claude در دسترس نیستند.
 - برای کارهای سادهٔ سه‌بعدی یا سبک، پایهٔ اول با Sculta (github.com/wrong-nebula/sculta، موتور سه‌بعدی بی‌سر با Node): `node bin/sculta.mjs eval --strict --out x.glb --render x.png script.sculta` (واحد متر، محور Z بالا؛ نحو در SKILL.md خود Sculta). بعد Blender یا موتورهای پیشرفته‌تر.
+- لپ‌تاپ خودش کارت گرافیک RTX 3060 دارد؛ دارد فکر می‌کند فایل‌ها را خودش آنجا رندر کند (Antigravity با Blender، After Effects یا هر دو). (۲۴ دسامبر)
 
 ## دورهٔ هوش مصنوعی
 - دورهٔ پروژه‌محور ۵ جلسهٔ ۲.۵ ساعته (ترجیحاً چهارشنبه‌ها)؛ هزینه و شرایط را خودش تعیین می‌کند.

@@ -108,5 +108,35 @@
   "name": "narinteb-medical-3d",
   "description": "Builds a complete OFFLINE 3D medical animation (one self-contained Three.js .html) for the Narin Teb / نارین طب project from just an organ name + a problem + a product — no model upload, no drag & drop. Auto-picks the matching anatomy .glb from assets/catalog.json (leg, foot, hand, arm, head, spine, ribcage, pelvis, full body, heart, lung, liver, kidney, stomach, tumor) and embeds it as Base64; unknown organs and skin close-ups get a generated procedural organic model. Creates procedural wounds (diabetic ulcer, cut, burn, inflammation, redness, dry skin) with depth and a healing timeline, then animates the product (patch, gel, spray, ointment, applicator/cotton swab, medical gloves) in numbered STEP 1-4 with Persian/English subtitles, studio lighting, cinematic camera and Play/Pause/Reset. Use whenever the user names a body part/organ with a wound, skin problem or Narin Teb product (e.g. «پا زخم دیابتی پچ», «قلب التهاب اسپری», «دست سوختگی ژل»), or asks for a 3D medical / wound-care animation.",
   "updatedAt": "2026-12-01T12:23:17.386815Z"
+ },
+ {
+  "name": "content-psychology",
+  "description": "قبل از ساخت موشن، ویدیو، ریلز، سناریو، عنوان، کاور یا کپشن: انتخاب و اجرای تکنیک های روان شناسی توجه مثل قلاب، حلقه باز، شکستن الگو، اوج و پایان.",
+  "updatedAt": "2026-12-24T01:57:28.271287Z"
+ },
+ {
+  "name": "apple-style",
+  "description": "وقتی کاربر سبک اپل، معرفی مینیمال و لوکس محصول، تیزر رونمایی، تایپوگرافی بزرگ و تمیز یا نورپردازی استودیویی محصول می خواهد.",
+  "updatedAt": "2026-12-24T02:29:52.237190Z"
+ },
+ {
+  "name": "vox-style",
+  "description": "وقتی کاربر سبک Vox، موشن توضیحی، کلاژ کاغذی، مستند خبری یا توضیح یک موضوع با نقشه، سند، آرشیو و نمودار می خواهد.",
+  "updatedAt": "2026-12-24T02:29:46.077686Z"
+ },
+ {
+  "name": "scene-3d-levelup",
+  "description": "وقتی کاربر صحنه سه بعدی طبیعی و سینمایی، محیط و دنیاسازی، یا ویدیوی قبل و بعد و ارتقای پله پله (از طرح خام تا نتیجه نهایی) می خواهد.",
+  "updatedAt": "2026-12-25T21:07:17.277239Z"
+ },
+ {
+  "name": "skill-picker",
+  "description": "اول هر کار تازه موشن، ویدیو، تدوین یا سه بعدی، یا وقتی کاربر می گوید با هر اسکیلی که لازم است بساز: انتخاب حداکثر 4 اسکیل مناسب. برای اصلاح کوچک و سؤال لازم نیست.",
+  "updatedAt": "2026-12-25T21:07:37.304381Z"
+ },
+ {
+  "name": "talking-head",
+  "description": "وقتی کاربر ویدیوی آدم رو به دوربین، گفتگو، آموزش یا سخنرانی می فرستد و تدوین جذاب با زیرنویس و گرافیک می خواهد. جانفدا و نسخه مهر اسکیل خودشان را دارند.",
+  "updatedAt": "2026-12-24T02:29:57.565206Z"
  }
 ]

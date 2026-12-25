@@ -1,9 +1,8 @@
 # حافظهٔ چنل «سامانه-سوم-خرداد (chan_01JdQr2CsuL8qV5cXSKtND64)»
 
-خلاصهٔ حافظهٔ آن چنل در ۲۳ دسامبر ۲۰۲۶ (خلاصه‌شده توسط چنل اصلی، نه متن کامل).
+خلاصهٔ حافظهٔ آن چنل در ۲۵ دسامبر ۲۰۲۶ (خلاصه‌شده توسط چنل اصلی، نه متن کامل).
 
-- 2026-12-18: nezami motion of «سامانه سوم خرداد» (title above model, epic varied SFX, missile launch at end). v2 delivered 2026-12-19 (14 s).
-- 2026-12-21: rebuild more precisely with a different, more attractive sound; «حتما باید با مدل opuse 5.6 باشد».
-- Checked against photos: missile noses point to the vehicle's front, pivot at the turret's rear edge; camo = wavy vertical brown and dark-green stripes on sand.
-- v3 delivered 2026-12-22: sevom-khordad/v3/sevom-khordad-v3.mp4 (15.5 s, 5.1 Mbps, 9.9 MB). Frames, build kit, README in v3/build.
-- 2026-12-22 standing rule: «صدا هاییکه میسازی رو با اطلاعاتشون در ریپو ذخیره کن تا بعدا هم قابل استفاده باشه». Sound library: code-made sounds, index and how-to in public repo sounds/ (PR 14); ElevenLabs files only in private repo claude-private-fonts sounds/ (PR 3), because its terms bar publishing them as separate files. New sounds: follow sounds/README.md, add a row to INDEX.md. ElevenLabs account is on the free plan (its help page: no commercial use).
+- 2026-12-18: nezami display motion; v2 delivered 2026-12-19, v3 2026-12-22 (sevom-khordad/v3/sevom-khordad-v3.mp4, 15.5 s).
+- Checked against photos: camo = wavy vertical brown and dark-green stripes on sand.
+- 2026-12-25: Instagram called v3 repetitive, so v4 with different, more attractive shots and moves, more accurate model, content-psychology. «نه متن جدید یا صوت اصلا نداشته باشه (به جز اسمش) همین سبک قبلی خوبه فقط نما ها و حرکت ها متفاوت تر و جذاب تر بشه»; sound: «موسیقی و افکت تازه».
+- v4 delivered 2026-12-25: sevom-khordad/v4/sevom-khordad-v4.mp4 (14.75 s, 24 fps, 5.3 Mbps, 9.7 MB). 13 SFX + 1 music merged (PR 25). Awaiting the user's look.
