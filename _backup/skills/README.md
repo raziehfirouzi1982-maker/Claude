@@ -1,16 +1,18 @@
-# اسکیل‌های شخصی (22 اسکیل)
+# اسکیل‌های شخصی (28 اسکیل)
 
 هر پوشه یک اسکیل کامل است (SKILL.md + references، scripts، assets). نسخهٔ zip همان‌ها در `../skills-zip/` برای آپلود در claude.ai است. راهنمای نصب: `../INSTALL.md`.
 
 | اسکیل | کاربرد |
 |---|---|
 | `amar-3d-series` | «آمار» series for روایت انسان (part 2+): user sends narration + per-scene 3D kits (Three.js HTML + reference image); build each scene as a real 3D render with orbiting camera, Kahroba titles, real SFX. |
+| `apple-style` | وقتی کاربر سبک اپل، معرفی مینیمال و لوکس محصول، تیزر رونمایی، تایپوگرافی بزرگ و تمیز یا نورپردازی استودیویی محصول می خواهد. |
 | `asset-library` | قبل از افزودن آیکون، تصویرسازی، لوتی، مدل سهبعدی یا فونت به ویدیو/موشن: منابع آزاد و روش کمتوکن گرفتن و استفاده از آنها |
 | `blender-director` | Use when starting any Blender asset task, planning a production pipeline, coordinating multiple disciplines, or matching a reference photo/concept art. Invoke for game-ready assets, hard surface, environment, character, creature, export, or any multi-skill Blender workflow. |
 | `cartoon-3d-short` | Make a ~55-70 s vertical cartoon story short: flat 2D ink-outlined characters in a colourful painted 3D world, rendered with three.js inside Remotion, with narration, synthesized SFX and music. Use when the user says use the cartoon short skill. |
 | `character-rig-2d` | Use for rigging layered 2D or SVG puppet characters for video: part breakdown, pivots, hierarchy, FK/IK, faces, visemes, cycles and rig QA. |
 | `character-rig-3d` | Use for rigging 3D characters in Blender: skeleton, joint placement, Rigify, IK/FK, weight painting, face rigs, deformation tests and export. |
 | `character-rig-spine` | Use for Spine-format 2D skeletal rigs from part PNGs or one painting: building, validating, previewing and gating rigs and animations. |
+| `content-psychology` | قبل از ساخت موشن، ویدیو، ریلز، سناریو، عنوان، کاور یا کپشن: انتخاب و اجرای تکنیک های روان شناسی توجه مثل قلاب، حلقه باز، شکستن الگو، اوج و پایان. |
 | `exidal-motion-series` | Use for the Exidal (Nanonarin Teb) 3-part motion-graphic Reels series: build part 2 or 3 in the same style, scenes, captions, audio and render pipeline as approved part 1. |
 | `gsap-core` | Use when writing GSAP animation: tweens, easing, stagger, timelines, ScrollTrigger, SVG/DOM animation, responsive or reduced-motion animation, in vanilla JS or React. |
 | `janfada` | Use for «جانفدا» edits: user sends a speech/talk clip for a pro TV edit with Peyda font, brand palette, kinetic Persian captions, split-screen graphics and cinematic SFX. Each new clip must beat the last. |
@@ -25,4 +27,8 @@
 | `occasion-gift-teaser` | تیزر مناسبتی (روز زن، روز مادر…) برای «روایت انسان»: مرد در حال خرید هدیه، نوتیف، اسکرینرکورد ثبتنام، پایان با لوگو. وقتی کاربر نریشن و ویدیوی مناسبت جدید میفرستد. |
 | `openkatana-video` | Create, edit, render and inspect videos with OpenKatana's CLI or MCP, including authored 3D animation, compositions, footage edits and audio. Use when the user asks to work with OpenKatana. |
 | `project-assets-github` | When the user sends a project's core files (fonts, logo, brand elements) in a chat, also save a copy to their GitHub assets repo and reuse them from there in later chats. |
+| `scene-3d-levelup` | وقتی کاربر صحنه سه بعدی طبیعی و سینمایی، محیط و دنیاسازی، یا ویدیوی قبل و بعد و ارتقای پله پله (از طرح خام تا نتیجه نهایی) می خواهد. |
+| `skill-picker` | اول هر کار تازه موشن، ویدیو، تدوین یا سه بعدی، یا وقتی کاربر می گوید با هر اسکیلی که لازم است بساز: انتخاب حداکثر 4 اسکیل مناسب. برای اصلاح کوچک و سؤال لازم نیست. |
+| `talking-head` | وقتی کاربر ویدیوی آدم رو به دوربین، گفتگو، آموزش یا سخنرانی می فرستد و تدوین جذاب با زیرنویس و گرافیک می خواهد. جانفدا و نسخه مهر اسکیل خودشان را دارند. |
+| `vox-style` | وقتی کاربر سبک Vox، موشن توضیحی، کلاژ کاغذی، مستند خبری یا توضیح یک موضوع با نقشه، سند، آرشیو و نمودار می خواهد. |
 | `web-motion-graphics` | Use when asked for a short motion graphic: kinetic typography, stat count-up, logo sting, lower third, animated headline/quote, animated chart hit or title card, built as a playable HTML/GSAP piece. |

@@ -3,7 +3,7 @@
 ## ۱. claude.ai (وب، دسکتاپ، موبایل، Claude Duet)
 1. در claude.ai بروید به **Settings ← Capabilities** و **Code execution and file creation** را روشن کنید (اسکیل‌ها بدون آن کار نمی‌کنند).
 2. در همان صفحه، بخش **Skills**، دکمهٔ **Upload skill** را بزنید.
-3. از پوشهٔ `_backup/skills-zip/` هر فایل zip را یکی‌یکی آپلود کنید (۲۲ فایل) و هر اسکیل را روشن کنید.
+3. از پوشهٔ `_backup/skills-zip/` هر فایل zip را یکی‌یکی آپلود کنید (۲۸ فایل) و هر اسکیل را روشن کنید.
    - zip را از گیت‌هاب دانلود کنید: روی فایل بزنید، بعد **Download raw file**. یا کل ریپو را با **Code ← Download ZIP** بگیرید.
    - هر zip یک پوشه با نام اسکیل دارد و SKILL.md داخل آن است؛ همان شکلی که claude.ai می‌خواهد.
 4. اگر نام منو در نسخهٔ شما فرق دارد، دنبال بخش Skills یا Capabilities در Settings بگردید.
