@@ -61,14 +61,15 @@ rewire();
 E.milPP=()=>{ const s=S(); if(s.pp<1) return 'قدرت سیاسی کافی نیست (۱)'; s.pp-=1; return null; };
 { const ma=E.monAct; if(ma) E.monAct=function(k){ const s=S(), A=D.MON_ACTS[k]; s.monC=s.monC||{}; if(A&&A.cd&&(s.monC[k]||0)>s.day) return 'این سیاست '+fa(s.monC[k]-s.day)+' روز دیگر دوباره ممکن است'; const r=ma.apply(this,arguments); if(r==null&&A&&A.cd) s.monC[k]=s.day+A.cd; return r; }; }
 { const pm=E.printMoney; if(pm) E.printMoney=function(){ const s=S(); if((s.prC||0)>s.day) return 'چاپ پول دوباره '+fa(s.prC-s.day)+' روز دیگر'; const r=pm.apply(this,arguments); if(r==null) s.prC=s.day+30; return r; }; }
-// درآمد: پایه + حامیان + رضایت؛ انباشت تا ۳۲۰ بی‌نشت
+// درآمد: پایه + حامیان + رضایت؛ هرچه انباشته‌تر، درآمد کمتر و در سقف ۴۰۰ صفر
+E.PPMAX=400;
 E.ppParts=function(){ const s=S(); const sat=(s.stat&&s.stat.sat)||0, sup=s.sup||0, m=1+(E.mod?E.mod('pp'):0);
   const cab=['head','for','int','intm'].filter(k=>s.cab[k]).length*0.05;
-  const base=(0.55+sup*0.025)*m*Math.max(0.1,1-s.pp/500);
-  const extra=(0.3+Math.max(0,sat-40)*0.015+sup*0.008+cab)*m*Math.max(0.05,1-s.pp/350);
+  const base=(0.55+sup*0.025)*m*Math.max(0,1-s.pp/E.PPMAX);
+  const extra=(0.3+Math.max(0,sat-40)*0.015+sup*0.008+cab)*m*Math.max(0,1-s.pp/E.PPMAX);
   return {base, extra, sat:Math.max(0,sat-40)*0.015*m, sup:(0.025+0.008)*sup*m, day:base+extra}; };
-E.hooks.day.push(()=>{ const s=S(); if(!s||s.over) return; const P=E.ppParts(); s.pp=Math.min(999,s.pp+P.extra);
-  if(s.pp>220) s.pp+=Math.min(s.pp-220,100)*0.006; });
+E.hooks.day.push(()=>{ const s=S(); if(!s||s.over) return; const P=E.ppParts(); s.pp+=P.extra; if(s.pp>220) s.pp+=(s.pp-220)*0.006; s.pp=Math.min(E.PPMAX,s.pp); });
+E.hooks.load.push(s=>{ s.pp=Math.min(E.PPMAX,s.pp); });
 
 /* ───── ۳. رابط: برگه‌های مرتب ───── */
 if(!HAS_DOM||!U.sheets) return;
@@ -94,7 +95,7 @@ const LAWI={consc:'helmet', subs:'coins', tax:'cash', budget:'vault', media:'meg
 function ppCard(){ const s=S(), P=E.ppParts(), mo=v=>fa(Math.round(v*30)); const opp=s.opp?s.opp.filter(o=>o.st==='gov').length:0;
   return '<div class="card ppsrc"><div class="row"><b>قدرت سیاسی</b><b>'+fa(Math.round(s.pp))+'</b></div><div class="row"><span>درآمد ماهانه</span><b>حدود '+mo(P.day)+'</b></div>'+
    '<div class="row"><span>از حامیان نظام ('+fa(s.sup)+'٪)</span><span>'+mo(P.sup)+'</span></div><div class="row"><span>از رضایت مردم بالای ۴۰٪</span><span>'+mo(P.sat)+'</span></div>'+
-   '<p class="mut">قدرت سیاسی بیشتر خرج کارهای سیاسی می‌شود: قانون، انتصاب، دیپلماسی، برنامه‌های سیاسی، اپوزیسیون، دین و فرهنگ و عملیات سیاسی. هر اقدام نظامی ۱ می‌برد. اقتصاد (به‌جز بودجهٔ خدمات) و اطلاعات با پول و زمان کار می‌کنند. بالای ۳۲۰ کم‌کم هدر می‌رود.'+(opp?'':'')+'</p></div>'; }
+   '<p class="mut">قدرت سیاسی بیشتر خرج کارهای سیاسی می‌شود: قانون، انتصاب، دیپلماسی، برنامه‌های سیاسی، اپوزیسیون، دین و فرهنگ و عملیات سیاسی. هر اقدام نظامی ۱ می‌برد. اقتصاد (به‌جز بودجهٔ خدمات) و اطلاعات با پول و زمان کار می‌کنند. هرچه بیشتر جمع شود درآمدش کمتر می‌شود و سقفش ۴۰۰ است؛ پس خرجش کن.'+(opp?'':'')+'</p></div>'; }
 function moisCard(){ const s=S(); if(s.moisF) return ''; const e=E.moisCan(); return '<div class="card"><div class="agh">'+IC('mois','spy')+'<div><b>وزارت اطلاعات هنوز ساخته نشده</b><p class="mut">در تاریخ، مرداد ۱۳۶۲ ساخته شد. با ساختنش وزیر اطلاعات به کابینه می‌آید.</p></div></div><button class="b" data-act="moisf"'+(e?' disabled':'')+'>ساختن وزارت اطلاعات (۳۰ قدرت سیاسی)'+(e&&e!=='ساخته شده'?' · '+e:'')+'</button></div>'; }
 U.acts.moisf=()=>E.moisFound();
 const lawFix=h=>h.replace(/تغییر قانون ۴۰ قدرت سیاسی/g,'تغییر قانون '+fa(25)+' قدرت سیاسی').replace(/<div class="card"><b>([^<]*)<\/b><div class="seg"><button class="[^"]*" data-act="law:([a-z]+):/g,(m,n,l)=>m.replace('<b>'+n+'</b>','<b class="lawh">'+(LAWI[l]?IC(LAWI[l]):'')+n+'</b>'));

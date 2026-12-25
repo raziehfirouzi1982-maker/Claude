@@ -48,7 +48,7 @@ const fx5=E.fxExt; E.fxExt=function(k,a,b,c){ st(); if(k!=='rv') return fx5(k,a,
   if(a==='coal'){ r.p*=0.6; S.finC=1; if(S.pp<0) S.pp=0; }
   if(a==='nov'){ rev(90); S.finN=1; }
   if(a==='leg'){ const q={k:b,d:S.day,b0:S.R.reduce((x,y)=>x+(y.c===S.me?y.eb.filter(z=>z==='civ').length:0),0),t0:Object.keys(S.techs||S.tech||{}).length}; S.leg=q; }
-  if(a==='vote'){ const p=winP(); if(rnd()<p){ r.p*=0.45; S.satAdj+=5; S.supAdj+=4; S.pp=Math.min(999,S.pp+40); S.voteW=1; log('رأی مردم با دولت بود'); alert('بردی','مردم به ماندن تو رأی دادند.'); } else { S.voteL=1; log('رأی مردم با رقیب بود'); if(E.lose) E.lose('vote'); else { rev(140); S.satAdj-=25; } } } };
+  if(a==='vote'){ const p=winP(); if(rnd()<p){ r.p*=0.45; S.satAdj+=5; S.supAdj+=4; S.pp=Math.min(400,S.pp+40); S.voteW=1; log('رأی مردم با دولت بود'); alert('بردی','مردم به ماندن تو رأی دادند.'); } else { S.voteL=1; log('رأی مردم با رقیب بود'); if(E.lose) E.lose('vote'); else { rev(140); S.satAdj-=25; } } } };
 /* ───────── ۴. قدرت سیاسی انبارشدنی نیست ───────── */
 E.hooks.day.push(()=>{ st(); if(S.over) return; if(S.pp>220) S.pp-=(S.pp-220)*0.006; if(S.rvB&&S.rvB.length){ S.rvB=S.rvB.filter(d=>{ if(d>S.day) return true; if(S.riv) S.riv.p=clamp(S.riv.p+16,0,100); log('خشم فروخورده به جریان رقیب پیوست'); return false; }); }
   if(S.day%10===0){ act3(); finale(); const q=S.leg; if(q&&!q.st){ const L=E.legacy(); if(q.k!=='bread'&&q.k!=='peace'&&L.p>=1){ q.st='done'; log('میراث به سرانجام رسید: '+L.t); alert('میراث تو',L.t+' به سرانجام رسید.'); S.satAdj+=2; } } } });

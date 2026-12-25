@@ -358,7 +358,7 @@ E.hooks.month.push(()=>{ st(); if(!S.C.USA) return;
   if(!S.R.some(x=>x.c==='ISR'||x.c==='USA')) return;
   S.hostNext=S.hostNext||S.day+45+Math.floor(rnd()*60); if(S.day<S.hostNext) return;
   S.hostNext=S.day+50+Math.floor(rnd()*70);
-  const w=HOSTILE.filter(h=>h.k!=='air' || (!(S.hzCalm>S.day) && (S.usT>=75 || rnd()<0.2)));
+  const w=HOSTILE.filter(h=>(h.k!=='cyb'||E.gYear()>=2005) && (h.k!=='air' || (!(S.hzCalm>S.day) && (S.usT>=75 || rnd()<0.2))));
   const h=w[Math.floor(rnd()*w.length)];
   const def=Math.min(0.7,(E.mod('counter')||0)+((S.intel&&S.intel.lv)||0)*0.05);
   if(rnd()<def){ log('ضداطلاعات ایران یک '+h.n+' دشمن را خنثی کرد','int'); return; }

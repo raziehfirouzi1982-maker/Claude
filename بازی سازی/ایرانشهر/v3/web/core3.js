@@ -128,7 +128,7 @@ function demEvent(){ const L=DEM.filter(d=>(!d.on||d.on())&&d.k!==S.demK); let t
     {t:'تلاش می‌کنم، قول نمی‌دهم', e:{sat:-1}, fx2:'dem:half', note:'سود و زیانش نصف است'},
     {t:'الان وقتش نیست', e:{sat:-3,sup:1}, fx2:'dem:no', note:'رضایت ‎−'+fa(Math.round(pen*0.55))+' تا دو سال'}]}; }
 function demDay(){ const d=S.dem; if(d){ let p=[0,1]; try{ p=DK[d.k].p(d); }catch(e){} const f=d.h?0.5:1;
-    if(p[0]>=p[1]){ S.dem=null; (S.demL=S.demL||[]).push({v:4*f,u:S.day+730}); S.demOk=(S.demOk||0)+1; S.pp=Math.min(999,S.pp+35*f); demMods(); log('قول «'+d.t+'» عملی شد'); alert('قول عملی شد',d.t+'؛ مردم یادشان می‌ماند.'); S.demAt=S.day+200+Math.floor(rnd()*120); }
+    if(p[0]>=p[1]){ S.dem=null; (S.demL=S.demL||[]).push({v:4*f,u:S.day+730}); S.demOk=(S.demOk||0)+1; S.pp=Math.min(400,S.pp+35*f); demMods(); log('قول «'+d.t+'» عملی شد'); alert('قول عملی شد',d.t+'؛ مردم یادشان می‌ماند.'); S.demAt=S.day+200+Math.floor(rnd()*120); }
     else if(S.day>=d.u){ S.dem=null; (S.demL=S.demL||[]).push({v:-7*f*E.hard().pen,u:S.day+1095}); S.demNo=(S.demNo||0)+1; demMods(); log('قول «'+d.t+'» عملی نشد'); alert('قول شکسته',d.t+' عملی نشد؛ بی‌اعتمادی تا سه سال می‌ماند.'); S.demAt=S.day+130+Math.floor(rnd()*110); } return null; }
   if(S.demAt==null) S.demAt=S.day+110; if(S.day<S.demAt) return null; S.demAt=S.day+45; return demEvent(); }
 

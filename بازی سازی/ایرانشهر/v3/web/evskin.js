@@ -14,7 +14,7 @@ function kind(p,k){ const o=p.ev.o[k]; if(p.ev.rep||p.ev.o.length===1) return o.
 const CAT={dg:I3('tension'),ec:I3('news'),dm:I3('people'),pol:I1('parliament'),eco:I1('coins'),mil:I1('swords'),int:I1('globe'),sci:I1('atom'),nat:I3('storm'),rep:I3('news')};
 /* ───── ساختار: همان گره‌های بازی جابه‌جا می‌شوند تا ui.js بی‌تغییر کار کند ───── */
 const box=$('.box'), mk=(c,t)=>{ const d=document.createElement(t||'div'); d.className=c; return d; };
-const bd=mk('rbd'), hd=mk('rhd'), pl=mk('rpl'), mt=mk('rmt'), ci=mk('rci','img'), tx=mk('rtx'), sc=mk('rsc'); ci.alt='';
+const bd=mk('rbd'), hd=mk('rhd'), pl=mk('rpl'), mt=mk('rmt'), ci=mk('rci','img'), tx=mk('rtx'), sc=mk('rsc'); ci.alt=''; ci.src='ic/globe.webp';
 tx.append($('.cat'),$('.d')); mt.append(ci,tx); pl.append($('h2')); hd.append(pl,mt,$('p')); sc.append(hd,$('.opts')); bd.append(sc); box.append(bd,mk('rclip','i'));
 const st=document.createElement('style'); st.textContent=`
 #ev .box{--w:74px;box-sizing:border-box;width:100%;background:none;border:0;border-radius:0;padding:32px 0 0;box-shadow:none;max-width:420px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:visible;display:flex;flex-direction:column;position:relative}

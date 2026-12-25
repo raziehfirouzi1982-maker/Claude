@@ -99,6 +99,10 @@ const css=document.createElement('style'); css.id='skin'; css.textContent=':root
 @media (min-width:560px){#tabs{gap:3px;padding-inline:4px}#tabs button{background:${v('tab')} center/100% 100% no-repeat;text-shadow:0 1px 2px #000}#tabs button.on{background-image:${v('tabon')};color:#2c1900;text-shadow:0 1px 0 #ffe9b088}}
 .selbar .kinds{display:flex;gap:4px;flex:0 0 auto}.selbar .kinds button{display:flex;align-items:center;gap:2px;height:40px;min-width:40px;padding:0 7px;font:700 12px Vazirmatn,Tahoma;color:#fff;background:#14202c;border:1px solid #8a6d22;border-radius:9px}.selbar .kinds button.on{background:#d6a72c;color:#1a1200}.selbar .kinds img{width:24px;height:24px;object-fit:contain}
 @media (max-width:480px){.selbar{flex-wrap:wrap}.selbar .t{flex:1 0 100%}}
-@media (min-width:560px){#sheet .seg.seg2,#sheet .seg.seg2:has(>*){grid-template-columns:repeat(auto-fit,minmax(88px,1fr))!important}#sheet .seg.seg2>*{grid-column:auto!important}}@media (max-height:520px) and (min-width:560px){.b{min-height:36px;border-width:6px 12px}#sheet .seg.seg2 button{min-height:54px;border-width:5px 4px}#sheet .x{width:40px;height:40px}}`;
+@media (min-width:560px){#sheet .seg.seg2,#sheet .seg.seg2:has(>*){grid-template-columns:repeat(auto-fit,minmax(88px,1fr))!important}#sheet .seg.seg2>*{grid-column:auto!important}}#tour p,#dlg p,#ev .x{text-wrap:pretty}
+/* نوار بالا در گوشی باریک: هیچ دکمه‌ای بریده نمی‌شود */
+@media (max-width:480px){#top .l1{gap:5px;padding:5px 7px 4px}#top .de{flex:0 1 auto;max-width:66px}#date{white-space:normal;font-size:12px;line-height:1.3}#goal{flex:0 0 36px;padding:0 5px;margin-inline:auto 0}#speed{flex:0 0 auto;gap:2px}#speed button,#speed button[data-s="1"]{flex:0 0 auto;min-width:29px;padding:0 5px;white-space:nowrap}#next{padding:0 6px!important}}
+@media (max-width:384px){#top .l1{gap:3px}#menuBtn{width:32px}#goal{flex-basis:32px;padding:0 3px}#top .de{max-width:62px}#date{font-size:11px}#speed button,#speed button[data-s="1"]{min-width:26px;padding:0 3px}#next{padding:0 4px!important}}
+@media (max-height:520px) and (min-width:560px){.b{min-height:36px;border-width:6px 12px}#sheet .seg.seg2 button{min-height:54px;border-width:5px 4px}#sheet .x{width:40px;height:40px}}`;
 document.head.appendChild(css);
 })();

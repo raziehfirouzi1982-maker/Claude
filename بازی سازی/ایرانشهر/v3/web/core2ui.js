@@ -110,7 +110,7 @@ const TK='iranshahr-guide'; let tour=null, held=null; /* کلید تازه: کس
 const card=mk('tour','','<div class="tx"></div><div class="tb"><span class="dots"></span><button class="b xs ghost" data-t="skip">رد کردن راهنما</button><button class="b xs" data-t="next"></button></div>');
 const bg=mk('tourbg','','');
 const STEPS=[
- {k:'hi', q:null, t:'به ایرانشهر خوش آمدی', x:'از امروز کشور دست توست. راهنما یک دقیقه طول می‌کشد: اولین نبرد، ساختن، پژوهش و برگه‌ها. هر جا خواستی ردش کن.', on:()=>U.closeSheet(), done:'شروع راهنما'},
+ {k:'hi', q:null, t:'به ایرانشهر خوش آمدی', x:'از امروز کشور دست توست. یک راهنمای کوتاه، یک نبرد کوچک، بعد شروع!', on:()=>U.closeSheet(), done:'شروع راهنما'},
  {k:'fight', q:null, t:'اولین نبرد', x:'', on:()=>fightOn()},
  {k:'goals', q:'#goal', t:'این هدف توست', x:'هر دوره چند هدف کوتاه و یک هدف بزرگ دارد. رویش بزن و ببین.', done:'دیدم'},
  {k:'build', q:null, t:'یک استان را بساز', x:'روی هر استان ایران بزن و کارخانهٔ اقتصادی بساز. درآمد فردا از همین‌جا می‌آید.', on:()=>{ U.closeSheet(); U.setMode(1); if(E.focusIran) E.focusIran(); }},
@@ -139,7 +139,7 @@ const hiOff=()=>{ if(hi) hi.forEach(e=>e.classList.remove('hi')); hi=null; };
 function tourShow(){ hiOff(); if(STEPS[tour.i].k==='fight'&&!fightCan()) tour.i++; let s=STEPS[tour.i]; if(s.on&&s.on()===false){ s=STEPS[++tour.i]; s.on&&s.on(); } if(s.q){ hi=[...document.querySelectorAll(s.q)]; hi.forEach(e=>e.classList.add('hi')); } const wel=s.k==='hi'; card.classList.toggle('wel',wel); bg.hidden=!wel;
   card.querySelector('.tx').innerHTML='<b>'+s.t+'</b><p>'+s.x+'</p>'; card.querySelector('.dots').innerHTML=STEPS.map((q,i)=>'<i class="'+(i<tour.i?'d':i===tour.i?'c':'')+'"></i>').join(''); card.querySelector('[data-t=next]').textContent=tour.i===STEPS.length-1?'تمام':s.k==='hi'?s.done:s.k==='fight'&&S().tut?'خودت حمله کن':'بعدی'; card.hidden=true; void card.offsetWidth; card.hidden=false; }
 function tourStart(i){ if(!S()||S().over) return; if(!held&&E.pendingEvent){ held=E.pendingEvent; E.pendingEvent=null; } $('#ev').hidden=true; U.pause(true); tour={i:i||0}; tourShow(); } /* تصمیم روز اول تا پایان راهنما صبر می‌کند */
-const sv0=E.save; E.save=function(){ const s=sv0.apply(E,arguments); if(held&&!s.pend) s.pend=held; return s; };
+const sv0=E.save; E.save=function(){ const s=sv0.apply(E,arguments); if(s&&held&&!s.pend) s.pend=held; return s; };
 const xe0=E.extEvents; E.extEvents=function(){ return tour?true:xe0?xe0.apply(E,arguments):false; };
 const drop=()=>{ held=null; }; E.hooks.newGame.push(drop); E.hooks.load.push(drop);
 function tourEnd(say){ if(!tour) return; fightOff(); if(S()&&S().tut&&E.tutEnd){ E.tutEnd(false); U.mapChanged(); } const fin=tour.i>=STEPS.length-1; tour=null; card.hidden=bg.hidden=true; hiOff(); const s=S();

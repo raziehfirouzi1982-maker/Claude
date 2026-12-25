@@ -965,7 +965,7 @@ E.tick = function(){
   S.t += 86400000; S.day++;
   const st=S.stat;
   S.cash += st.net;
-  S.eq = Math.min(Math.max(S.eq,600000), S.eq + st.eqd); S.rp += st.rpd; S.pp = Math.min(999, S.pp + (st.ppd>0 ? st.ppd*Math.max(0.1, 1-S.pp/500) : st.ppd)); // بازده نزولی: هرچه قدرت سیاسی انباشته‌تر، رشدش کندتر
+  S.eq = Math.min(Math.max(S.eq,600000), S.eq + st.eqd); S.rp += st.rpd; S.pp = Math.min(400, S.pp + (st.ppd>0 ? st.ppd*Math.max(0, 1-S.pp/400) : st.ppd)); // بازده نزولی: هرچه قدرت سیاسی انباشته‌تر، رشدش کندتر
   if(S._pxDecay>0){ S._pxDecay--; if(S._pxDecay===0) S.oilPxMul=1; }
   buildTick(); trainTick(); moveTick(); battleTick(); airTick(); navalTick(); recoverTick(); unrestTick();
   if(S.day%3===0) aiTick();
@@ -979,5 +979,5 @@ E.tick = function(){
 };
 E._ = {relAdd:(t,v)=>relAdd(t,v), relSpec:x=>relSpec(x), rnd:()=>rnd(), clamp, log:(a,b,c)=>log(a,b,c), startAIWar:(a,b,d)=>startAIWar(a,b,d), deployAI:t=>deployAI(t), addUnit:(...a)=>addUnit(...a), ensureC:t=>ensureC(t), IRIDX, upkeep:()=>upkeep(), jnum, raid:(i,t,k,n)=>raid(i,t,k,n), adCover:i=>adCover(i), assignTrait:(a,b)=>assignTrait(a,b)};
 E.load = function(obj){ S=obj; E.pendingEvent=S.pend||null; delete S.pend; if(S.seed) seed=S.seed^S.day; E.hooks.load.forEach(f=>f(S)); E.recalc(); return S; };
-E.save = ()=>{ S.seed=seed; if(E.pendingEvent) S.pend=E.pendingEvent; else delete S.pend; return S; }; // تصمیم نیمه‌کاره هم ذخیره می‌شود
+E.save = ()=>{ if(!S) return null; S.seed=seed; if(E.pendingEvent) S.pend=E.pendingEvent; else delete S.pend; return S; }; // تصمیم نیمه‌کاره هم ذخیره می‌شود
 })();

@@ -148,7 +148,11 @@ const oldFx=E.fxExt; E.fxExt=function(k,a,b,c2){ st();
 E.hooks.newGame.push(s=>{ S=s; if(s.era==='free'){ s.hzUntil=s.day+150; } });
 E.hooks.load.push(s=>{ S=s; VC=null; });
 let first=true;
-function checkWin(){ if(!S.won && S.R.every(x=>x.c===S.me)){ S.won=1; log('همهٔ جهان زیر پرچم ایران است','mil'); alert('پیروزی', 'همهٔ کشورهای جهان زیر فرمان ایران درآمدند. می‌توانی بازی را ادامه دهی.'); } }
+/* کشور بی‌خاک در جنگ نمی‌ماند: یا صلح، یا اگر سرزمین مادری هم ندارد، ازبین‌رفته */
+function clearGhosts(){ let n=0; for(const t in S.C){ if(t===S.me) continue; const c=S.C[t]; if(c.st!=='war'||S.R.some(x=>x.c===t)) continue; const rb=t==='REB'||t==='ISIS'; if(!rb) E.endWar(t,'annex',true); c.st='neutral'; c.war=0; c.airWar=0; c.noLand=0; if(!rb&&!S.R.some(x=>x.o===t)) c.dead=1; if(S.fall) delete S.fall[t]; S.U=S.U.filter(u=>u.o!==t); n++; } if(n) E.recalc&&E.recalc(); return n; }
+E.clearGhosts=()=>{ st(); return clearGhosts(); };
+E.hooks.load.push(s=>{ if(s.won){ S=s; clearGhosts(); } });
+function checkWin(){ if(S.won&&S.R.every(x=>x.c===S.me)){ clearGhosts(); return; } if(!S.won && S.R.every(x=>x.c===S.me)){ S.won=1; clearGhosts(); log('همهٔ جهان زیر پرچم ایران است','mil'); alert('پیروزی', 'همهٔ کشورهای جهان زیر فرمان ایران درآمدند. می‌توانی بازی را ادامه دهی.'); } }
 function fallTick(){ S.fall=S.fall||{}; const gone=[]; for(const t in S.C){ const c=S.C[t]; if(c.st!=='war'||t==='REB'||t==='ISIS'){ delete S.fall[t]; continue; }
     if(S.R.some(x=>x.c===t)){ delete S.fall[t]; continue; } S.fall[t]=(S.fall[t]||0)+1;
     if(S.fall[t]>=5){ delete S.fall[t]; E.endWar(t,'annex',true); c.dead=S.R.some(x=>x.o===t)?0:1; log(E.name(t)+' تسلیم شد؛ همهٔ خاکش در دست دیگران است','mil'); gone.push(E.name(t)); } }
