@@ -24,6 +24,14 @@ def section(t0,t1,mood,chords,v=1.):
 TH=[(0,78,.5),(.5,81,.5),(1,86,1),(2.5,85,.5),(3,81,1)]; TH2=[(0,79,.5),(.5,83,.5),(1,86,1),(2.5,81,.5),(3,78,1)]
 BEDS={'soft-lab-bed-d-major-79s':(78.76,[(0,4.70,'shade',['Bm','F#'],.9),(4.70,12.72,'walk',['D','G','A'],.9),(12.72,18.10,'shade',['Bm','Em'],1),(18.10,40.55,'groove',['G','D','A','Bm','G','D','Em','A','D'],.95),(40.55,45.66,'shade',['Em','F#'],1),(45.66,61.80,'full',['D','G','Bm','A','G','D'],.85),(61.80,66.70,'hold',['Bm','G'],.9),(66.70,72.7,'shade',['Em','F#'],.8),(72.7,74.96,'hold',['Asus'],.8)],74.96),
 'soft-lab-bed-d-major-72s':(71.56,[(0,4.5,'shade',['Bm','F#'],.9),(5.56,7.86,'shade',['Bm'],.9),(7.86,12.70,'walk',['G','D'],.9),(12.70,16.80,'shade',['Em','F#'],1),(16.80,21.62,'groove',['D','A'],.95),(21.62,30.90,'shade',['Bm','Em','F#','Bm'],.95),(30.90,37.36,'soft',['G','D','A'],.95),(37.36,46.52,'shade',['Bm','Em','F#','Bm'],1),(46.52,63.06,'full',['D','A','Bm','G','Em','A','D'],.82),(63.06,67.76,'groove',['G','A'],.95)],67.76)}
+def fit(secs,cut,end):
+    """چیدمان را روی زمان‌های تازه می‌نشاند و تعداد میزان را طوری می‌چیند که ضرب نزدیک ۹۶ تا ۱۰۰ بماند"""
+    o=[]
+    for (a,b,m,c,v),(t0,t1) in zip(secs,cut): n=max(1,round((t1-t0)/2.45)); n=2 if n==1 and t1-t0>3.0 else n; o.append((t0,t1,m,[c[i%len(c)] for i in range(n)],v))
+    return o
+CUT90={'a':[0,5.43,15.0,21.43,47.87,53.8,72.9,78.6,84.2,86.85],'b':[0,7.4,10.57,16.77,22.0,28.87,41.27,50.13,62.2,83.33,86.95]}
+BEDS['soft-lab-bed-d-major-90s-a']=(89.9,fit(BEDS['soft-lab-bed-d-major-79s'][1],list(zip(CUT90['a'],CUT90['a'][1:])),86.85),86.85)
+BEDS['soft-lab-bed-d-major-90s-b']=(89.9,fit(BEDS['soft-lab-bed-d-major-72s'][1],list(zip(CUT90['b'],CUT90['b'][1:])),86.95),86.95)
 def bed(k):
     N,secs,end=BEDS[k]; w.tracks(N); 
     for a,b,m,c,v in secs:
@@ -70,5 +78,6 @@ def foil_set():
 NEWFX={'gel-wobble':gel_wobble,'gel-flop-wet':gel_flop,'tweezer-tick':tweezer,'tissue-stretch-soft':tissue_stretch,'puzzle-piece-click':puzzle_click,'light-blade-cut':blade_light,'spring-pop-up':spring_pop,'slide-down-disappoint':slide_down,'broom-sweep-stroke':broom,'shield-crack':shield_break,'heavy-halves-fall':heavy_fall,'capsules-rattle':capsules,'foil-pack-set-down':foil_set}
 if __name__=='__main__':
     out=sys.argv[1]; os.makedirs(out,exist_ok=True)
-    for k,f in NEWFX.items(): save(norm(f(),.82),f'{out}/{k}.mp3')
-    for k in BEDS: save(bed(k),f'{out}/{k}.mp3')
+    only=sys.argv[2:]
+    for k,f in (() if only else NEWFX.items()): save(norm(f(),.82),f'{out}/{k}.mp3')
+    for k in only or BEDS: save(bed(k),f'{out}/{k}.mp3')
