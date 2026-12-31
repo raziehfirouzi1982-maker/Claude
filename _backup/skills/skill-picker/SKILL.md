@@ -53,7 +53,13 @@ description: "اول هر کار تازه موشن، ویدیو، تدوین ی�
 - آدم رو به دوربین: talking-head
 - قصه کارتونی: cartoon-3d-short
 - محیط سه بعدی سینمایی، دنیاسازی، قبل و بعد پله پله: scene-3d-levelup
+- جان دادن به عکس واقعی، شوخی تصویری روی شهر و اشیا: photo-alive
+- تیزر حماسی محصول، تولد از سنگ و انرژی: epic-product-ad
+- پشت صحنه، قبل و بعد تدوین، داستان لایه ای بدون برش، لوگوموشن با یک نقطه: motion-breakdown
+- قصه پزشکی اول شخص در دنیای میکروسکوپی، باکتری و سلول: micro-pov-medical
 - سبک نامشخص یا تکنیک تازه: motion-reference-playbook
+
+مرز سبک های نزدیک: محصول آرام و لوکس apple-style، محصول پرقدرت epic-product-ad. قبل و بعد ساخت صحنه سه بعدی scene-3d-levelup، قبل و بعد تدوین و موشن motion-breakdown.
 
 ### ابزار
 
@@ -71,5 +77,7 @@ description: "اول هر کار تازه موشن، ویدیو، تدوین ی�
 
 - «ریلز معرفی پاور بانک»: apple-style، motion-principles، content-psychology، blender-director
 - «چرا فلان جنگ شروع شد، با نریشن»: vox-style، motion-principles، content-psychology، motion-setup
+- «تیزر پرقدرت برای نوشیدنی انرژی زا»: epic-product-ad، motion-principles، content-psychology، blender-director
+- «عکس های این کافه را زنده کن»: photo-alive، motion-principles، content-psychology
 - «کلیپ تازه جانفدا»: janfada، motion-principles
 - «رنگ عنوان را عوض کن»: هیچ اسکیلی
