@@ -1,6 +1,6 @@
 # حافظهٔ چنل «بازی-ایرانشهر (chan_01D5dXEnNZ9GBbSBrhCvUeBk)»
 
-خلاصهٔ حافظهٔ آن چنل در ۲۷ دسامبر ۲۰۲۶ (خلاصه‌شده توسط چنل اصلی، نه متن کامل).
+خلاصهٔ حافظهٔ آن چنل در ۱ ژانویه ۲۰۲۷ (خلاصه‌شده توسط چنل اصلی، نه متن کامل).
 
 - First mobile game of the user: original grand-strategy game about running Iran (provinces map, story modes, research trees, officials, satisfaction, diplomacy, trade, factories, 4 map modes).
 - Rules: be economical with credit; Persian only; update the web preview first each round, APK only when asked; never show image credits in the game; send pictures in the chat, not in a zip; face images and signing keys never go in git.
@@ -8,3 +8,5 @@
 - 1.13 (2026-12-25, commit b9a6d57): trade round done: unlimited deals, deal first then develop its level, low development cost rising gradually, 10 days to pay. In the preview only; APK 1.12 does not hold it.
 - Open: new APK (user's word), store/permit decision (user), payment.
 - Lesson: test as a returning player with old storage.
+- 2026-12-31: the user continues the game themselves in Google Antigravity on their own computer. Package of version 1.13 sent (web code, tests, Android shell, docs, Persian AGENTS.md; no signing key in it).
+- From now on their local copy may be newer than the project's: before any code work, ask for their latest version.
